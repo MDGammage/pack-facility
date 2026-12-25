@@ -1,0 +1,124 @@
+# pack-facility on jig (written by jig init; edit freely). Claude B and Claude A are interchangeable workers, Antigravity a
+# second-family reviewer and worker, ChatGPT B a reviewer.
+
+[project]
+name = "pack-facility"
+repo = "MDGammage/pack-facility"
+checkout = "~/apps/pack-facility/dev"
+worktrees = "~/apps/pack-facility/worktrees"
+state = "~/apps/pack-facility/state"
+owner = "Michael"
+tmux_prefix = "pack-facility-"
+required_checks = ["generated"]
+# The workflow jobs that read the hosted switch (vars.JIG_HOSTED_RUNNER); jig check holds every job to the kit's
+# runs-on forms. Remove the line to have jig check read no workflow.
+hosted_jobs = ["generated"]
+portal_url = ""
+# The seat that drafts the next phase when you run `jig plan start`. Remove the line to have no planning step.
+planner = "claude-b"
+
+[review]
+counting = [
+  'Review \(ChatGPT B\): approved',
+  'Review \(Antigravity, [^)]*(?i:neon)[^)]*\): approved',
+]
+critical_paths = []
+
+[cards]
+provider = "jig"
+
+[seats.claude-a]
+name = "Claude A"
+adapter = "claude"
+prompt = "claude-a.md"
+config_dir = ""
+model_env = "CLAUDE_A_MODEL"
+model_flag = true
+model_default = "sonnet"
+# Claude A and Claude B are interchangeable: the same fingerprint, model and loop numbers, the same duties. Settings and
+# per-work models come from the instance's seats file.
+fingerprint = "wide"
+fp_drafts = true
+fp_cards = true
+defaults = { FABLE_FALLBACK = "opus", INTERVAL = "300", MAX_IDLE = "900", USAGE_WEEK_CAP = "90", USAGE_SESSION_CAP = "85" }
+
+[seats.claude-b]
+name = "Claude B"
+adapter = "claude"
+prompt = "claude-b.md"
+config_dir = "~/.claude-2"
+model_env = "ANTHROPIC_MODEL"
+model_flag = false
+model_default = "sonnet"
+fingerprint = "wide"
+fp_drafts = true
+fp_cards = true
+defaults = { FABLE_FALLBACK = "opus", INTERVAL = "300", MAX_IDLE = "900", USAGE_WEEK_CAP = "90", USAGE_SESSION_CAP = "85" }
+
+[seats.antigravity]
+name = "Antigravity"
+adapter = "agy"
+prompt = "antigravity.md"
+work_prompt = "antigravity.work.md"
+model_env = "AGY_MODEL"
+work_model_env = "AGY_WORK_MODEL"
+# Reviews run on Neon Medium, which counts as a Neon review (Michael, 2026-12-11).
+model_default = "gemini-4-neon-medium"
+add_dir = "~/apps/pack-facility/worktrees"
+fingerprint = "narrow"
+narrow_terms = []
+narrow_ready_only = true
+review_gate = true
+review_names = ["Antigravity"]
+review_owners = []
+review_merges = false
+defaults = { INTERVAL = "300", MAX_IDLE = "1800" }
+
+[seats.chatgpt-b]
+name = "ChatGPT B"
+adapter = "codex"
+prompt = "chatgpt-b.md"
+codex_home = "~/.codex-b"
+model_env = "CHATGPT_MODEL"
+model_default = "gpt-6.2-sol"
+add_dir = "~/apps/pack-facility/worktrees"
+fingerprint = "wide"
+fp_drafts = false
+fp_cards = false
+review_gate = true
+review_names = ["Antigravity", "ChatGPT B"]
+review_owners = ["Claude A", "Claude B", "Antigravity"]
+review_merges = true
+defaults = { INTERVAL = "300", MAX_IDLE = "300" }
+
+# Who does what: `jig roles` shows these, and each seat's prompt names its own. Edit them to fit the project.
+# Each Claude backs the other's role, and takes over a begun change of the other while it is capped.
+[roles.main-worker]
+title = "Main worker"
+does = "Builds the project's main line of work"
+areas = ["the main line of work"]
+seat = "claude-b"
+backup = ["claude-a"]
+reviewer = ["antigravity", "chatgpt-b"]
+
+[roles.second-worker]
+title = "Second worker"
+does = "Takes the work the main worker is not on"
+areas = ["work the main worker is not on"]
+seat = "claude-a"
+backup = ["claude-b"]
+reviewer = ["antigravity", "chatgpt-b"]
+
+[roles.second-family]
+title = "Second-family reviewer and worker"
+does = "Reviews Claude's changes as a second model family, and owns calculations, research and generators when the project has them"
+areas = ["calculations", "research", "generators"]
+seat = "antigravity"
+reviewer = ["claude-a", "claude-b"]
+
+[roles.reviewer]
+title = "Reviewer"
+does = "Reviews Claude's changes as a second model family, and owns no change of its own"
+areas = ["review"]
+seat = "chatgpt-b"
+reviewer = []

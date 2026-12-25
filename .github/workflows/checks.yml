@@ -1,0 +1,19 @@
+# pack-facility checks. "generated" fails when a committed generated output differs from what its generator writes.
+# It runs on the organization's own runners that carry the fast label (gandalf takes no PR checks). It is on hosted_jobs in .jig/config.toml, so `jig runner hosted`
+# can send it to a GitHub-hosted machine, and `jig runner spare` to the spare (design 5.5).
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  generated:
+    runs-on: ${{ fromJSON(vars.JIG_SPARE_RUNNER || vars.JIG_HOSTED_RUNNER || '["self-hosted","fast"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: bash tools/generate.sh
+      - name: Nothing generated changed
+        run: git diff --exit-code --stat
