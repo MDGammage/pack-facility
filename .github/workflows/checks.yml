@@ -1,0 +1,19 @@
+# pack-facility checks. "generated" fails when a committed generated output differs from what its generator writes.
+# It runs on GitHub's hosted runners. The repository is public, so it never runs on the organization's own runners,
+# where a pull request from a fork could run its code.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  generated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: bash tools/generate.sh
+      - name: Nothing generated changed
+        run: git diff --exit-code --stat
