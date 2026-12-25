@@ -10,9 +10,7 @@ state = "~/apps/pack-facility/state"
 owner = "Michael"
 tmux_prefix = "pack-facility-"
 required_checks = ["generated"]
-# The workflow jobs that read the hosted switch (vars.JIG_HOSTED_RUNNER); jig check holds every job to the kit's
-# runs-on forms. Remove the line to have jig check read no workflow.
-hosted_jobs = ["generated"]
+# No hosted_jobs: this public repository's checks always run on GitHub's hosted runners.
 portal_url = ""
 # The seat that drafts the next phase when you run `jig plan start`. Remove the line to have no planning step.
 planner = "claude-b"
