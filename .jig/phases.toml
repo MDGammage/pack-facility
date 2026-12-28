@@ -1,0 +1,13 @@
+# pack-facility's agreed work, as phases in order (`jig help phase`). Only the owner adds a phase or a change.
+
+[[phase]]
+id = "v0"
+title = "The facility pack, v0.1.0"
+goal = "Rules for checking a facility layout, in a pack that carries no site data."
+
+[[phase.change]]
+name = "pack-facility"
+scope = "Build v0.1.0 as section 5.1 of camdi-lab's replan design of 2026-12-19 lists it (card D-017 A there). Critical: mark the PR by hand, name its safety second review, get both reviews. First, in a change that merges before any module's: AGENTS.md states that a change touching a [review].critical_paths file is never marked build and keeps both reviews, and .jig/config.toml lists the gate and reader modules there (the adoption wrote an empty list). No site data and no safety number goes into the pack: a gate has no default for one. Plain Python, the standard library only, tested on made-up rooms. The v0.1.0 tag is made by `jig ship`, which only the owner runs."
+role = "main-worker"
+lane = 2
+after = ["camdi-lab:gates-return-findings"]
