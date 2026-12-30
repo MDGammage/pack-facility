@@ -20,7 +20,17 @@ counting = [
   'Review \(ChatGPT B\): approved',
   'Review \(Antigravity, [^)]*(?i:neon)[^)]*\): approved',
 ]
-critical_paths = []
+# The files where an edit alone can change what a gate passes or what a reader accepts, the workflow and script that
+# run on every PR, and this config. Folders, not file names, so a new file is covered from the commit that adds it.
+# `python/` is whole: a product puts that folder on its import path, so a module beside the package could stand in for
+# one the gates import. A change that touches a listed path is never marked `Kind: build` (card D-005 A in camdi-lab)
+# and keeps both reviews (AGENTS.md sections 1 and 7).
+critical_paths = [
+  # The reader, the geometry, the gates, the findings they return, the measure list and any command that runs them.
+  "python/", "bin/",
+  # What runs on every PR, and this config, which the merge gate reads.
+  ".github/workflows/checks.yml", "tools/generate.sh", ".jig/config.toml",
+]
 
 [cards]
 provider = "jig"

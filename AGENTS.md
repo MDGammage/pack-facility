@@ -14,7 +14,7 @@ This file is how they share the work. `CLAUDE.md` holds the project's own rules;
 
 Run `jig roles` to see who holds what: each role's holder, reviewers and areas. The roles are in `.jig/config.toml` under `[roles]`, and each seat's prompt names its own.
 
-TODO(project): the critical areas, if any: work whose mistakes are expensive (a safety function, a number a safety function uses). List them here and in `.jig/config.toml` `[review] critical_paths`. A change touching one needs a second review (§2); a `build` change instead needs one approval from another family.
+The critical area is the pack's gates and readers: a layout check that passes what it should fail is a safety fault in every lab that pins the pack. The files are listed in `.jig/config.toml` `[review].critical_paths`, and gate and reader code lives under `python/facility_pack/` (a command that runs it, under `bin/`) and nowhere else. A change touching a listed file needs a second review (§2) and is never marked `build` (§7).
 
 <!-- jig:begin -->
 ## 2. Review rules
@@ -82,4 +82,5 @@ Work goes through OpenSpec changes by default.
 
 ## 7. Project rules
 
-TODO(project): anything this project adds to the rules above, each with its date and who decided it.
+- **Critical changes keep both reviews** (2026-12-19, camdi-lab's card D-005, Michael's answer A; carried to this pack by card D-017, answer A, 2026-12-25): a change that touches a `[review].critical_paths` file is never marked `**Kind:** build` and `.jig/phases.toml` sets no `kind = "build"` on it, so it needs the approval and the safety second review of section 2, whatever its lane. The gate does not enforce the ban on `build`: it rests on the owner and the reviewers. Its PR's line is written by hand, naming the reviewer and the safety second review.
+- **No site data and no safety number in the pack** (2026-12-19, camdi-lab's replan design, sections 2 and 5.1): a clearance, a width or a depth a gate needs is passed in by the project that pins the pack, and a gate has no default for one. Tests run on made-up rooms. This repository is public.
