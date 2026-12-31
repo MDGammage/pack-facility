@@ -24,11 +24,13 @@ A card raised by a change names it in its Raised row as ``change `<name>` ``: pa
 
 ## Open
 
+## Answered
+
 ### D-001 · How should the `pack-facility` change be split, and where is its code made generic?
 
 | | |
 |---|---|
-| Status | open |
+| Status | answered 2026-12-31 |
 | Raised | 2026-12-29; change `pack-facility`, before its proposal |
 | Owner | `.jig/phases.toml`, phase `v0` (and camdi-lab's, for option A) |
 | Read | `.jig/phases.toml`; `AGENTS.md` sections 2 and 7; camdi-lab, `docs/design/2026-12-19-camdi-lab-replan-design.md` sections 2 and 5.1 |
@@ -63,3 +65,5 @@ Source lines are non-blank, non-comment lines, docstrings included, at `58fa1d3`
 - **A.** Seams first in camdi-lab, then six pieces *(recommended)*
 - **B.** Six pieces, made generic in the pack
 - **C.** One change
+
+**Answer (Michael, 2026-12-31):** A. Seams first in camdi-lab, then six pieces. Written back in `.jig/phases.toml`, phase `v0`: the six changes of the table, with the first after `camdi-lab:facility-last-seams`. camdi-lab's `.jig/phases.toml` already has that entry.

@@ -6,8 +6,43 @@ title = "The facility pack, v0.1.0"
 goal = "Rules for checking a facility layout, in a pack that carries no site data."
 
 [[phase.change]]
-name = "pack-facility"
-scope = "Build v0.1.0 as section 5.1 of camdi-lab's replan design of 2026-12-19 lists it (card D-017 A there). Critical: mark the PR by hand, name its safety second review, get both reviews. First, in a change that merges before any module's: AGENTS.md states that a change touching a [review].critical_paths file is never marked build and keeps both reviews, and .jig/config.toml lists the gate and reader modules there (the adoption wrote an empty list). No site data and no safety number goes into the pack: a gate has no default for one. Plain Python, the standard library only, tested on made-up rooms. The v0.1.0 tag is made by `jig ship`, which only the owner runs."
+name = "facility-register-fit"
+scope = "The first of the six pieces of v0.1.0 (card D-001 A): the register's data model and row validation, with the rooms read from the register and the kinds that must carry a clear zone passed in, and the fit and clear-zone geometry and fit check, free of SolidCraft. Move the code as camdi-lab's seam changes leave it (card D-001 A); if a value or rule the seams left open is Michael's to decide, raise a card. Its tests carry, on made-up rooms, the probes of findings F3 (size or depth not finite or not above 0), F4 (a panel with no clear zone) and F11 (a box across a room's notch) in camdi-lab's replan design of 2026-12-19. As the first code in the pack, also run its tests in the `generated` CI job and add the root pack.toml that `jig ship` needs. Critical: mark the PR by hand, name its safety second review, get both reviews, never mark it build. No site data and no safety number goes into the pack: what a gate needs is passed in, with no default. Plain Python, the standard library only, tested on made-up rooms. Gate and reader code goes under python/facility_pack/, a command that runs it under bin/, and nowhere else. The messages and exit status on an invalid fixture stay identical, so the product supplies any lab wording."
 role = "main-worker"
 lane = 2
-after = ["camdi-lab:gates-return-findings"]
+after = ["camdi-lab:gates-return-findings", "camdi-lab:facility-last-seams"]
+
+[[phase.change]]
+name = "facility-document-evidence"
+scope = "The evidence rules for document and drawing citations (card D-001 A, second piece). The ISO-date candidate pattern these rules share with the measured-source rules moves with this piece. Move the code as camdi-lab's seam changes leave it (card D-001 A); if a value or rule the seams left open is Michael's to decide, raise a card. Critical: mark the PR by hand, name its safety second review, get both reviews, never mark it build. No site data and no safety number goes into the pack: what a gate needs is passed in, with no default. Plain Python, the standard library only, tested on made-up rooms. Gate and reader code goes under python/facility_pack/, a command that runs it under bin/, and nowhere else. The messages and exit status on an invalid fixture stay identical, so the product supplies any lab wording."
+role = "main-worker"
+lane = 2
+after = ["facility-register-fit"]
+
+[[phase.change]]
+name = "facility-measured-evidence"
+scope = "The evidence rules for a measured source, and the check that each basis has its kind of source (card D-001 A, third piece). The check also walks the dimensions of a layout's moves and construction items: keep that, with stand-in objects in its tests if facility-layout-paths has not merged. Move the code as camdi-lab's seam changes leave it (card D-001 A); if a value or rule the seams left open is Michael's to decide, raise a card. Critical: mark the PR by hand, name its safety second review, get both reviews, never mark it build. No site data and no safety number goes into the pack: what a gate needs is passed in, with no default. Plain Python, the standard library only, tested on made-up rooms. Gate and reader code goes under python/facility_pack/, a command that runs it under bin/, and nowhere else. The messages and exit status on an invalid fixture stay identical, so the product supplies any lab wording."
+role = "main-worker"
+lane = 2
+after = ["facility-document-evidence"]
+
+[[phase.change]]
+name = "facility-layout-paths"
+scope = "The layout and phase-state machinery, the placement and conflict gates, and the door paths, with gates returning findings as data (card D-001 A, fourth piece). The product passes in its phases and undecided items. The station test `_serves`, which the conflict gate calls, moves with this piece. Its tests carry, on made-up rooms, the probes of findings F3 and F4 (on the layout reader) and F11 (on placement) in camdi-lab's replan design of 2026-12-19. Move the code as camdi-lab's seam changes leave it (card D-001 A); if a value or rule the seams left open is Michael's to decide, raise a card. Critical: mark the PR by hand, name its safety second review, get both reviews, never mark it build. No site data and no safety number goes into the pack: what a gate needs is passed in, with no default. Plain Python, the standard library only, tested on made-up rooms. Gate and reader code goes under python/facility_pack/, a command that runs it under bin/, and nowhere else. The messages and exit status on an invalid fixture stay identical, so the product supplies any lab wording."
+role = "main-worker"
+lane = 2
+after = ["facility-register-fit"]
+
+[[phase.change]]
+name = "facility-egress-exits"
+scope = "The egress lane as legs, and the exit-opening and doorway gates (card D-001 A, fifth piece). The room helper `_parent`, which the lane calls, moves with this piece. Its tests carry, on made-up rooms, the probes of findings F2 (a blocked exit door and the passage leg) and F12 (a wall-mounted item narrowing the lane) in camdi-lab's replan design of 2026-12-19. Move the code as camdi-lab's seam changes leave it (card D-001 A); if a value or rule the seams left open is Michael's to decide, raise a card. Critical: mark the PR by hand, name its safety second review, get both reviews, never mark it build. No site data and no safety number goes into the pack: what a gate needs is passed in, with no default. Plain Python, the standard library only, tested on made-up rooms. Gate and reader code goes under python/facility_pack/, a command that runs it under bin/, and nowhere else. The messages and exit status on an invalid fixture stay identical, so the product supplies any lab wording."
+role = "main-worker"
+lane = 2
+after = ["facility-layout-paths"]
+
+[[phase.change]]
+name = "pack-facility"
+scope = "The last of the six pieces, which completes v0.1.0 as section 5.1 of camdi-lab's replan design of 2026-12-19 lists it (cards D-017 A there and D-001 A here): the sprinkler, installation-clearance and station gates, the per-phase results and their ranking, and the measure list's wall-distance core and ranking by what decides a result. Also the selection of items by the product's priorities, passed in, with the design's test on two made-up products that set different priorities. Keep or export the names camdi-lab's visit sheet reads from the measure list and the gates. Move the code as camdi-lab's seam changes leave it (card D-001 A); if a value or rule the seams left open is Michael's to decide, raise a card. Critical: mark the PR by hand, name its safety second review, get both reviews, never mark it build. No site data and no safety number goes into the pack: what a gate needs is passed in, with no default. Plain Python, the standard library only, tested on made-up rooms. Gate and reader code goes under python/facility_pack/, a command that runs it under bin/, and nowhere else. The messages and exit status on an invalid fixture stay identical, so the product supplies any lab wording. The v0.1.0 tag is made by `jig ship`, which only the owner runs."
+role = "main-worker"
+lane = 2
+after = ["facility-egress-exits", "facility-measured-evidence"]
