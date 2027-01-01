@@ -1,0 +1,23 @@
+## 1. The layout reader and phase states
+
+- [ ] 1.1 Add a test helper that writes made-up `moves.csv`, `construction.csv` and gate figures beside the register of `tests/rooms.py`, with rooms, doors, phases and figures that differ from camdi-lab's, and a clear-zone classification that reads the label
+- [ ] 1.2 Write failing tests for the scenarios of `layout-phases`, with the F3 probes (built item sizes, partition thickness, clear depth, numbers that are not finite) and the F4 probe (a built panel with a blank side), each guard of design D2, and the exit-depth source rule of the register reader through a layout read; verify they fail for lack of the module
+- [ ] 1.3 Copy `layout.py` as design D1 lists it; verify every test of 1.2 passes but the guards
+- [ ] 1.4 Add the guards of design D2; verify all of 1.2 passes
+
+## 2. The gates
+
+- [ ] 2.1 Write failing tests for the scenarios of `layout-gates`, with the F11 probes on placement (a moved item, a built item, a half of a split room) and an undecided item through the conflict gate; verify they fail for lack of the module
+- [ ] 2.2 Copy the definitions of `check_layout.py` as design D1 lists them; verify the tests pass and that importing the pack's modules loads only the standard library and the pack
+
+## 3. Proof
+
+- [ ] 3.1 Run the comparison of design D5 against camdi-lab `cc6bdb1`, in a temporary folder; record pass or fail and counts for the PR body
+- [ ] 3.2 Add any further gap found on the way to design D3, and record it with `jig suggest` while the seat has room for one
+- [ ] 3.3 After the change holding `README.md` has merged: merge `origin/main`, add the README section (what the two modules give, what a product passes in, and the two things of design D2 the guards cannot check) and verify its example runs as written
+- [ ] 3.4 Run the local scan of design D5 over the branch's diff, the README section included, and the PR body; verify nothing site-specific is in them
+- [ ] 3.5 Run `bash tools/generate.sh` and `openspec validate facility-layout-paths --strict`; verify both pass with nothing generated changed
+
+## Workflow follow-up
+
+- `openspec archive`, self-review, merge `origin/main`, push, `gh pr ready`; then the approval and the safety second review.

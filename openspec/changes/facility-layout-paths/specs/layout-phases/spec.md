@@ -1,0 +1,70 @@
+## ADDED Requirements
+
+### Requirement: The facility's values are required arguments of the layout reader
+The layout reader SHALL take the phases, the undecided items, the gates' figures, the panel rules, the clear-zone classification and the authority from its caller. It MUST have no default for any of them and MUST hold no site's data.
+
+#### Scenario: An argument is left out
+- **WHEN** a caller omits any one of them
+- **THEN** the call fails and no layout is returned
+
+### Requirement: Phases and undecided items that would switch a check off are refused
+The layout reader SHALL refuse, before reading any file, phases that are not a non-empty list or tuple of integers starting at 0 and rising by 1, and undecided items that are not a mapping from integer item numbers to non-blank questions.
+
+#### Scenario: Phases with a gap
+- **WHEN** the phases are empty, start above 0, skip a number or hold a boolean
+- **THEN** the read fails
+
+#### Scenario: An undecided item with no question
+- **WHEN** an item number is not an integer or its question is blank
+- **THEN** the read fails
+
+### Requirement: Gate figures that would switch a check off are refused
+The layout reader SHALL refuse, before reading any file: a scale uncertainty that is not a finite number above 0 and below 1; a headroom or sprinkler clearance that is not a finite number above 0; lane doors or passage walls that are not two different non-blank texts; and a blank passage or lane room.
+
+#### Scenario: A figure that compares false
+- **WHEN** the scale uncertainty, headroom or sprinkler clearance is `nan`, infinite, zero, negative or a boolean
+- **THEN** the read fails
+
+### Requirement: Panel rules and authority are held as the register holds them
+The layout reader and the authority-figure reader SHALL refuse the panel rules and the authority that the register reader would refuse.
+
+#### Scenario: A blank authority
+- **WHEN** the authority's name is blank
+- **THEN** the read fails
+
+### Requirement: Layout rows are checked
+The reader SHALL refuse a malformed row of the moves, construction or authority-figure files, naming the file, row and column (a missing figure names the file and the figure): a number that is not finite, a size below 0.05 ft, a height above the floor below 0, a phase outside those given, a move of an unknown item or to an unknown room, a partition that is not east-west or has a last phase, and a figure that is missing or given twice.
+
+#### Scenario: A built item with no size
+- **WHEN** a built item's width, depth or height, or a partition's thickness, is zero, negative or not finite
+- **THEN** the read fails at that cell
+
+#### Scenario: A built panel with no clear zone
+- **WHEN** a built item the classification accepts has a blank clear side
+- **THEN** the read fails
+
+#### Scenario: How a built item is classified
+- **WHEN** a built item is classified
+- **THEN** the classification is given the kind `fixed` and the item's label
+
+### Requirement: A phase state is the register with that phase's changes applied
+The state after a phase SHALL be the register with every move and construction item of the first phase up to that one applied, an interim item only up to its last phase. Forming it MUST NOT change the register or the layout it was formed from.
+
+#### Scenario: An item that leaves
+- **WHEN** a move takes an item out in a phase
+- **THEN** the item is absent from that phase's state and every later one
+
+#### Scenario: A measurement in the register
+- **WHEN** an item's size in the register changes
+- **THEN** every phase state shows the new size
+
+### Requirement: A partition makes two rooms
+From its phase on, a partitioned room SHALL be a north and a south room, cut at the partition's centre line. Each item, fixed item and opening still under the room's unsplit name SHALL go to the half that holds its centre; a move that names a half keeps it. Anything that reaches into the wall SHALL also be listed as a conflict with the partition.
+
+#### Scenario: An item across the wall
+- **WHEN** the footprint of an item under the unsplit name reaches into the partition
+- **THEN** it is placed in the half holding its centre and listed as a conflict
+
+#### Scenario: A built item in a room partitioned later
+- **WHEN** a built item is placed in a room in a phase before that room's partition, and the partition's phase is formed
+- **THEN** forming the state fails, naming the item and the room
