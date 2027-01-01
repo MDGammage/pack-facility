@@ -238,7 +238,7 @@ class Doorway(Behind):
 
 class Exits(Behind):
     def test_a_room_with_no_exit_rests_on_the_doors_of_both_halves_and_the_partition(self):
-        x = {"room": "NORTH S"}
+        x = {"room": "NORTH N"}
         r = self.gated(exits=[x])
         self.assertEqual(self.behind(r, "exit"), ["D3 clear width", "D3 position", "K-1 position"])
         self.assertEqual((r.failures, r.exits), ([x], [x]))
