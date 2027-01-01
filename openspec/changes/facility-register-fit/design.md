@@ -62,7 +62,7 @@ The reading of the source found register data that the reader or the fit check a
 - New tests on made-up rooms. No camdi-lab test or fixture is copied.
 - `python3 -m unittest discover -s tests -t .` runs in the `generated` job, with no SolidCraft installed.
 - Parity with camdi-lab is shown by a local run, not in CI, since CI here does not read camdi-lab: a syntax-tree comparison of each moved definition (docstrings apart) shows only the differences of D1, and camdi-lab's register and invalid fixtures give the same findings and messages through the pack. The PR body reports pass or fail and counts only.
-- A local scan of the new files for camdi-lab's ids, names and figures. The list of words is not committed.
+- A local scan of the new files for camdi-lab's ids, names and figures. The list of words is not committed. The one allowed hit is the fixed example date of the reader's message (D1).
 
 ## Left for pin-facility
 
