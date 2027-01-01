@@ -57,7 +57,7 @@ The reader SHALL refuse a malformed row of the moves, construction or authority-
 - **THEN** the classification is given the kind `fixed` and the item's label
 
 ### Requirement: Ambiguous names are refused
-The layout reader SHALL refuse, naming the file, row and column, a move of a number that the register gives to more than one item, and a partition that would make a room id the register already has.
+The layout reader SHALL refuse, naming the file, row and column, a move of a number that the register gives to more than one item, and a partition that would make a room id the register already has. It SHALL refuse, naming `rooms.csv` and the room, a room id the register gives to more than one room, and a room whose id is `outside` or `exterior`, which openings give the corridor and the exterior. It SHALL refuse, naming `openings.csv` and the opening, an opening whose id is `corridor`.
 
 #### Scenario: A move of a shared number
 - **WHEN** a move, into a room or out, names a number that two items of the register share
@@ -66,6 +66,18 @@ The layout reader SHALL refuse, naming the file, row and column, a move of a num
 #### Scenario: A half that is already a room
 - **WHEN** a partition's north or south half would have the id of a room of the register
 - **THEN** the read fails at that cell
+
+#### Scenario: A room id given twice
+- **WHEN** two rooms of the register share an id
+- **THEN** the read fails, naming the room
+
+#### Scenario: A room with a reserved id
+- **WHEN** a room of the register is named `outside` or `exterior`
+- **THEN** the read fails, naming the room
+
+#### Scenario: An opening with the corridor's id
+- **WHEN** an opening of the register has the id `corridor`
+- **THEN** the read fails, naming the opening
 
 ### Requirement: A phase state is the register with that phase's changes applied
 The state after a phase SHALL be the register with every move and construction item of the first phase up to that one applied, an interim item only up to its last phase. Forming it MUST NOT change the register or the layout it was formed from.

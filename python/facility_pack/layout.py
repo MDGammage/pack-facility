@@ -22,6 +22,7 @@ import sys
 from dataclasses import dataclass, field
 
 from . import register
+from .check_layout import CORRIDOR, EXTERIOR
 from .register import Dim, RegisterError
 
 ACTIONS = ("move", "out")
@@ -217,7 +218,17 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
     register._check_panel(panel)
     register._check_authority(authority)
     lay = Layout(phases, undecided, rules)
-    rooms = {r.room for r in reg.rooms}
+    # The door paths know a place by its id alone: two under one id would let a move between them go unjudged.
+    rooms = set()
+    for x in reg.rooms:
+        if x.room in (CORRIDOR, EXTERIOR):
+            raise LayoutError("rooms.csv: room %s has the id openings.csv gives the corridor or the exterior" % x.room)
+        if x.room in rooms:
+            raise LayoutError("rooms.csv: room %s is given twice, so the room meant is not known" % x.room)
+        rooms.add(x.room)
+    # The door paths list the corridor's width beside the openings' by id, and would take one for the other.
+    if any(o.id == "corridor" for o in reg.openings):
+        raise LayoutError("openings.csv: opening corridor has the id the door paths give the corridor")
     crows = _rows(folder, "construction.csv")
     split = {r.text("room") for r in crows if r.text("kind") == "partition"}
     places = tuple(sorted(rooms | {h for s in split for h in halves(s)}))

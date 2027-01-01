@@ -200,6 +200,33 @@ class AmbiguousNames(Case):
         d, reg = self.read_rooms("BAY N", [])
         self.assertEqual(layouts.read(d, reg).construction, [])
 
+    def test_a_room_id_rooms_csv_gives_twice(self):
+        d, reg = self.read_rooms("BAY", [])
+        with self.assertRaises(layout.LayoutError) as e:
+            layouts.read(d, reg)
+        self.assertEqual(str(e.exception), "rooms.csv: room BAY is given twice, so the room meant is not known")
+
+    def test_a_room_named_as_the_corridor_or_the_exterior(self):
+        for name in ("outside", "exterior"):
+            with self.subTest(name=name):
+                d, reg = self.read_rooms(name, [])
+                with self.assertRaises(layout.LayoutError) as e:
+                    layouts.read(d, reg)
+                self.assertEqual(str(e.exception), "rooms.csv: room %s has the id openings.csv gives the corridor or "
+                                                   "the exterior" % name)
+
+    def test_an_opening_with_the_id_of_the_corridor(self):
+        d = self.folder()
+        layouts.table(d, "openings.csv", add=[layouts.door(id="corridor")])
+        with self.assertRaises(layout.LayoutError) as e:
+            layouts.read(d)
+        self.assertEqual(str(e.exception), "openings.csv: opening corridor has the id the door paths give the corridor")
+
+    def test_openings_to_the_corridor_and_the_exterior_still_read(self):
+        d = self.folder()
+        layouts.table(d, "openings.csv", add=[layouts.door(room_b="exterior")])
+        self.assertEqual(len(layouts.read(d).moves), 2)
+
 
 class Figures(Case):
     def test_blank_figures_are_to_be_determined(self):

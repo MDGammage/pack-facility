@@ -22,6 +22,9 @@
 
 - [x] 4.1 Write failing tests for a move of a shared equipment number and for a partition whose half is already a room, with the controls that must still read
 - [x] 4.2 Refuse both in `read_layout` (design D6); verify all tests pass
+- [x] 4.3 Write failing tests for a repeated room id and for a room named `outside` or `exterior`, with the control that openings to both places still read
+- [x] 4.4 Refuse them in `read_layout` (design D6); verify all tests pass
+- [x] 4.5 Write a failing test for an opening with the id `corridor`, refuse it in `read_layout` (design D6), and verify all tests pass
 
 ## Workflow follow-up
 

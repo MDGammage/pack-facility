@@ -4,7 +4,7 @@ Card D-001 A: camdi-lab takes its own values and names out of the code first, th
 
 ## Goals / Non-Goals
 
-**Goals:** the layout reader, phase states and three gates in the pack, behaving as in camdi-lab for every input camdi-lab can give them, apart from the two refusals of D6; no fact of any site in the repository; no default for any value a check depends on.
+**Goals:** the layout reader, phase states and three gates in the pack, behaving as in camdi-lab for every input camdi-lab can give them, apart from the refusals of D6; no fact of any site in the repository; no default for any value a check depends on.
 
 **Non-Goals:** new or stricter rules on layout data, other than D6; renaming files, columns or definitions; the egress, exit, doorway, sprinkler, clearance and station-list gates, the per-phase results and the measure list (later pieces); any change in camdi-lab.
 
@@ -25,7 +25,7 @@ Allowed differences from the source, and no others:
 - imports become relative imports within `facility_pack`, and only those the moved definitions use;
 - comments and docstrings that name camdi-lab's files, specs, reports or entry functions, or describe the lab itself, are reworded;
 - the guards of D2;
-- the two refusals of D6.
+- the refusals of D6.
 
 Every message string is kept as it is.
 
@@ -73,9 +73,8 @@ Found in the apply, each reproduced on made-up rooms:
 - a move number in digit characters that `isdigit` accepts and `int` refuses (a superscript), and a file that is not UTF-8, stop the read with an error that names no row; other decimal digit characters are read as their value.
 
 Found while checking the review fix, each reproduced on made-up rooms:
-- a repeated room row, which the register reader accepts, leaves two rooms under one id: a move between them gets no door path, and two partitions in that room are not refused by D6 and form each half twice instead of failing;
-- a register room named `outside` is taken for the corridor, so a move into it can get a route that no opening makes;
-- where no move names a shared equipment number, a partition conflict on it takes its overlap in ft from the first such item.
+- where no move names a shared equipment number, a partition conflict on it takes its overlap in ft from the first such item;
+- a partition across a room that is not convex can leave separate pieces under one half's id: a move from one piece to another gets no door path, and a move out of a piece with no door can be routed through another piece's door.
 
 One more is left to the caller: the layout keeps the phases, undecided items and figures it was given, not copies, so a caller that changes one after the read is past the guards of D2.
 
@@ -90,16 +89,19 @@ The action and kind words, the station words, the 0.1 ft floor-standing limit, `
 - Parity with camdi-lab is shown by a local run, not in CI: a syntax-tree comparison of each moved definition (docstrings apart) shows only the differences of D1; and camdi-lab's register, layout files and invalid layout files give the same phase states, findings, door paths and messages through the pack. The PR body reports pass or fail and counts only.
 - A local scan of the new files for camdi-lab's ids, names and figures. The list of words is not committed.
 
-### D6. Two refusals added in review
+### D6. Refusals of ambiguous names, added in review
 
-The review of PR 8 found two inputs on which the gates passed a move they should have judged, against `layout-gates`. Both are ambiguous names, so the reader refuses them with a `LayoutError` naming the row, which camdi-lab's code does not:
+The review of PR 8, and the checks of its fixes, found inputs on which the gates passed a move they should have judged or passed it too cleanly, against `layout-gates`. All are ambiguous names, so the reader refuses them with a `LayoutError`, which camdi-lab's code does not. A refused row is named with its file, row and column; a room or opening of the register carries no row, so it is named with its file and id:
 
-| Row | Refused when | Without the refusal |
+| Input | Refused when | Without the refusal |
 |---|---|---|
 | a move, into a room or out | the register gives its number to more than one item | the state moves the first item and the door path measures the last, so a smaller item's size passes a larger one's move |
 | a partition | a half's id (`<room> N` or `<room> S`) is a room of the register | two rooms share an id, and a move between them has no door path |
+| a room of the register | `rooms.csv` gives its id more than once | the same; two partitions in that room would also form each half twice |
+| a room of the register | its id is `outside` or `exterior`, which `openings.csv` gives the corridor and the exterior | the room and that place are one node of the door paths, so a move can get a route no opening makes |
+| an opening of the register | its id is `corridor`, which the door paths give the corridor's width | the corridor's width replaces the opening's among those that decide a result, so a tight estimated door can read `pass` |
 
-Neither picks a value or a rule for a site: an input is refused, never read another way. The register reader still accepts a repeated number (`facility-register` is not changed here). Like the other row checks, these hold for the `reg` the layout is read against (D2).
+None of them picks a value or a rule for a site: an input is refused, never read another way. The register reader still accepts a repeated number, a repeated room row and the reserved ids (`facility-register` is not changed here). The room and opening checks run after the guards of D2 and before any layout file is read. All hold for the `reg` the layout is read against (D2).
 
 ## Left for pin-facility
 
