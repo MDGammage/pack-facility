@@ -121,14 +121,18 @@ The gate SHALL give the free depth on each side of a checked opening that is a r
 - **THEN** the finding is `fail`
 
 ### Requirement: A partition can be taken for an undecided item
-Undecided is told by id alone, so the gate SHALL take a partition with the id `#` and an undecided item's number for that item. By exception, an empty opening's side is then `wait` when that partition is the nearest wall or partition, leaves it short and no decided body stands short in front of it, although one behind it, not seen, would alone make it `fail`. The room's failure carries it only if that opening is empty and measured and all that is seen to short it is undecided or so taken.
+Undecided is told by id alone, so the gate SHALL take a partition with the id `#` and an undecided item's number for that item. By exception, an empty opening's side is then `wait` when that partition, overlapping the opening's span by more than 0.01 ft, is the nearest wall or partition, leaves it short and no decided body stands short in front of it. The room's failure carries it only if that opening is empty and measured and all that is seen to short it is undecided or so taken.
 
 #### Scenario: A partition with an item's id
-- **WHEN** only such a partition makes a side of an empty opening short of the authority's depth
+- **WHEN** only such a partition, overlapping the opening's span by more than 0.01 ft, makes a side of an empty opening short of the authority's depth
 - **THEN** that side is `wait`, with the item's question
 
+#### Scenario: A decided body hidden by such a partition
+- **WHEN** that side also has a decided body level with or behind the partition that would alone make it `fail`
+- **THEN** the body is not seen and the side is still `wait`
+
 ### Requirement: A side is measured to its own room's outline
-The gate SHALL measure each side's depth to its own room's outline, and to any partition or counted body in front of the opening that overlaps its span by more than 0.01 ft, wherever it is recorded. Another room's outline drawn in front of the opening is not seen.
+The gate SHALL measure each side's depth to its own room's outline, and to any partition or counted body in front of the opening that overlaps its span by more than 0.01 ft, wherever it is recorded. At the same distance in front of the opening's line, the room's wall is taken before a partition, and a partition listed earlier in `construction.csv` before a later one. Another room's outline drawn in front of the opening is not seen.
 
 #### Scenario: An overlapping outline
 - **WHEN** another room's outline lies in front of an opening
