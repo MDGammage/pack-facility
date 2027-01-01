@@ -123,7 +123,7 @@ cites the ±7 % scaled intake floor-plan excerpt (sketch-plan.png) rather than a
 | Function | What it gives |
 |---|---|
 | `check_measured_source(source, rules)` | `None`, or a short reason why the source is not worded as carrying the date of the measurement and who made it |
-| `check_dim_evidence(dim, subject_kind, label, rules)` | for a `measured` value the check above, and for a `spec` value the document check (`equipment`) or the drawing check (`opening`, `building`, `fixed`, `placement`). It returns `None`, or a message that begins with `label` |
+| `check_dim_evidence(dim, subject_kind, label, rules)` | for a `measured` value the check above, and for a `spec` value the document check (`equipment`) or the drawing check (`opening`, `building`, `fixed`, `placement`). It returns `None`, or a message that begins with `label`. A `spec` value of any other subject kind raises `ValueError` |
 | `iter_register_dims(reg, lay=None)` | a `(key, label, subject_kind, dim)` for each value a register holds with a basis, and each a layout holds. The safety authority's figures are left out |
 
 The pack runs no evidence check over a register by itself, and no gate reads these rules: a product walks the values
