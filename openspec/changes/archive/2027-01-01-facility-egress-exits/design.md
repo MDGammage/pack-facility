@@ -73,10 +73,12 @@ Room exits and doorways:
 - a fixed item the gates count (below the headroom, not flush with the floor) whose id begins with `#` passes the readers; the lane classes bodies by id, so such an item and the equipment with that number can take each other's class, and the doorway gate raises (`AttributeError`) instead of returning records;
 - a body beside a door's strip is not measured, and the sides in `outside` and `exterior` are not checked;
 - a body or partition that overlaps an opening's strip by 0.01 ft or less counts as beside it, and an opening whose ends are 0.01 ft or less apart across its line is taken as straight, so either can read `pass`; the mean of those two ends is held to the room's outline, so one end can be further than 0.01 ft off it;
-- what makes a side short is told undecided by its id, and the readers accept a partition with the id `#` and an undecided item's number: if it is the nearest wall or partition, with no decided body short in front of it, the side it leaves short is `wait` with that item's question, even when a decided body behind it, which is then not measured, would alone make the side `fail`.
+- what makes a side short is told undecided by its id, and the readers accept a partition with the id `#` and an undecided item's number: if the opening is empty and it is the nearest wall or partition, with no decided body short in front of it, the side it leaves short is `wait` with that item's question, even when a decided body behind it, which is then not measured, would alone make the side `fail`.
 
 Caller's values:
 - any `headroom_ft` above 0 is accepted, and a small one drops raised fixed items from the lane and the doorways.
+
+At exactly 0.01 ft (`check_fit.TOL`), float rounding can decide either way, for every limit above that is given as 0.01 ft.
 
 ### D5. Two refusals
 
@@ -84,7 +86,7 @@ Both are inputs on which a gate can pass over part of a way out, and neither pic
 
 | Input | Refused with | Without the refusal |
 |---|---|---|
-| `rules.passage_room` equal to `rules.lane_room` | `ValueError`, with the other guards of `rules` | the passage leg takes the lane room's bodies, and what stands in the passage is never looked at |
+| `rules.passage_room` equal to `rules.lane_room` | `ValueError`, with the other guards of `rules` | the passage is never looked at: the passage leg is not checked (`not_joined`), or, where the first lane door has that room on both sides (itself the refusal below), takes the lane room's bodies |
 | an opening whose two sides are one room | `LayoutError`, naming `openings.csv` and the opening | a door that leads nowhere passes as an exit, and its far side is not measured |
 
 The register reader still accepts such a row (`facility-register` is not changed here), and so does a `Layout` or a register built by hand.

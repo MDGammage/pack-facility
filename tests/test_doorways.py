@@ -147,6 +147,12 @@ class Blocked(Doorways):
         r = self.gate(figures=depth(3.5), moves=[lanes.move(1, "LAB", 49, 18.98)])
         self.assertEqual(self.found(r, "D2"), {"#1": ("fail", "door_blocked", 0.0)})
 
+    def test_a_body_just_short_of_the_line(self):
+        r = self.gate(figures=depth(3.5), moves=[at_exit(0.005)])
+        self.assertEqual(self.found(r, "D2"), {"#1": ("fail", "door_blocked", 0.0)})
+        r = self.gate(figures=depth(3.5), moves=[at_exit(0.02)])
+        self.assertEqual(self.found(r, "D2"), {"#1": ("fail", "door_short", 3.48)})
+
     def test_both_blocked_doors_of_a_room_are_recorded(self):
         r = self.gate(openings=lanes.doors() + [second_door()], moves=[IN_D3, IN_D5])
         for opening, number in (("D3", "#1"), ("D5", "#2")):
@@ -234,6 +240,12 @@ class Depth(Doorways):
         self.assertEqual(r.findings[0].question, "keep the kiln?")
         self.assertEqual(self.shut(r)["NORTH S"].facts["openings"][0]["waits"], ("keep the kiln?",))
 
+    def test_such_a_partition_in_the_door_does_not_wait(self):
+        r = self.gate(figures=depth(3.5), construction=[dict(before_d3(20.1), id="#2")])
+        self.assertEqual(self.found(r, "D3"), {"#2": ("fail", "door_blocked", 0.0)})
+        self.assertEqual(r.findings[0].question, "")
+        self.assertEqual([o.get("waits") for o in self.shut(r)["NORTH S"].facts["openings"]], [None])
+
     def test_such_a_partition_hides_a_decided_body_behind_it(self):
         # a stated limit: the item behind would alone make the side fail
         behind = [lanes.move(1, "NORTH", 12, 23.6)]
@@ -258,6 +270,10 @@ class Unmeasurable(Doorways):
         failure = self.unmeasurable(result)[opening]
         self.assertEqual((failure.case, failure.facts["why"]["case"]), ("door_unchecked", case))
         self.assertEqual(self.door(result, opening).cls, "fail")
+
+    def test_ends_the_tolerance_apart_give_no_length(self):
+        r = self.gate(openings=exit_with(y1="0", y2="0.01"))
+        self.assert_not_checked(r, "D2", "no_length")
 
     def test_a_slanted_opening(self):
         r = self.gate(openings=lanes.doors(last=lanes.exit_door(x2="49")))

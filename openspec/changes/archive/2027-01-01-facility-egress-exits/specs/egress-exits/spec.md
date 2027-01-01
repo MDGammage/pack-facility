@@ -91,11 +91,15 @@ For each exit, and each opening whose closing would take a room's last way out, 
 - **THEN** the finding is `fail`
 
 ### Requirement: What stands in an opening
-A body or partition SHALL count as standing in an opening only when it leaves no free depth there and overlaps the drawn span by more than 0.01 ft. One that overlaps the span by 0.01 ft or less counts as beside it, so the opening can pass.
+In an opening with a length that runs east-west or north-south, a body or partition SHALL count as standing in it exactly when it overlaps the drawn span by more than 0.01 ft and reaches the opening's line, or stops 0.01 ft or less short of it on either side. One that overlaps the span by 0.01 ft or less counts as beside it, so the opening can pass. Wherever this spec gives 0.01 ft as a limit, float rounding can decide a value at exactly 0.01 ft either way.
 
 #### Scenario: A body at a jamb
 - **WHEN** a body overlaps a checked opening's span by 0.005 ft
 - **THEN** it is not reported as in the opening
+
+#### Scenario: A body just short of the line
+- **WHEN** a body overlaps a checked opening's span by more than 0.01 ft and stops 0.005 ft short of its line
+- **THEN** it is reported as in the opening
 
 ### Requirement: An only way out is told by the blocked openings alone
 The gate SHALL judge whether an opening is an only way out with every other opening open, and again with only the blocked ones closed. A short or unmeasurable opening does not count as closed, so the door beside one may go unchecked: it gets no depth and no report, and a short side of an unchecked opening raises no finding of its own. No door's height is looked at.
@@ -130,7 +134,7 @@ The gate SHALL measure each side's depth to its own room's outline, and to any p
 - **THEN** the depth does not stop at it
 
 ### Requirement: An opening that cannot be measured fails
-An opening with no length (its ends less than 0.01 ft apart in x and in y), one that runs neither east-west nor north-south (its ends more than 0.01 ft apart in both x and y), and one that does not lie, to within 0.01 ft, on the outline of a side that is a room SHALL be reported as not checked, whether or not it is an exit. Ends up to 0.01 ft apart across the line are taken as straight and their mean is held to the outline, so one end can be further than 0.01 ft off it.
+An opening with no length (its ends 0.01 ft or less apart in both x and y), one that runs neither east-west nor north-south (its ends more than 0.01 ft apart in both x and y), and one that does not lie, to within 0.01 ft, on the outline of a side that is a room SHALL be reported as not checked, whether or not it is an exit. Ends up to 0.01 ft apart across the line are taken as straight and their mean is held to the outline, so one end can be further than 0.01 ft off it.
 
 #### Scenario: A slanted opening
 - **WHEN** an opening's two ends are more than 0.01 ft apart in both x and y
