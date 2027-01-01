@@ -22,7 +22,7 @@ The evidence checks SHALL take the intake files, the scaled plan files and their
 `check_manufacturer_doc` SHALL return a reason unless it reads in the source a document-kind phrase, a locator, a word it takes for a maker and another it takes for a model.
 
 #### Scenario: A complete citation
-- **WHEN** a source names a data sheet, a file with three or more characters before its extension and a name that does not end in a number and unit, a maker and a model
+- **WHEN** a source names a data sheet, a file with three or more characters before its extension and no number followed by a unit in its name, a maker and a model
 - **THEN** the check returns nothing
 
 #### Scenario: Each part left out
@@ -41,7 +41,7 @@ A maker SHALL be a word of two or more characters with a capital anywhere in it 
 - **THEN** the check returns the missing-model reason
 
 ### Requirement: What serves as a locator
-A locator SHALL be a URL with a path or query that points at a document or product, a file name, or a document, part, serial or revision number. An intake file's own name, and the record's name with its `§` and `#` numbers, MUST NOT serve as the locator by themselves.
+A locator SHALL be a URL with a path or query that points at a document or product, a file name, or a document, part, serial or revision number. An intake file's own name, and the record's name with its `§` and `#` numbers, MUST NOT serve as the locator by themselves. A size or rating is stripped from the source first, so a file name that holds a number and unit can fail to count.
 
 #### Scenario: Only an intake file or the record
 - **WHEN** the only candidate for a locator is an intake file's name, or the record's name with its `§` and `#` numbers
@@ -52,7 +52,7 @@ A locator SHALL be a URL with a path or query that points at a document or produ
 - **THEN** the check returns the locator reason
 
 ### Requirement: A building drawing names the authority, a drawing and a detail
-`check_facilities_drawing` SHALL return a reason unless it reads in the source the caller's drawing authority, a drawing or sheet identifier (a sheet number or a drawing or image file name) and a detail, schedule, section or callout, the last two at separate places and not identical. It MUST refuse a source that holds one of the caller's scaled plan file names as written, in any case of letters, saying how far a size scaled from it may be out.
+`check_facilities_drawing` SHALL return a reason unless it reads in the source the caller's drawing authority, a drawing or sheet identifier (a sheet number or some drawing or image file names) and a detail, schedule, section or callout, the last two at separate places and not identical. It MUST refuse a source that holds one of the caller's scaled plan file names as written, in any case of letters, saying how far a size scaled from it may be out.
 
 #### Scenario: A complete citation
 - **WHEN** a source names the authority, a sheet number and a detail
