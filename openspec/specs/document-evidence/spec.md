@@ -27,7 +27,7 @@ The evidence checks SHALL take the intake files, the scaled plan files and their
 `check_manufacturer_doc` SHALL return a reason unless it reads in the source a document-kind phrase, a locator, a word it takes for a maker and another it takes for a model.
 
 #### Scenario: A complete citation
-- **WHEN** a source names a data sheet, a file with three or more characters before its extension and no number followed by a unit in its name, a maker and a model
+- **WHEN** a source names a data sheet, a maker, a model and a file ending `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.htm`, `.html`, `.dwg` or `.dxf`, whose name before that has three or more ASCII letters, digits, `.`, `_` or `-`, starts with a letter or digit, holds no number followed by a unit and is neither a placeholder word nor an intake file's
 - **THEN** the check returns nothing
 
 #### Scenario: Each part left out
@@ -40,6 +40,10 @@ A maker SHALL be a word of two or more characters with a capital anywhere in it 
 #### Scenario: The only maker word follows `model`
 - **WHEN** the only word that could be a maker stands directly after `model`
 - **THEN** the check returns the missing-maker reason
+
+#### Scenario: A letter outside ASCII
+- **WHEN** the only word that could be a maker has one capital, its first letter, which is not an ASCII letter
+- **THEN** the check returns the missing-maker reason, because words are read in ASCII letters only
 
 #### Scenario: Inner capitals before the maker
 - **WHEN** the only word that could be a model has inner capitals and no digit, and stands before the only other maker word
@@ -76,5 +80,5 @@ A locator SHALL be a URL with a path or query that points at a document or produ
 - **THEN** the check returns the missing-identifier reason
 
 #### Scenario: A date or a placeholder
-- **WHEN** the only word after `drawing`, or after `detail`, is a bare ISO date or a placeholder word, and nothing else could serve
+- **WHEN** the only word after `drawing`, or after `detail`, is a bare ISO date or a placeholder word (other than `N/A` after `detail` with `.`, `-` or `_` directly after it, which is read as the mark `N`), and nothing else could serve
 - **THEN** the check returns the reason for the missing part
