@@ -24,7 +24,8 @@
 - [x] 5.3 Run the parity comparison and the mutation pass of design D4; record pass or fail and counts for the PR body
   - Parity: pass. 40 of 40 definitions of D1 equal as syntax trees, docstrings apart; 100564 behaviour comparisons, 0 differ; a broken copy of each of ten functions is caught.
   - Mutation, whole suite for the gates, each block's own tests otherwise: report block 136 run, 5 survive (equivalent); gate block 100 run, 3 survive (one equivalent; two shrink about another centre and differ only by float rounding at the tolerance edge); measure list 145 run, 12 survive (equivalent or unreachable).
-- [ ] 5.4 Have fresh agents try to falsify each spec, README and moved-docstring sentence; fix what they break
+- [x] 5.4 Have fresh agents try to falsify each spec, README and moved-docstring sentence; fix what they break
+  - Three rounds of probing on made-up rooms. Wording only: no definition changed. The last two corrections (design D5, last round) carry that round's own probe results and were not probed again.
 - [ ] 5.5 Scan the branch's diff, commit messages and PR body for site facts; run `bash tools/generate.sh` and `openspec validate pack-facility --strict`
 
 ## Workflow follow-up
