@@ -23,11 +23,11 @@ For each item with an installation space, the gate SHALL test whether that recta
 - **THEN** the finding is `fail`, with the space and the room's overall size
 
 #### Scenario: Between two plain walls
-- **WHEN** a space is longer than the distance between two opposite walls by more than 0.01 ft but less than 0.02 ft, and no other vertex of the outline lies near either wall's coordinate
+- **WHEN** a space is longer than the distance between two opposite walls by more than 0.01 ft but less than 0.02 ft, the outline has no diagonal wall, and no other vertex of the outline lies near either wall's coordinate
 - **THEN** it does not fit: the tolerance is given to one wall, not split between the two
 
 #### Scenario: A stepped outline
-- **WHEN** another vertex of the outline lies within 0.01 ft of a wall's coordinate
+- **WHEN** the outline has a diagonal wall, or another vertex lies within 0.01 ft of a wall's coordinate
 - **THEN** the search may split the excess between the two walls, and such a space can pass
 
 #### Scenario: A space full of other things

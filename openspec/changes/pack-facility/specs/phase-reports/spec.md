@@ -21,6 +21,10 @@ A report SHALL list estimated values behind findings and door paths, and blank o
 - **WHEN** one estimate decides two results and another decides one
 - **THEN** the first is listed before the second
 
+#### Scenario: A height behind another gate
+- **WHEN** a mounted body's estimated height decides an egress finding
+- **THEN** only its position is listed: a height is listed only behind a sprinkler result, a door path or a station overlap
+
 #### Scenario: A measured value
 - **WHEN** a value's basis is `measured`
 - **THEN** it is not listed

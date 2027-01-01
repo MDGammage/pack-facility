@@ -1287,8 +1287,8 @@ class PhaseReport:
     phase: int
     changes: list            # records of a case: what the phase moves, moves out, builds and takes out
     failures: list           # in gate order: each gate's records, from placement to installation space
-    waiting: list            # Findings waiting on an open question (conflicts, egress, sprinkler)
-    reported: list           # Findings: conflicts only between items that never move
+    waiting: list            # Findings waiting on an open question, of any gate that gives one
+    reported: list           # Findings: conflicts between bodies the layout has not placed by this phase
     door_paths: list
     egress: Egress
     doorway: DoorGate

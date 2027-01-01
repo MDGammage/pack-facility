@@ -2,6 +2,8 @@
 tests/lanes.py.
 """
 import unittest
+from types import SimpleNamespace as NS
+from unittest import mock
 
 from facility_pack import check_layout
 
@@ -135,6 +137,7 @@ class Estimates(Reports):
         r = self.report(rooms=rooms, equipment=[item(1, "press", "NORTH", 4, 26, estimated=("footprint",))],
                         moves=[lanes.move(1, "NORTH", 29.9, 26)])
         got = self.measure(r)
+        self.assertIn("#1", [x["key"] for x in r.failures if isinstance(x, dict)])
         self.assertEqual([x.check for x in got["#1 footprint"].results], ["placement"])
         self.assertIn("placement", [x.check for x in got["NORTH outline"].results])
 
@@ -154,6 +157,220 @@ class Estimates(Reports):
         m = self.measure(r)["D1 door height"]
         self.assertEqual((m.value, [(x.check, x.items, x.cls) for x in m.results]),
                          ("TBD", [("door path", ("#1",), "estimates")]))
+
+
+def finding(kind, a, b="NORTH", cls="fail"):
+    return check_layout.Finding(cls, kind, a, b, 0.0)
+
+
+def failure(about, **cells):
+    """A failure of the lane or of the doorway gate, with the fields the report reads."""
+    return NS(**dict({"about": about, "estimated": True, "walls": (), "part": "", "tapeable": False, "bodies": [],
+                      "openings": (), "rooms": (), "room": ""}, **cells))
+
+
+class Behind(Reports):
+    """What each gate's result rests on. Every gate is replaced, so a test names what one gate returns: every outline,
+    the four doors and a Phase 0 partition of NORTH are estimated, as are the positions of items 1 and 2."""
+
+    def gated(self, placement=(), conflicts=(), door_paths=(), findings=(), lane=(), exits=(), doorway=(),
+              unchecked=(), sprinkler=(), clearance=(), equipment=None, fixed=(), rooms=None):
+        openings = [dict(o, basis="estimated") for o in lanes.doors()]
+        equipment = equipment or [item(1, "press", "NORTH", 4, 26, estimated=("position",)),
+                                  item(2, "kiln", "HALL", 4, 14, estimated=("position",)),
+                                  item(3, "saw", "NORTH", 20, 26, estimated=("position",)),
+                                  item(29, "drum", "NORTH", 25, 26, estimated=("position",)),
+                                  item(5, "lathe", "SOUTH", 20, 4)]
+        legs = (check_layout.Leg(("HALL",), (), True), check_layout.Leg(("LAB",), (), True))
+        egress = check_layout.Egress(("D1", "D2"), legs, None, 4.0, "D2", {}, list(findings), list(lane))
+        gates = {"placement": list(placement), "conflicts": list(conflicts), "door_paths": list(door_paths),
+                 "egress": egress, "exits": list(exits), "doorways": NS(findings=list(doorway),
+                                                                        failures=list(unchecked)),
+                 "sprinkler": list(sprinkler), "clearance": list(clearance)}
+        patches = [mock.patch.object(check_layout, name, lambda *a, _out=out: _out) for name, out in gates.items()]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        return self.report(
+            openings=openings, equipment=equipment, fixed=fixed, moves=[],
+            rooms=rooms or [dict(lanes.room(n), outline_basis="estimated") for n in lanes.ROOMS],
+            construction=[lanes.partition("NORTH", 25, 5, 20, phase="0")])
+
+    def behind(self, report, check):
+        return sorted(m.what for m in report.measure if check in [r.check for r in m.results])
+
+
+class Doorway(Behind):
+    D3 = ["D3 clear width", "D3 position"]
+
+    def test_a_finding_rests_on_the_body_and_the_door(self):
+        fail, wait = finding("doorway", "#1", "D3"), finding("doorway", "#2", "D4", "wait")
+        r = self.gated(doorway=[fail, wait])
+        self.assertEqual(self.behind(r, "doorway"), ["#1 position", "#2 position"] + self.D3 +
+                         ["D4 clear width", "D4 position"])
+        self.assertEqual((r.failures, r.waiting), ([fail], [wait]))
+
+    def test_a_room_with_no_way_out_rests_on_what_closes_it_and_its_openings(self):
+        x = failure("room", room="NORTH N", bodies=["#1", "NORTH N wall"], openings=("D3",))
+        r = self.gated(unchecked=[x])
+        self.assertEqual(self.behind(r, "way out"),
+                         ["#1 position"] + self.D3 + ["K-1 position", "NORTH outline"])
+        self.assertEqual(r.failures, [x])
+
+    def test_a_wall_across_a_north_south_door_does_not_rest_on_the_partition(self):
+        r = self.gated(unchecked=[failure("room", room="NORTH N", bodies=["NORTH N wall"], openings=("D1",))])
+        self.assertEqual(self.behind(r, "way out"), ["D1 clear width", "D1 position", "NORTH outline"])
+
+    def test_the_wall_of_a_room_that_is_not_split_rests_on_its_outline_alone(self):
+        r = self.gated(unchecked=[failure("room", room="SOUTH", bodies=["SOUTH wall"], openings=("D4",))])
+        self.assertEqual(self.behind(r, "way out"), ["D4 clear width", "D4 position", "SOUTH outline"])
+
+    def test_a_door_the_authority_must_correct_is_not_to_be_measured(self):
+        r = self.gated(unchecked=[failure("room", room="NORTH N", bodies=["#1", "NORTH N wall"], openings=("D3",)),
+                                  failure("unchecked", openings=("D3",))])
+        self.assertEqual(self.behind(r, "way out"), ["#1 position", "K-1 position", "NORTH outline"])
+        self.assertEqual(self.behind(r, "doorway unchecked"), [])
+
+    def test_a_tapeable_unchecked_doorway_rests_on_the_opening_and_the_outline(self):
+        r = self.gated(unchecked=[failure("unchecked", openings=("D3",), rooms=("NORTH N",), tapeable=True)])
+        self.assertEqual(self.behind(r, "doorway unchecked"), self.D3 + ["NORTH outline"])
+
+
+class Exits(Behind):
+    def test_a_room_with_no_exit_rests_on_the_doors_of_both_halves_and_the_partition(self):
+        x = {"room": "NORTH S"}
+        r = self.gated(exits=[x])
+        self.assertEqual(self.behind(r, "exit"), ["D3 clear width", "D3 position", "K-1 position"])
+        self.assertEqual((r.failures, r.exits), ([x], [x]))
+
+    def test_a_room_that_is_not_split_rests_on_its_doors(self):
+        r = self.gated(exits=[{"room": "SOUTH"}])
+        self.assertEqual(self.behind(r, "exit"), ["D4 clear width", "D4 position"])
+
+
+class LaneEstimates(Behind):
+    OUTLINES = ["NORTH outline", "SOUTH outline"]
+
+    def test_the_passage_leg_not_checked(self):
+        x = failure("passage")
+        r = self.gated(lane=[x])
+        self.assertEqual(self.behind(r, "egress"), ["D1 position", "D2 clear width"] + self.OUTLINES)
+        self.assertEqual(r.failures, [x])
+
+    def test_the_lane_room_leg_not_checked(self):
+        r = self.gated(lane=[failure("LAB", walls=("NORTH",))])
+        self.assertEqual(self.behind(r, "egress"), ["D1 position", "D2 clear width", "D2 position", "NORTH outline"])
+
+    def test_a_leg_that_is_not_estimated_lists_nothing(self):
+        r = self.gated(lane=[failure("passage", estimated=False), failure("LAB", estimated=False)])
+        self.assertEqual(r.measure, [])
+
+    def test_a_partition_across_the_lane_rests_on_it_and_the_line_of_its_leg(self):
+        r = self.gated(lane=[failure("partition", part="K-1")])
+        self.assertEqual(self.behind(r, "egress"), ["D1 position", "D2 clear width", "D2 position", "K-1 position"])
+
+    def test_a_body_rests_on_the_line_of_the_leg_of_its_room(self):
+        for name, b, want in (("#1", "LAB", ["D1 position", "D2 clear width", "D2 position"]),
+                              ("#2", "HALL", ["D1 position", "D2 clear width"] + self.OUTLINES)):
+            with self.subTest(name):
+                fail = finding("egress", name, "lane")
+                r = self.gated(findings=[fail])
+                self.assertEqual(self.behind(r, "egress"), sorted([name + " position"] + want))
+                self.assertEqual((r.failures, r.measure[0].results[0].items), ([fail], (name,)))
+
+    def test_a_fixed_item_of_the_passage_rests_on_the_passage_line(self):
+        shelf = lanes.mounted(15, 14, 0, position_basis="estimated")
+        r = self.gated(findings=[finding("egress", "M1", "lane")], fixed=[shelf])
+        self.assertEqual(self.behind(r, "egress"), ["D1 position", "D2 clear width", "M1 position"] + self.OUTLINES)
+
+    def test_a_waiting_body_is_held_as_waiting(self):
+        wait = finding("egress", "#2", "lane", "wait")
+        r = self.gated(findings=[wait])
+        self.assertEqual((r.failures, r.waiting), ([], [wait]))
+
+
+class Heights(Behind):
+    def test_the_head_height_is_listed_in_place_of_the_ceiling(self):
+        rooms = [dict(lanes.room(n), height_basis="estimated", head_height_ft="9", head_basis="estimated",
+                      head_source="tape") for n in lanes.ROOMS]
+        r = self.gated(sprinkler=[finding("sprinkler", "#1", "NORTH N")], rooms=rooms)
+        self.assertEqual([(m.what, m.value) for m in r.measure], [("NORTH head height", "9 ft")])
+
+    def test_a_ceiling_of_a_split_room_keeps_the_rooms_name(self):
+        rooms = [dict(lanes.room(n), height_basis="estimated") for n in lanes.ROOMS]
+        r = self.gated(sprinkler=[finding("sprinkler", "#1", "NORTH N")], rooms=rooms)
+        self.assertEqual([m.what for m in r.measure], ["NORTH ceiling height"])
+
+    def test_a_fixed_items_height_is_given_to_its_top(self):
+        duct = lanes.mounted(5, 5, 3, h=6, room_name="SOUTH", position_basis="estimated")
+        r = self.gated(sprinkler=[finding("sprinkler", "M1", "SOUTH")], fixed=[duct])
+        self.assertEqual([(m.what, m.value) for m in r.measure], [("M1 height", "9 ft to its top")])
+
+    def test_a_clear_zone_depth_behind_an_encroachment(self):
+        panel = lanes.mounted(5, 5, 0, room_name="SOUTH", clear_side="N", clear_depth_ft="3",
+                              clear_basis="estimated", clear_source="guess")
+        r = self.gated(conflicts=[finding("encroachment", "#5", "M1")], fixed=[panel])
+        self.assertEqual(self.behind(r, "encroachment"), ["M1 clear zone depth"])
+
+    def wash(self, z):
+        return self.gated(conflicts=[finding("overlap", "#5", "E1")],
+                          equipment=[item(5, "lathe", "SOUTH", 10, 4, estimated=("height",))],
+                          fixed=[lanes.mounted(10, 4, z, h=4, room_name="SOUTH", id="E1", kind="eyewash")])
+
+    def test_a_mounted_station_lists_the_heights_that_make_the_spans_meet(self):
+        self.assertEqual([(m.what, m.value) for m in self.wash(3).measure], [("#5 height", "4 ft")])
+
+    def test_a_station_on_the_floor_lists_no_height(self):
+        self.assertEqual(self.wash(0).measure, [])
+
+    def test_two_mounted_bodies_that_are_no_station_list_no_height(self):
+        r = self.gated(conflicts=[finding("overlap", "#5", "M1")],
+                       equipment=[item(5, "lathe", "SOUTH", 10, 4, estimated=("height",))],
+                       fixed=[lanes.mounted(10, 4, 3, room_name="SOUTH")])
+        self.assertEqual(r.measure, [])
+
+
+class Lists(Behind):
+    def test_conflicts_go_by_class(self):
+        fail = finding("overlap", "#1", "#3")
+        wait = finding("overlap", "#2", "#3", "wait")
+        unsure = finding("overlap", "#29", "#3", "undetermined")
+        r = self.gated(conflicts=[fail, wait, unsure])
+        self.assertEqual((r.failures, r.waiting, r.undetermined, r.reported), ([fail], [wait], [unsure], []))
+
+    def test_sprinkler_and_clearance_results_go_by_class(self):
+        over = [finding("sprinkler", "#1", "SOUTH"), finding("sprinkler", "#2", "HALL", "wait")]
+        tight = [finding("clearance", "#3", "SOUTH"), finding("clearance", "#2", "HALL", "wait")]
+        r = self.gated(sprinkler=over, clearance=tight)
+        self.assertEqual((r.failures, r.waiting), ([over[0], tight[0]], [over[1], tight[1]]))
+
+    def test_a_door_path_that_fails(self):
+        d = NS(cls="fail", number=1, verdict="no", measure=[("D9 b", None, "x", "y"), ("D9 a", 3.0, "x", "y"),
+                                                            ("D9 c", 3.0, "x", "y")])
+        r = self.gated(door_paths=[d])
+        self.assertEqual(r.failures, [d])
+        # an unmeasured value comes after the estimates, whatever its name
+        self.assertEqual([(m.what, m.value == "TBD", m.results[0].cls, m.results[0].case) for m in r.measure],
+                         [("D9 a", False, "fail", "no"), ("D9 c", False, "fail", "no"), ("D9 b", True, "fail", "no")])
+
+    def ranked(self, *conflicts):
+        r = self.gated(conflicts=[finding("overlap", a, "#5", cls) for a, cls in conflicts])
+        return [(m.what, len(m.results)) for m in r.measure]
+
+    def test_item_numbers_rank_in_order(self):
+        self.assertEqual(self.ranked(("#29", "fail"), ("#3", "fail")), [("#3 position", 1), ("#29 position", 1)])
+
+    def test_a_wait_ranks_above_an_undetermined_result(self):
+        self.assertEqual(self.ranked(("#29", "wait"), ("#3", "undetermined")),
+                         [("#29 position", 1), ("#3 position", 1)])
+
+    def test_the_same_result_twice_counts_once(self):
+        self.assertEqual(self.ranked(("#29", "wait"), ("#29", "wait"), ("#3", "fail")),
+                         [("#3 position", 1), ("#29 position", 1)])
+
+    def test_two_classes_are_two_results(self):
+        self.assertEqual(self.ranked(("#29", "fail"), ("#29", "wait"), ("#3", "fail")),
+                         [("#29 position", 2), ("#3 position", 1)])
 
 
 if __name__ == "__main__":
