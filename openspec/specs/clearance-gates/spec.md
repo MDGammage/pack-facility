@@ -1,7 +1,7 @@
 # clearance-gates Specification
 
 ## Purpose
-Checks a phase state for bodies too close under the sprinkler heads and for installation spaces that do not fit their rooms, and lists the shower and eyewash stations, the machines near them and the rooms without one. The results are data for the product to word. A clean result is not proof that a layout is safe.
+Checks a phase state for equipment and built fixed items too close under the sprinkler heads and for installation spaces that do not fit their rooms, and lists the shower and eyewash stations, the machines near them and the rooms without one. The results are data for the product to word. A clean result is not proof that a layout is safe.
 
 ## Requirements
 

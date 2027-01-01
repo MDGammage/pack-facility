@@ -1,7 +1,7 @@
 # phase-reports Specification
 
 ## Purpose
-Runs the layout gates on each phase of a layout, keeps what fails, what waits and what is only reported apart, and lists and ranks estimates behind the results, for the product to word. It does not list every estimate a result turns on, and a clean report is not proof that a layout is safe.
+Runs the layout gates on each phase of a layout, keeps apart what fails, what waits, the conflicts that are only reported and what only a panel's unconfirmed width decides, holds gate findings whole besides, and lists and ranks estimates behind the results, for the product to word. It does not list every estimate a result turns on, and a clean report is not proof that a layout is safe.
 
 ## Requirements
 

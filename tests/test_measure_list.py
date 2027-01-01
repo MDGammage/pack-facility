@@ -242,6 +242,10 @@ class Rank(unittest.TestCase):
         even = [result(phase=1, cls="estimates"), result(phase=2, cls="estimates")]
         self.assertEqual(self.order(a=(even, False), b=(mixed, False)), ["b", "a"])
 
+    def test_a_superscript_digit_is_refused(self):
+        with self.assertRaises(ValueError):
+            measure_list.rank_key("A\u00b2 height", [], False)
+
     def test_the_gravest_comes_next(self):
         self.assertEqual(self.order(a=([result(cls="report")], False), b=([result(cls="fail")], False)), ["b", "a"])
 

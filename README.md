@@ -193,8 +193,8 @@ Among the things the reader does not check, these need care:
 
 - A built item reaches `needs_zone` with the kind `fixed`, so the function must know a panel by its label. One that
   reads only the kind accepts a built panel with no clear zone. The first example's reads both.
-- Two construction rows may share an id. A body that shares its id with a built panel is not tested against that
-  panel's clear zone.
+- Two construction rows may share an id. A fixed item that shares its id with a built panel is not tested against
+  that panel's clear zone.
 - `reg` must be read from the same folder, with the same authority: the conflict gate takes the panel's working-space
   width from it.
 
