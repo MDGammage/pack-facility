@@ -53,13 +53,13 @@ Egress lane:
 - the lane width's source is not held to its attribution, as the exit depth's is;
 - the passage leg runs from the west edge of the north room to the east edge of the south room and on to the first door, whether or not those rooms border the passage room; floor of the passage room more than half the checked width from that line is not searched;
 - two lane doors at the same place give a lane room leg with no length;
-- a partition recorded in any room but a leg's own is not seen in that leg, even one of the other leg's room;
+- a partition recorded in any room but a leg's own can go unseen in that leg, even one of the other leg's room;
 - a lane door is taken where it is drawn: one drawn inside a room, not on a wall, shortens or bends a leg that reads as checked;
 - a passage leg that is not checked lists no body and no partition; its failure stands for them;
 - the passage leg assumes an east-west passage with `passage_walls` given north first;
 - a body, partition or wall that reaches 0.01 ft (`check_fit.TOL`) or less into a leg is not reported;
 - a fixed item whose top is 0.1 ft or less above the floor is dropped, raised or not, here and at the doorways;
-- walls are tested edge by edge, so a leg wholly inside the outline of a room beside the passage, clear of its edges, reads as checked.
+- walls are tested edge by edge, so a leg wholly inside the outline of a room beside the passage, clear of all those rooms' edges, reads as checked.
 
 Room exits and doorways:
 - any opening to `outside` or `exterior` counts as a way out, marked as an exit or not;
@@ -73,7 +73,7 @@ Room exits and doorways:
 - a fixed item the gates count (below the headroom, not flush with the floor) whose id begins with `#` passes the readers; the lane classes bodies by id, so such an item and the equipment with that number can take each other's class, and the doorway gate raises (`AttributeError`) instead of returning records;
 - a body beside a door's strip is not measured, and the sides in `outside` and `exterior` are not checked;
 - a body or partition that overlaps an opening's strip by 0.01 ft or less counts as beside it, and an opening whose ends are 0.01 ft or less apart across its line is taken as straight, so either can read `pass`; the mean of those two ends is held to the room's outline, so one end can be further than 0.01 ft off it;
-- what makes a side short is told undecided by its id, and the readers accept a partition with the id `#` and an undecided item's number: where it is the nearest wall or partition, the side it leaves short is `wait` with that item's question, even when a decided body behind it, which is then not measured, would alone make the side `fail`.
+- what makes a side short is told undecided by its id, and the readers accept a partition with the id `#` and an undecided item's number: if it is the nearest wall or partition, with no decided body short in front of it, the side it leaves short is `wait` with that item's question, even when a decided body behind it, which is then not measured, would alone make the side `fail`.
 
 Caller's values:
 - any `headroom_ft` above 0 is accepted, and a small one drops raised fixed items from the lane and the doorways.

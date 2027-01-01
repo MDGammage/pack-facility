@@ -66,10 +66,10 @@ The gate SHALL report a lane failure when a room beside the passage has no outli
 - **THEN** a lane failure is reported and the leg is not marked checked
 
 ### Requirement: A leg is tested only against what is named
-The gate SHALL test a leg for walls only at the edges of the rooms beside the passage, so a leg wholly inside one of those rooms, clear of its edges, reads as checked. The outlines of the lane room and passage room are not tested, and a partition recorded in any room but the leg's own is not seen.
+The gate SHALL test a leg for walls only at the edges of the rooms beside the passage, so a leg wholly inside one of those rooms, clear of all edges, reads as checked. The outlines of the lane room and passage room are not tested, and a partition recorded outside the leg's room can go unseen.
 
 #### Scenario: A leg inside an outline
-- **WHEN** the lane room's leg lies wholly inside the outline of a room beside the passage, more than half the checked width from its edges
+- **WHEN** the lane room's leg lies inside a room beside the passage, over half the checked width from both such rooms' edges
 - **THEN** that leg is marked checked
 
 ### Requirement: Every room keeps a way out
@@ -112,11 +112,11 @@ The gate SHALL give the free depth on each side of a checked opening that is a r
 - **THEN** its result is `undetermined`
 
 #### Scenario: A short side
-- **WHEN** a body the doorway gate counts, overlapping the opening's span by more than 0.01 ft, placed by the layout and not undecided, leaves less than the authority's depth on a side, that is a room, of a checked opening that can be measured, and no partition stands nearer the opening
+- **WHEN** a body the doorway gate counts, overlapping the opening's span by more than 0.01 ft, placed by the layout and not undecided, leaves less than the authority's depth on a side, that is a room, of a checked opening that can be measured, and no partition is as near the opening
 - **THEN** the finding is `fail`
 
 ### Requirement: A partition can be taken for an undecided item
-Undecided is told by id alone, so the gate SHALL take a partition with the id `#` and an undecided item's number for that item. By exception, an empty opening's side is then `wait` when that partition is the nearest wall or partition, leaves it short and no decided body stands short in front of it, although one behind it, not seen, would alone make it `fail`. The room's failure carries the question only when that opening is empty and measured and all that shorts it is undecided or so taken.
+Undecided is told by id alone, so the gate SHALL take a partition with the id `#` and an undecided item's number for that item. By exception, an empty opening's side is then `wait` when that partition is the nearest wall or partition, leaves it short and no decided body stands short in front of it, although one behind it, not seen, would alone make it `fail`. The room's failure carries it only if that opening is empty and measured and all that is seen to short it is undecided or so taken.
 
 #### Scenario: A partition with an item's id
 - **WHEN** only such a partition makes a side of an empty opening short of the authority's depth
