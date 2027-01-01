@@ -7,7 +7,7 @@ from facility_pack import register
 
 from tests import rooms as made_up
 
-NOT_A_SIZE = ("0", "-1", "nan", "inf", "-inf", "0.04")
+NOT_A_SIZE = ("0", "-1", "nan", "inf", "-inf", "0.0499")
 NOT_A_LIMIT = (math.nan, math.inf, -math.inf, 0, -1.0, True, False, None, "4", 10 ** 400)
 
 
@@ -30,6 +30,14 @@ class Reading(unittest.TestCase):
 
 
 class Valid(Reading):
+    def test_an_installation_space_and_an_exterior_door(self):
+        made_up.edit(self.d, "equipment.csv", 0, install_w_ft="7", install_d_ft="4.5", install_basis="spec",
+                     install_source="maker")
+        made_up.edit(self.d, "openings.csv", 1, room_b="exterior")
+        reg = self.read()
+        self.assertEqual(reg.equipment[0].install.value, (7.0, 4.5))
+        self.assertEqual(reg.openings[1].room_b, "exterior")
+
     def test_reads_every_table(self):
         reg = self.read()
         self.assertEqual([r.room for r in reg.rooms], ["BAY", "STORE"])
@@ -147,21 +155,38 @@ class Sizes(Reading):
                     made_up.edit(d, name, row, **{col: value}, **with_it)
                     self.refused("%s row %d column %s" % (name, row + 2, col), folder=d)
 
-    def test_positions_must_be_finite(self):
-        for name, col in (("equipment.csv", "x_ft"), ("equipment.csv", "y_ft"), ("fixed.csv", "x_ft"),
-                          ("fixed.csv", "z_ft"), ("openings.csv", "x1")):
-            for value in ("nan", "inf", "abc"):
-                with self.subTest(file=name, column=col, value=value):
-                    d = made_up.folder(self)
-                    made_up.edit(d, name, 0, **{col: value})
-                    self.refused("%s row 2 column %s" % (name, col), folder=d)
+    def test_positions_must_be_finite_numbers(self):
+        cells = (("openings.csv", ("x1", "y1", "x2", "y2")), ("equipment.csv", ("x_ft", "y_ft", "rot_deg")),
+                 ("fixed.csv", ("x_ft", "y_ft", "z_ft")))
+        for name, cols in cells:
+            for col in cols:
+                for value in ("nan", "inf", "abc"):
+                    with self.subTest(file=name, column=col, value=value):
+                        d = made_up.folder(self)
+                        made_up.edit(d, name, 0, **{col: value})
+                        self.refused("%s row 2 column %s" % (name, col), folder=d)
+
+    def test_a_depth_on_an_item_that_is_not_a_panel(self):
+        for value in NOT_A_SIZE:
+            with self.subTest(value=value):
+                d = made_up.folder(self)
+                made_up.edit(d, "fixed.csv", 1, clear_side="S", clear_depth_ft=value, clear_basis="spec",
+                             clear_source="maker")
+                self.refused("fixed.csv row 3 column clear_depth_ft", folder=d)
+
+    def test_an_outline_that_is_not_three_points(self):
+        for outline in ("0 0; 31 0", "0 0; 31 0; 31 17 4", "0 0; 31; 31 17", "0 0; a 0; 31 17"):
+            with self.subTest(outline=outline):
+                d = made_up.folder(self)
+                made_up.edit(d, "rooms.csv", 0, outline=outline)
+                self.refused("rooms.csv row 2 column outline", folder=d)
 
     def test_outline_points_must_be_finite(self):
         made_up.edit(self.d, "rooms.csv", 0, outline="0 0; nan 0; 31 17")
         self.refused("rooms.csv row 2 column outline")
 
     def test_a_body_below_the_floor(self):
-        made_up.edit(self.d, "fixed.csv", 1, z_ft="-0.5")
+        made_up.edit(self.d, "fixed.csv", 1, z_ft="-0.001")
         self.refused("fixed.csv row 3 column z_ft")
 
     def test_a_head_above_the_ceiling(self):
@@ -188,12 +213,18 @@ class Panels(Reading):
                 self.refused("fixed.csv row 3 column clear_side", folder=d)
 
     def test_a_panel_zone_below_the_rules(self):
-        for col, least in (("clear_depth_ft", "4"), ("clear_width_ft", "3.5")):
+        # each value is below its own limit only: 3.75 ft is a wide enough width, 3.25 ft is neither
+        for col, value, least in (("clear_depth_ft", "3.75", "at least 4 ft (48 in., the test rule, part 9)"),
+                                  ("clear_width_ft", "3.25", "at least 3.5 ft (42 in.)")):
             with self.subTest(column=col):
                 d = made_up.folder(self)
-                made_up.edit(d, "fixed.csv", 0, **{col: "3.25"})
-                message = self.refused("fixed.csv row 2 column %s" % col, folder=d)
-                self.assertIn("at least %s ft" % least, message)
+                made_up.edit(d, "fixed.csv", 0, **{col: value})
+                self.assertIn(least, self.refused("fixed.csv row 2 column %s" % col, folder=d))
+
+    def test_a_panel_zone_exactly_at_the_rules(self):
+        made_up.edit(self.d, "fixed.csv", 0, clear_depth_ft="4", clear_width_ft="3.5")
+        board = self.read().fixed[0]
+        self.assertEqual((board.clear_depth.value, board.clear_width.value), (4.0, 3.5))
 
     def test_a_panel_with_no_width(self):
         made_up.edit(self.d, "fixed.csv", 0, clear_width_ft="")
@@ -207,25 +238,21 @@ class Panels(Reading):
 
 class Malformed(Reading):
     def test_a_missing_column(self):
-        for name in ("rooms.csv", "openings.csv", "equipment.csv", "fixed.csv", "corridor.csv", "ehs.csv"):
-            with self.subTest(file=name):
-                d = made_up.folder(self)
-                columns = list(made_up.TABLES[name][0])
-                dropped = columns.pop(1)
-                made_up.write(d, name, made_up.TABLES[name], columns)
-                self.refused("%s: missing column %s" % (name, dropped), folder=d)
-
-    def test_half_of_the_optional_columns(self):
-        columns = [c for c in made_up.TABLES["rooms.csv"][0] if c != "head_basis"]
-        made_up.write(self.d, "rooms.csv", made_up.TABLES["rooms.csv"], columns)
-        self.refused("rooms.csv: missing column head_basis")
+        for name, table in made_up.TABLES.items():
+            for dropped in table[0]:
+                with self.subTest(file=name, column=dropped):
+                    d = made_up.folder(self)
+                    made_up.write(d, name, table, [c for c in table[0] if c != dropped])
+                    self.refused("%s: missing column %s" % (name, dropped), folder=d)
 
     def test_a_value_outside_its_set(self):
         for name, col, value in (("rooms.csv", "height_basis", "guessed"), ("openings.csv", "kind", "hatch"),
                                  ("openings.csv", "exit", "maybe"), ("openings.csv", "room_a", "outside"),
                                  ("equipment.csv", "shape", "star"), ("equipment.csv", "rot_deg", "45"),
                                  ("equipment.csv", "number", "1a"), ("fixed.csv", "clear_side", "up"),
-                                 ("fixed.csv", "room", "ANNEX")):
+                                 ("fixed.csv", "room", "ANNEX"), ("fixed.csv", "shape", "star"),
+                                 ("equipment.csv", "room", "ANNEX"), ("equipment.csv", "rot_deg", "180"),
+                                 ("openings.csv", "room_b", "ANNEX")):
             with self.subTest(file=name, column=col):
                 d = made_up.folder(self)
                 made_up.edit(d, name, 0, **{col: value})
@@ -242,9 +269,40 @@ class Malformed(Reading):
         made_up.write(self.d, "corridor.csv", made_up.TABLES["corridor.csv"] * 2)
         self.refused("corridor.csv row 3 column figure")
 
-    def test_a_misspelled_figure_with_a_value(self):
-        made_up.edit(self.d, "ehs.csv", 1, figure="panel_width", value_ft="5", source="letter")
-        self.refused("ehs.csv row 3 column figure")
+    def test_a_misspelled_figure_that_carries_something(self):
+        for carried in ({"value_ft": "5"}, {"source": "letter"}):
+            with self.subTest(carried=carried):
+                d = made_up.folder(self)
+                made_up.edit(d, "ehs.csv", 1, figure="panel_width", **carried)
+                self.refused("ehs.csv row 3 column figure", folder=d)
+
+    def test_a_corridor_file_without_its_figure(self):
+        made_up.edit(self.d, "corridor.csv", 0, figure="corridor_widht")
+        self.refused("corridor.csv row 2 column figure")
+        made_up.write(self.d, "corridor.csv", [], list(made_up.TABLES["corridor.csv"][0]))
+        self.refused("corridor.csv: no row")
+
+    def test_an_authority_figure_with_half_its_cells(self):
+        made_up.edit(self.d, "ehs.csv", 1, source="letter")
+        self.refused("ehs.csv row 3 column value_ft")
+        made_up.edit(self.d, "ehs.csv", 1, value_ft="5")
+        self.refused("ehs.csv row 3 column source")
+
+    def test_more_cells_than_the_header(self):
+        with open(os.path.join(self.d, "ehs.csv"), "w", encoding="utf-8") as f:
+            f.write("figure,value_ft,source,por_ref,note\npanel_working_width,5,letter,,a note,and more\n")
+        self.refused("ehs.csv row 2 column note")
+
+    def test_half_of_an_optional_value(self):
+        for name, cell, where in (("rooms.csv", "head_basis", "rooms.csv row 2 column head_height_ft"),
+                                  ("openings.csv", "height_source", "openings.csv row 2 column height_ft"),
+                                  ("equipment.csv", "install_basis", "equipment.csv row 2 column install_w_ft"),
+                                  ("equipment.csv", "install_w_ft", "equipment.csv row 2 column install_d_ft"),
+                                  ("equipment.csv", "install_d_ft", "equipment.csv row 2 column install_w_ft")):
+            with self.subTest(file=name, filled=cell):
+                d = made_up.folder(self)
+                made_up.edit(d, name, 0, **{cell: "measured" if cell.endswith("basis") else "5"})
+                self.refused(where, folder=d)
 
     def test_a_decimal_comma(self):
         made_up.edit(self.d, "ehs.csv", 1, value_ft="3", source="5")
@@ -265,10 +323,12 @@ class ExitDepthSource(unittest.TestCase):
     def test_anything_less_is_refused(self):
         for source in ("a visitor 2030-01-15", "Safety Office letter", "Safety Office 2030-02-30",
                        "Safety Officer 2030-01-15", "Safety Office 2030-01-15, TBD",
+                       "letter from Safety Office 2030-01-15",
                        "Safety Office estimate 2030-01-15", "Safety Office assumption 2030-01-15"):
             with self.subTest(source=source), self.assertRaises(register.RegisterError) as e:
                 self.figure(source)
             self.assertIn("ehs.csv row 4 column source", str(e.exception))
+            self.assertIn("e.g. " + made_up.AUTHORITY.attribution_example, str(e.exception))
 
 
 if __name__ == "__main__":
