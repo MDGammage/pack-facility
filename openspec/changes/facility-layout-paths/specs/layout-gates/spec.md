@@ -23,11 +23,15 @@ The conflict gate SHALL report overlaps in plan and height, encroachments on a c
 - **THEN** no overlap is reported
 
 ### Requirement: Only some bodies are checked for conflicts
-The gate SHALL look for an overlap between two items that stand on the floor or are built by the layout, where at least one is equipment or built, and between an emergency shower or eyewash and every other body that is not flush with the floor. It SHALL check equipment, built fixed items and partitions against clear zones, and not existing fixed items.
+A fixed item whose top is no more than 0.1 ft above the floor, and that is not a station, is left out of every overlap. Of the rest, the gate SHALL look for an overlap between two items that stand on the floor or are built by the layout, where at least one is equipment or built, and between an emergency shower or eyewash and every other body that is not flush with the floor. It SHALL check equipment, built fixed items and partitions against clear zones, and not existing fixed items.
 
 #### Scenario: A mounted item at a station
 - **WHEN** an existing mounted item that is not a station overlaps an eyewash in plan and height
 - **THEN** the overlap is reported
+
+#### Scenario: A flush drain
+- **WHEN** a moved item stands on a floor drain that is flush with the floor
+- **THEN** no overlap is reported
 
 #### Scenario: Two existing fixed items
 - **WHEN** two existing fixed items overlap and neither is a station

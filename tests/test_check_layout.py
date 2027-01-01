@@ -161,6 +161,12 @@ class Conflicts(Gate):
     def test_a_built_item_clear_of_everything_adds_nothing(self):
         self.assertEqual(self.conflicts(self.folder(construction=[layouts.built()]), 1), [])
 
+    def test_a_moved_item_on_a_flush_floor_drain_is_not_listed(self):
+        d = self.folder([move(38, 13)])
+        layouts.table(d, "fixed.csv",
+                      add=[layouts.fixed(id="F1", kind="floor drain", x_ft="38", y_ft="13", h_ft="0.05")])
+        self.assertEqual(self.conflicts(d, 1), [])
+
     def test_two_existing_floor_items_are_not_listed(self):
         d = self.folder()
         layouts.table(d, "fixed.csv", add=[layouts.fixed(id=i, kind="sink", room="BAY", x_ft="20", y_ft="3")
