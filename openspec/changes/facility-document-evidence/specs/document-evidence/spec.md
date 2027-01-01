@@ -19,7 +19,7 @@ The evidence checks SHALL take the intake files, the scaled plan files and their
 - **THEN** no rules are made
 
 ### Requirement: A manufacturer's document names a kind, a locator, a maker and a model
-`check_manufacturer_doc` SHALL return a reason unless it reads in the source a document-kind phrase, a locator, a word it takes for a maker and another it takes for a model. A maker is a capitalised word, and a model a token with a digit, with inner capitals or after a word such as `model`.
+`check_manufacturer_doc` SHALL return a reason unless it reads in the source a document-kind phrase, a locator, a word it takes for a maker and another it takes for a model.
 
 #### Scenario: A complete citation
 - **WHEN** a source names a data sheet, a file with three or more characters before its extension, a maker and a model
@@ -28,6 +28,13 @@ The evidence checks SHALL take the intake files, the scaled plan files and their
 #### Scenario: Each part left out
 - **WHEN** the source is empty, or lacks the document kind, the locator, the maker, the model, or both maker and model
 - **THEN** the check returns the reason for what is lacking
+
+### Requirement: What is taken for a maker and a model
+A maker SHALL be a word of two or more characters with a capital anywhere in it and no digit, or `3M` or `3D Systems`. A model SHALL be a token with a digit, with inner capitals or after a word such as `model`, and never `2D`, `3D` or `3M`. A company suffix, a general equipment word or a placeholder is neither, and a model known only by its inner capitals MUST come after the maker.
+
+#### Scenario: Inner capitals before the maker
+- **WHEN** the only word that could be a model has inner capitals and no digit, and stands before the only other maker word
+- **THEN** the check returns the missing-model reason
 
 ### Requirement: What serves as a locator
 A locator SHALL be a URL with a path or query that points at a document or product, a file name, or a document, part, serial or revision number. An intake file's own name, and the record's name with its `§` and `#` numbers, MUST NOT serve as the locator by themselves.
