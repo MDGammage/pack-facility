@@ -16,11 +16,19 @@ The sprinkler gate SHALL report each item of equipment and built fixed item whos
 - **THEN** the sprinkler gate does not report it
 
 ### Requirement: An installation space that does not fit its room is reported
-For each item with an installation space, the gate SHALL test whether that rectangle, axis-aligned either way round, lies inside the outline of the item's room, by the fit check's inside test and its tolerance. One that does not is `wait` when the item is undecided, otherwise `fail` when the layout placed it, otherwise `report`. The tolerance is not shared between opposite walls. Nothing standing in the room is considered.
+For each item with an installation space, the gate SHALL test whether that rectangle, axis-aligned either way round, lies inside the outline of the item's room, by the fit check's inside test and its tolerance. One that does not is `wait` when the item is undecided, otherwise `fail` when the layout placed it, otherwise `report`. Nothing standing in the room is considered.
 
 #### Scenario: Too large for the room
 - **WHEN** an installation space fits the room neither way round and the layout placed the item, which is not undecided
 - **THEN** the finding is `fail`, with the space and the room's overall size
+
+#### Scenario: Between two plain walls
+- **WHEN** a space is longer than the distance between two opposite walls by more than 0.01 ft but less than 0.02 ft, and no other vertex of the outline lies near either wall's coordinate
+- **THEN** it does not fit: the tolerance is given to one wall, not split between the two
+
+#### Scenario: A stepped outline
+- **WHEN** another vertex of the outline lies within 0.01 ft of a wall's coordinate
+- **THEN** the search may split the excess between the two walls, and such a space can pass
 
 #### Scenario: A space full of other things
 - **WHEN** the space fits an outline that is not `estimated` and another body fills the room
@@ -41,7 +49,11 @@ The pack SHALL list the numbers of the equipment with no installation space. The
 - **THEN** its number is listed and no clearance finding names it
 
 ### Requirement: Stations and their neighbours are listed
-A fixed item whose kind or label holds `shower` or `eyewash`, in any letter case, SHALL be listed as a station with the equipment of its own room nearest it in plan, three unless the caller asks otherwise, and their distances in inches. The list sets no figure and does not gate.
+A fixed item whose kind or label holds `shower` or `eyewash`, in any letter case, SHALL be listed as a station with the equipment of its own room nearest it in plan, three unless the caller asks otherwise, and their distances in inches between bounding rectangles. The list sets no figure and does not gate.
+
+#### Scenario: A round machine
+- **WHEN** a machine near a station is round
+- **THEN** its distance is taken from its bounding square, so it can be understated and the order can differ from the true one
 
 #### Scenario: Another spelling
 - **WHEN** a fixed item's kind is `eye wash`, with a space, and its label names neither word

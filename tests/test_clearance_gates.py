@@ -120,7 +120,7 @@ class InstallationSpace(Gate):
         filling = item(3, x=15, y=25, w_ft="30", d_ft="10")
         self.assertEqual(self.gate(equipment=[item(1, install=(25, 8)), filling]), {})
 
-    def test_the_tolerance_is_given_to_one_wall_of_a_pair_not_both(self):
+    def test_the_tolerance_is_given_to_one_wall_of_a_plain_pair_not_both(self):
         # NORTH is 30 ft long: 0.01 ft past one wall passes, 0.015 ft does not, though half of it would at each wall
         self.assertEqual(self.gate(equipment=[item(1, install=(30.01, 5))]), {})
         self.assertEqual(list(self.gate(equipment=[item(1, install=(30.015, 5))])), ["#1"])

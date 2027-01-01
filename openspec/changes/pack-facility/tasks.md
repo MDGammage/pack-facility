@@ -9,8 +9,8 @@
 
 ## 3. The phase reports
 
-- [ ] 3.1 Write failing tests for the `phase-reports` scenarios; verify they fail
-- [ ] 3.2 Copy the result, estimate and report definitions, with the `layout` import; verify the tests pass
+- [x] 3.1 Write failing tests for the `phase-reports` scenarios; verify they fail
+- [x] 3.2 Copy the result, estimate and report definitions, with the `layout` import; verify the tests pass
 
 ## 4. The measure list
 
