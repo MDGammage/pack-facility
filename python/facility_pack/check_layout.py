@@ -1,4 +1,4 @@
-"""The placement, conflict and door-path gates, run on a phase state of a layout (layout.state).
+"""The placement, conflict, door-path, egress and room-exit gates, run on a phase state of a layout (layout.state).
 
 Each gate takes a phase state and the layout it was formed from, and returns what it found; it builds no report. The
 figures a gate judges with are the layout's (lay.rules) and the authority's, which reach the gates through the
@@ -10,11 +10,18 @@ register and the layout.
   stated width, which the authority has not confirmed, is "undetermined". An overlap with an emergency shower or
   eyewash is looked for against every body, mounted or not, and in the last phase it fails whoever placed either one;
 - door paths: each move between rooms is routed through the openings by the route whose narrowest opening is
-  widest, and compared with the item's narrowest plan dimension and its height.
+  widest, and compared with the item's narrowest plan dimension and its height;
+- egress: the lane, one leg for each of the two rooms it crosses (the passage room to its first door, then from that
+  door to its last), is checked for bodies with any part below the headroom, a fixed item flush with the floor
+  excepted, at the authority's width or, until it is given, the narrowest exit door on the route as a stand-in;
+- exits: every room reaches the corridor or the exterior, and each half of a split room has its own door. Rooms are
+  told apart by id alone.
+A clean result of the last two is not proof that a way out is clear: the spec egress-exits states what each does not
+look at.
 """
 from dataclasses import dataclass
 
-from . import check_fit
+from . import check_fit, register
 
 FLOOR_STANDING_FT = 0.1      # as check_fit: a wall drop or a floor drain does not block a footprint
 
@@ -397,6 +404,302 @@ def door_paths(before, after, lay):
     return out
 
 
+# The lane runs from the passage room through its first door, across the lane room, to its last door. It has one leg
+# for each of the two rooms. The lane room's leg is the straight segment between the two doors' centres. The passage
+# leg follows the middle of the passage, between the rooms north and south of it, from the west edge of the north
+# room to the east edge of the south room, and goes on to the first door. That line is this model's choice; it moves
+# with the outlines of rooms.csv.
+# The lane's doors, the rooms of its two legs and the passage's walls are lay.rules.
+# A body with its underside below the headroom narrows the lane, mounted or not.
+# The lane's clear width is the authority's figure, ehs.csv row egress_lane_width. It is blank (TBD) until
+# the authority gives one, and the stand-in is the narrowest exit door on the route.
+
+
+@dataclass
+class Leg:
+    rooms: tuple             # the room the leg crosses, or its two halves once a partition splits it
+    points: tuple            # the line, ((x, y), ...); () when it cannot be drawn
+    checked: bool
+
+
+@dataclass
+class LaneFailure:
+    """A failure of the lane itself, which names no body."""
+    about: str               # "passage", the lane room (a leg not checked), "exit" (last door) or "partition"
+    case: str                # which case, for the writer to word
+    facts: dict              # what the case's words need
+    part: str = ""           # the partition in the lane
+    estimated: bool = True   # an estimate decides it; False for a register row to add or correct
+    walls: tuple = ()        # the rooms whose wall the lane room's leg runs into
+
+
+@dataclass
+class Egress:
+    openings: tuple          # the lane's doors, in route order
+    legs: tuple              # the passage leg, then the lane room's leg
+    required: float          # the authority's width in ft; None while TBD
+    width: float             # the width checked: the authority's, or the stand-in; None when there is neither
+    stand_in: str            # the opening giving the stand-in width; None with an authority's width or no exit
+    basis: dict              # what gives the width, a record with its case
+    findings: list           # Findings of kind "egress", classed as conflicts are
+    failures: list           # LaneFailures
+
+
+def _centre(o):
+    return ((o.p1[0] + o.p2[0]) / 2, (o.p1[1] + o.p2[1]) / 2)
+
+
+def _seg_dist(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy or 1)))
+    return ((p[0] - a[0] - t * dx) ** 2 + (p[1] - a[1] - t * dy) ** 2) ** 0.5
+
+
+def _crosses(box, a, b):
+    """Whether the segment a-b passes through the rectangle (x0, y0, x1, y1) (Liang-Barsky clipping)."""
+    x0, y0, x1, y1 = box
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    lo, hi = 0.0, 1.0
+    for p, q in ((-dx, a[0] - x0), (dx, x1 - a[0]), (-dy, a[1] - y0), (dy, y1 - a[1])):
+        if p == 0:
+            if q < 0:
+                return False
+        else:
+            t = q / p
+            if p < 0:
+                lo = max(lo, t)
+            else:
+                hi = min(hi, t)
+    return lo <= hi
+
+
+def _box_dist(box, a, b):
+    """The plan distance (ft) from the segment a-b to the rectangle box; 0 when the segment passes through it."""
+    if _crosses(box, a, b):
+        return 0.0
+    x0, y0, x1, y1 = box
+    corners = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+    d = min(_seg_dist(c, a, b) for c in corners)
+    for p in (a, b):
+        cx, cy = min(max(p[0], x0), x1), min(max(p[1], y0), y1)
+        d = min(d, ((p[0] - cx) ** 2 + (p[1] - cy) ** 2) ** 0.5)
+    return d
+
+
+def _seg_seg(a, b, c, d):
+    """The plan distance (ft) between the segments a-b and c-d."""
+    def side(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+    if side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0:
+        return 0.0
+    return min(_seg_dist(c, a, b), _seg_dist(d, a, b), _seg_dist(a, c, d), _seg_dist(b, c, d))
+
+
+def _segments(points):
+    return list(zip(points, points[1:]))
+
+
+def _beside(reg, name, split):
+    """The room `name` beside the passage as the register has it, or the halves a partition split it into."""
+    names = split.get(name, (name,))
+    return [r for r in reg.rooms if r.room in names]
+
+
+def _passage(reg, door, walls, door_id, split={}):
+    """The passage leg's line, ((x, y), ...), taken from the outlines of the rooms beside the passage; or why it cannot
+    be drawn, as a record."""
+    beside = {n: [p for r in _beside(reg, n, split) for p in r.outline] for n in walls}
+    missing = [n for n in walls if not beside[n]]
+    if door is None:
+        missing.append(door_id)
+    if missing:
+        return {"case": "register_lacks", "missing": missing}
+    north, south = (beside[n] for n in walls)
+    top, bottom = min(y for _, y in north), max(y for _, y in south)
+    if top <= bottom:
+        return {"case": "no_passage", "walls": walls}
+    y = round((top + bottom) / 2, 4)
+    return ((min(x for x, _ in north), y), (max(x for x, _ in south), y), _centre(door))
+
+
+def _without_outline(reg, walls, split={}):
+    """The rooms beside the passage, or the halves of a split one, that the register has no outline for."""
+    return [n for room in walls for n in split.get(room, (room,))
+            if not any(r.room == n and r.outline for r in reg.rooms)]
+
+
+def _walls_met(reg, points, half, walls, split={}):
+    """The rooms beside the passage whose outline the line with its half-width runs into."""
+    met = []
+    for n in walls:
+        edges = [e for r in _beside(reg, n, split) for e in zip(r.outline, r.outline[1:] + r.outline[:1])]
+        if any(half - _seg_seg(a, b, c, d) > check_fit.TOL for c, d in edges for a, b in _segments(points)):
+            met.append(n)
+    return met
+
+
+def _leg_rooms(state, room):
+    """The names `room`'s bodies go by in `state`: its own, or its halves' once a partition splits it."""
+    return tuple(state.split.get(room, (room,)))
+
+
+def _sides(state, door):
+    """The rooms an opening joins, as the register names them: a half of a split room counts as its room."""
+    return set() if door is None else {_parent(state, door.room_a), _parent(state, door.room_b)}
+
+
+def _standing(reg, headroom_ft):
+    """(key, body) of each body that can stand in a way out, equipment by number and then the fixed items: any part
+    below the headroom, a fixed item that lies flush with the floor excepted. The egress lane and the doorway gate
+    share it."""
+    out = [("#%d" % e.number, e) for e in sorted(reg.equipment, key=lambda e: e.number)]     # on the floor
+    # only float noise is allowed at the headroom: check_fit.TOL would drop a body just below it
+    out += [(f.id, f) for f in reg.fixed if f.z < headroom_ft - 1e-9 and f.z + f.h > FLOOR_STANDING_FT]
+    return out
+
+
+def egress(state, lay):
+    """The egress lane of a phase state, leg by leg, and every body in it, each a Finding classed as a conflict is:
+    an item the layout places in the lane fails, an undecided one waits on its open question, and one that never moves
+    is reported. A lane without its exit, or a leg that cannot be checked, is a failure of its own: each leg needs
+    its doors to open from the room it crosses, and the lane's doors to join the passage room, the lane room and the
+    exterior."""
+    reg = state.register
+    openings = {o.id: o for o in reg.openings}
+    rules = lay.rules
+    doors, walls = tuple(rules.lane_doors), rules.passage_walls
+    passage_room, lane_room = rules.passage_room, rules.lane_room
+    first, last = (openings.get(i) for i in doors)
+    last_id = doors[1]
+    given = lay.ehs.get("egress_lane_width")
+    required = given.value if given else None
+    lost = None                                  # why the lane does not end at an exit
+    if last is None:
+        lost = {"case": "last_absent", "opening": last_id}
+    elif not last.exit:
+        lost = {"case": "last_not_exit", "opening": last_id}
+    elif _sides(state, last) != {lane_room, EXTERIOR}:
+        lost = {"case": "last_not_joined", "opening": last_id, "room": lane_room}
+    linked = _sides(state, first) == {passage_room, lane_room}      # the first door leads from leg to leg
+    # a leg is drawn to a door only when that door opens from the leg's room
+    opens = first is not None and lane_room in _sides(state, first)
+    reaches = last is not None and lane_room in _sides(state, last)
+    stand_in = None
+    if given is not None:
+        width, basis = given.value, {"case": "ehs_width", "source": given.source}
+    elif lost:
+        width, basis = None, {"case": "no_stand_in", "lost": lost}
+    else:
+        narrowest = min((o for o in (first if linked else None, last) if o is not None and o.exit),
+                        key=lambda o: o.clear_width.value)
+        width, stand_in = narrowest.clear_width.value, narrowest.id
+        basis = {"case": "stand_in", "opening": narrowest.id, "width_ft": width,
+                 "basis": narrowest.clear_width.basis}
+
+    failures = []
+    if lost:
+        unchecked = "every_leg" if width is None else "main_leg" if not reaches else ""
+        failures.append(LaneFailure("exit", "lane_no_exit", {"lost": lost, "unchecked": unchecked,
+                                                             "lane": doors}))
+
+    half = None if width is None else width / 2
+    line = _passage(reg, first, walls, doors[0], state.split)
+    drawn = () if isinstance(line, dict) else line
+    why = line if isinstance(line, dict) else None
+    # half a split room missing still leaves a line to draw, taken from the other half: it cannot be trusted
+    absent = _without_outline(reg, walls, state.split)
+    if why is None and absent:
+        drawn, why = (), {"case": "no_outline", "rooms": absent}
+    miswired = why is None and not linked      # a register row to correct: no tape reading of a size changes it
+    if miswired:
+        why = {"case": "not_joined", "opening": doors[0], "from_room": passage_room, "to_room": lane_room}
+    if why is None and half is not None:
+        met = _walls_met(reg, drawn, half, walls, state.split)
+        if met:
+            why = {"case": "runs_into_wall", "width_ft": width, "basis": basis, "walls": met}
+    if why:
+        failures.append(LaneFailure("passage", "lane_passage_unchecked", {"why": why, "lane": doors},
+                                    estimated=first is not None and not miswired and not absent))    # no reading adds a row
+    passage = Leg(_leg_rooms(state, passage_room), drawn, why is None and half is not None)
+    ends = (_centre(first), _centre(last)) if opens and reaches else ()
+    # the walls beside the passage stand beside the lane room's leg too; the first door's own wall is not one of them
+    met = _walls_met(reg, ends, half, walls, state.split) if ends and half is not None else []
+    # a wall with no outline has no edges to run into, so the wall test alone would pass it
+    unwalled = absent if ends else []
+    main = Leg(_leg_rooms(state, lane_room), ends, bool(ends) and half is not None and not met and not unwalled)
+    why_main = [{"case": "no_outline", "rooms": unwalled}] if unwalled else []
+    if met:
+        why_main.append({"case": "runs_into_wall", "width_ft": width, "basis": basis, "walls": met})
+    if why_main:
+        failures.append(LaneFailure(lane_room, "lane_main_unchecked", {"why": why_main, "lane": doors},
+                                    estimated=not unwalled, walls=tuple(met)))  # no reading adds a row
+    if not opens:
+        short = ({"case": "register_lacks", "missing": [doors[0]]} if first is None
+                 else {"case": "not_from", "opening": doors[0], "room": lane_room})
+        failures.append(LaneFailure(lane_room, "lane_main_no_door", {"why": short, "lane": doors},
+                                    estimated=False))     # a register row to add or correct
+
+    mine = placed(state, lay)
+    undecided = {"#%d" % n: q for n, q in lay.undecided.items()}
+    bodies = _standing(reg, rules.headroom_ft)
+    found = []
+    for leg, called in ((passage, "passage"), (main, "main")):
+        # a lane room's leg that runs into a wall is not checked, and what stands in it is still said
+        if half is None or not (leg.checked or (leg is main and leg.points)):
+            continue
+        # a partition wall of a room the leg crosses, standing in the lane
+        for c in state.construction:
+            if c.kind != "partition" or c.room not in (passage_room, lane_room):
+                continue
+            if _leg_rooms(state, c.room) == leg.rooms and any(
+                    half - _box_dist(_wall(c), a, b) > check_fit.TOL for a, b in _segments(leg.points)):
+                failures.append(LaneFailure("partition", "lane_partition",
+                                            {"leg": called, "width_ft": width, "basis": basis,
+                                             "lane": doors}, part=c.id))
+        for name, body in bodies:
+            if body.room not in leg.rooms:
+                continue
+            d = min(_box_dist(check_fit.footprint(body), a, b) for a, b in _segments(leg.points))
+            into = half - d
+            if into <= check_fit.TOL:
+                continue
+            facts = {"leg": called, "into_ft": into, "width_ft": width, "basis": basis,
+                     "lane": doors}
+            if name in undecided:
+                cls, question = "wait", undecided[name]
+            else:
+                cls, question = ("fail" if name in mine else "report"), ""
+            found.append(Finding(cls, "egress", name, "lane", round(into, 3), question=question,
+                                 case="lane_across" if d == 0 else "lane_into", facts=facts))
+    return Egress(doors, (passage, main), required, width, stand_in, basis, found, failures)
+
+
+def exits(state):
+    """Failures for each room of a phase state with no way out: a room must reach the corridor or the exterior
+    through the openings, and each half of a split room must have its own opening to one. Each is a record of its case
+    and room."""
+    reg = state.register
+    g = graph(reg)
+    halves = {h for pair in state.split.values() for h in pair}
+    failures = []
+    for r in (r.room for r in reg.rooms):
+        if r in halves:
+            if not any(other in (CORRIDOR, EXTERIOR) for _, other in g.get(r, [])):
+                failures.append({"case": "half_without_opening", "room": r})
+            continue
+        seen, todo = {r}, [r]
+        while todo:
+            here = todo.pop()
+            for _, other in g.get(here, []):
+                if other not in seen:
+                    seen.add(other)
+                    todo.append(other)
+        if not seen & {CORRIDOR, EXTERIOR}:
+            failures.append({"case": "room_without_route", "room": r})
+    return failures
+
+
 STATION_WORDS = ("shower", "eyewash")
 
 
@@ -404,3 +707,8 @@ def _serves(f):
     """What a fixed item serves as a station: ["shower"], ["eyewash"], both or neither."""
     text = ("%s %s" % (f.kind, f.label)).lower()
     return [w for w in STATION_WORDS if w in text]
+
+
+def _parent(state, room):
+    """The room a half of a split room was cut from; any other room is itself."""
+    return next((r for r, pair in state.split.items() if room in pair), room)

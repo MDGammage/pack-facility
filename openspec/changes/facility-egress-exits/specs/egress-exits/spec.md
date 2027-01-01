@@ -22,6 +22,20 @@ A body with any part below the given headroom, that is not a fixed item lying fl
 - **WHEN** a mounted item's underside is at or above the headroom
 - **THEN** it is not reported
 
+### Requirement: A passage leg that is not checked lists nothing in it
+For a passage leg that is not checked, the gate SHALL report the lane failure and MUST NOT list a body or a partition in it. The lane room's leg lists them even when it runs into a wall.
+
+#### Scenario: A passage that runs into a wall
+- **WHEN** the passage leg runs into a wall and a body stands in it
+- **THEN** the lane failure is reported and that body is not listed
+
+### Requirement: The lane's doors are taken where they are drawn
+The gate SHALL draw each leg to a door's drawn position and does not check that the door lies on a wall of its rooms. A door drawn inside a room shortens or bends a leg that still reads as checked.
+
+#### Scenario: A door drawn inside the lane room
+- **WHEN** the last door is drawn inside the lane room, short of its wall
+- **THEN** the lane room's leg ends there and what stands beyond it is not listed
+
 ### Requirement: The lane's width is the authority's, or a stated stand-in
 The gate SHALL check the lane at the authority's width. While it is blank and the last door is a usable exit, it MUST use as a stand-in the narrower exit of the last door and, if it joins the two legs' rooms, the first, and name it. With no usable last exit there is no stand-in and no body is listed. The stand-in has no minimum, no door is compared with the authority's width, and that width's attribution is not checked.
 
@@ -37,14 +51,14 @@ The gate SHALL report a lane failure when the last door is missing, is not an ex
 - **THEN** a lane failure is reported
 
 ### Requirement: A leg that cannot be drawn or runs into a wall is a failure
-The gate SHALL report a lane failure when a room beside the passage has no outline, when no passage lies between them, when a leg runs into the outline of a room beside the passage, and when a partition of the lane room or passage room stands in a leg. It does not test a leg against the outline of the lane room or passage room, and does not see a partition recorded in another room.
+The gate SHALL report a lane failure when a room beside the passage has no outline, when no passage lies between them, when a leg runs into the outline of a room beside the passage, and when a partition of a leg's own room stands in that leg. It does not test a leg against the outline of the lane room or passage room, and does not see a partition recorded in any room but the leg's own.
 
 #### Scenario: A leg through a wall
 - **WHEN** a leg at the checked width runs into a room beside the passage
 - **THEN** a lane failure is reported and the leg is not marked checked
 
 ### Requirement: Every room keeps a way out
-Every room of a phase state SHALL reach `outside` or `exterior` through the openings, and each half of a split room MUST have its own opening to one of them. Rooms are told apart by id alone, and neither a door's width nor what stands in it is looked at by this check.
+Every room of a phase state SHALL reach `outside` or `exterior` through the openings, and each half of a split room MUST have its own opening to one of them. Any opening to `outside` or `exterior` counts, marked as an exit or not. Rooms are told apart by id alone, and neither a door's width nor what stands in it is looked at by this check.
 
 #### Scenario: A room cut off
 - **WHEN** no chain of openings joins a room to the corridor or the exterior

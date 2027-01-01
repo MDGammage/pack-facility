@@ -1,12 +1,12 @@
 ## 1. The fixture and the reader's refusals
 
-- [ ] 1.1 Add `tests/lanes.py`: a made-up register and layout with two rooms and a passage between them, a passage room, a lane room, a door joining those two and an exit from the lane room to `exterior`, with its own register read; verify both readers accept it
-- [ ] 1.2 Write failing tests for the two refusals of design D5 in `tests/test_egress_guards.py`, then add them to `layout.py`; verify they pass and every earlier test still does
+- [x] 1.1 Add `tests/lanes.py`: a made-up register and layout with two rooms and a passage between them, a passage room, a lane room, a door joining those two and an exit from the lane room to `exterior`, with its own register read; verify both readers accept it
+- [x] 1.2 Write failing tests for the two refusals of design D5 in `tests/test_egress_guards.py`, then add them to `layout.py`; verify they pass and every earlier test still does
 
 ## 2. The egress lane and room exits
 
-- [ ] 2.1 Write failing tests for the lane and room-exit scenarios of `egress-exits`, with the F2 probe in the passage leg, the F12 probes (a mounted item below the headroom and one above it), and the authority's width both blank and given; verify they fail for lack of the functions
-- [ ] 2.2 Copy the egress and room-exit definitions and `_parent` as design D1 lists them, with the `register` import; verify the tests pass
+- [x] 2.1 Write failing tests for the lane and room-exit scenarios of `egress-exits`, with the F2 probe in the passage leg, the F12 probes (a mounted item below the headroom and one above it), and the authority's width both blank and given; verify they fail for lack of the functions
+- [x] 2.2 Copy the egress and room-exit definitions and `_parent` as design D1 lists them, with the `register` import; verify the tests pass
 
 ## 3. The doorways
 

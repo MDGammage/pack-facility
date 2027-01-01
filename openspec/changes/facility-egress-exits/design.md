@@ -52,10 +52,13 @@ Egress lane:
 - the lane width's source is not held to its attribution, as the exit depth's is;
 - the passage leg runs from the west edge of the north room to the east edge of the south room, whether or not those rooms border the passage room; floor of the passage room beyond that span is not searched;
 - two lane doors at the same place give a lane room leg with no length;
-- a partition recorded in another room that stands in the lane is not seen;
+- a partition recorded in any room but a leg's own is not seen in that leg, even one of the other leg's room;
+- a lane door is taken where it is drawn: one drawn inside a room, not on a wall, shortens or bends a leg that reads as checked;
+- a passage leg that is not checked lists no body and no partition; its failure stands for them;
 - the passage leg assumes an east-west passage with `passage_walls` given north first.
 
 Room exits and doorways:
+- any opening to `outside` or `exterior` counts as a way out, marked as an exit or not;
 - places are known by id alone: a half left in separate pieces counts as one room, and a half's own opening counts for it even when blocked or shallow;
 - an opening entered as leading `outside` or to the `exterior` is not tested against the other rooms' walls;
 - the two ends of an opening are trusted and not compared with its clear width;
