@@ -191,6 +191,10 @@ def _check_rules(rules):
         value = getattr(rules, name, None)
         if not register._is_name(value):
             raise ValueError("rules.%s must be a non-blank text, not %r" % (name, value))
+    # One room for both legs would give the passage leg the lane room's bodies and never look in the passage.
+    if rules.passage_room == rules.lane_room:
+        raise ValueError("rules.passage_room and rules.lane_room must be two different rooms, not %r for both"
+                         % (rules.lane_room,))
 
 
 def halves(room):
@@ -229,6 +233,11 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
     # The door paths list the corridor's width beside the openings' by id, and would take one for the other.
     if any(o.id == "corridor" for o in reg.openings):
         raise LayoutError("openings.csv: opening corridor has the id the door paths give the corridor")
+    # An opening from a room to itself leads nowhere, yet would pass as that room's exit.
+    for o in reg.openings:
+        if o.room_a == o.room_b:
+            raise LayoutError("openings.csv: opening %s has room %s on both its sides, so it leads nowhere"
+                              % (o.id, o.room_a))
     crows = _rows(folder, "construction.csv")
     split = {r.text("room") for r in crows if r.text("kind") == "partition"}
     places = tuple(sorted(rooms | {h for s in split for h in halves(s)}))
