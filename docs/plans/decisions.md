@@ -35,7 +35,7 @@ A card raised by a change names it in its Raised row as ``change `<name>` ``: pa
 
 The pack's gates pass some unsafe layouts and accept some broken input. The five merged pieces copied camdi-lab's rules and added a few refusals; camdi-lab's own copy has the inherited gaps today. `jig ship`, which only you run, makes the tag, and camdi-lab's pin waits for it. This card holds the tag, not PR #11.
 
-The examples below were run on made-up rooms at commit `200de8c` of PR #11, by helper agents of the seat raising this card. They are the main ones, not the full list.
+The examples below were run on made-up rooms at commit `200de8c` of PR #11, by helper agents of the seat raising this card; those on the measure list and on estimates, added the same day, were run at commit `7869495`. They are the main ones, not the full list.
 
 **1. Broken input that is read without an error, or stops with a bare Python error.** Each is closed by refusing the input.
 
@@ -43,6 +43,7 @@ The examples below were run on made-up rooms at commit `200de8c` of PR #11, by h
 - A built item mistyped as `utility`, or a move mistyped as `out`, is not checked (refusing their unused cells would catch it). A second move of one item in one phase silently wins. A built item with a panel's id is left out of that panel's zone check.
 - An `ehs.csv` panel working width replaces the register's wider one even with `TBD` as its source, and removes the "undetermined" result. The egress lane width's source is not checked either.
 - A fixed or built item's id beginning with `#`, or two partitions in one room, can crash the gates.
+- The measure list looks today's values up by id. With a repeated equipment number or fixed id, or a fixed id beginning with `#`, it can drop a value to measure behind a fit-check finding, ask for another row's, or list one for a finding the fit check does not have. The fit check's failures, overlaps and encroachments are not changed, but its own list of values to measure can lose entries to a repeated equipment number.
 - Also in this group: repeated room rows (the fit check used alone takes the last), repeated equipment, fixed or construction ids, room outlines or openings with no size, a partition outside its room, and superscript digits in a number.
 
 **2. Partitions: two false passes already marked "settle before v0.1.0".**
@@ -58,6 +59,8 @@ The examples below were run on made-up rooms at commit `200de8c` of PR #11, by h
 - An estimated door wider than a route's narrowest opening is not tested for scale error, so one the item barely clears passes with nothing to measure (S-008). A half of a split room runs to the partition's centre line, so a space can "fit" into the wall's thickness.
 - A blank head height puts the sprinkler heads at the ceiling. A machine's installation space is tried against the room's outline only, not against what stands in the room.
 - A station labelled `eye wash`, with a space, is not recognised, so a last-phase overlap with it is not a `fail`.
+- The sprinkler gate takes an estimated height, of a body or of the heads or ceiling, as exact: with 1.25 ft required under a 10 ft ceiling, a body estimated at 8.75 ft gets no finding from it, and one at 8.77 ft fails.
+- The installation-space gate takes an estimated partition as drawn: in a half of a split room with a measured outline, a space that fits with 0.1 ft to spare gets no finding from it, and it does not ask for the partition's position. For this and the sprinkler case, the smallest rule found would add a `report` and a value to measure, not a `fail`.
 
 **4. Evidence text rules.** They pass some citations that name no real document or measurement, such as a pending datasheet (S-007). No gate or command in the pack runs them.
 
@@ -67,9 +70,9 @@ A fix or refusal departs from "move the code unchanged" (D-001). At the pin, cam
 
 **Options**
 
-- **A.** Close groups 1 and 2 before the tag (about 2 changes): refuse the broken input, and refuse or report the partition cases, which may also refuse a partial wall you intend. Groups 3 and 4 are documented in the README and left for a later phase, so v0.1.0 still passes the group 3 layouts. *(recommended)*
+- **A.** Close groups 1 and 2 before the tag (about 2 changes): refuse the broken input, and refuse or report the partition cases, which may also refuse a partial wall you intend. Groups 3 and 4 are documented in the README and left for a later phase, so v0.1.0 still passes the group 3 layouts, those resting on an estimated height or partition included. *(recommended)*
 - **B.** Close groups 1, 2 and 3 before the tag (about 5 changes or more). The tag and camdi-lab's pin wait longer, and camdi-lab's results are more likely to change. Rules that need a new figure, such as a minimum exit width, come back to you on another card. Group 4 is left until a gate uses those rules.
-- **C.** Tag v0.1.0 once PR #11 merges, with every gap documented and none closed. No extra changes, and camdi-lab's results stay as they are. Any project that pins the pack can get a clean result, or a crash, from the cases above.
+- **C.** Tag v0.1.0 once PR #11 merges, with every gap documented and none closed. No extra changes, and camdi-lab's results stay as they are. Any project that pins the pack can get a clean result, a wrong measure list or a crash from the cases above.
 
 ## Answered
 
