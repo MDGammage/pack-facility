@@ -22,7 +22,7 @@ The evidence checks SHALL take the intake files, the scaled plan files and their
 `check_manufacturer_doc` SHALL return a reason unless it reads in the source a document-kind phrase, a locator, a word it takes for a maker and another it takes for a model.
 
 #### Scenario: A complete citation
-- **WHEN** a source names a data sheet, a file with three or more characters before its extension, a maker and a model
+- **WHEN** a source names a data sheet, a file with three or more characters before its extension and a name that does not end in a number and unit, a maker and a model
 - **THEN** the check returns nothing
 
 #### Scenario: Each part left out
@@ -67,7 +67,7 @@ A locator SHALL be a URL with a path or query that points at a document or produ
 - **THEN** the check returns the missing-authority reason
 
 #### Scenario: An id the caller says is no sheet
-- **WHEN** the only candidate identifier is written as `drawing <id>` and the caller's pattern matches the id
+- **WHEN** the only candidate identifier is written as `drawing <id>`, neither `no` nor `without` stands before `drawing`, and the caller's pattern matches the id
 - **THEN** the check returns the missing-identifier reason
 
 #### Scenario: A date or a placeholder
