@@ -24,11 +24,13 @@ A card raised by a change names it in its Raised row as ``change `<name>` ``: pa
 
 ## Open
 
+## Answered
+
 ### D-002 · Which known safety gaps must be closed before v0.1.0 is tagged?
 
 | | |
 |---|---|
-| Status | open |
+| Status | answered 2027-01-01 |
 | Raised | 2027-01-01; the designs and reviews of phase `v0`, checked again on the code of PR #11 |
 | Owner | `.jig/phases.toml`, phase `v0` |
 | Read | `SIDE_QUESTS.md`; `jig suggest list` (S-002 to S-010); the Gaps or Limits section of each `design.md` under `openspec/changes/archive/`; PR #11, design D5 |
@@ -74,7 +76,7 @@ A fix or refusal departs from "move the code unchanged" (D-001). At the pin, cam
 - **B.** Close groups 1, 2 and 3 before the tag (about 5 changes or more). The tag and camdi-lab's pin wait longer, and camdi-lab's results are more likely to change. Rules that need a new figure, such as a minimum exit width, come back to you on another card. Group 4 is left until a gate uses those rules.
 - **C.** Tag v0.1.0 once PR #11 merges, with every gap documented and none closed. No extra changes, and camdi-lab's results stay as they are. Any project that pins the pack can get a clean result, a wrong measure list or a crash from the cases above.
 
-## Answered
+**Answer (Michael, 2027-01-01):** A. Close groups 1 and 2 before the tag; groups 3 and 4 are documented in the README and left for a later phase. Written back in `.jig/phases.toml`, phase `v0`, as two changes after `pack-facility`: `facility-refuse-broken-input` (group 1), then `facility-partition-passes` (group 2, and the README's list of what v0.1.0 does not catch). v0.1.0 is not tagged until both have merged.
 
 ### D-001 · How should the `pack-facility` change be split, and where is its code made generic?
 
