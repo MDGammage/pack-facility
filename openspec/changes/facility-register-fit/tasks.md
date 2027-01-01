@@ -7,8 +7,8 @@
 
 ## 2. Geometry and fit check
 
-- [ ] 2.1 Write failing tests on made-up rooms for the scenarios of `fit-check`, with the F11 probes and confirmed against stated zone widths; verify they fail for lack of the modules
-- [ ] 2.2 Copy `zones.py` and `check_fit.py` as design D1 lists them; verify the tests pass and that importing the three modules loads only the standard library and the pack
+- [x] 2.1 Write failing tests on made-up rooms for the scenarios of `fit-check`, with the F11 probes and confirmed against stated zone widths; verify they fail for lack of the modules
+- [x] 2.2 Copy `zones.py` and `check_fit.py` as design D1 lists them; verify the tests pass and that importing the three modules loads only the standard library and the pack
 
 ## 3. CI and proof
 

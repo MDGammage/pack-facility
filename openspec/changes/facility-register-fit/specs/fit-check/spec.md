@@ -10,7 +10,7 @@ Finds equipment outside its room, overlaps and clear-zone encroachments from a r
 The fit check SHALL report a failure for each equipment footprint that reaches more than 0.01 ft past its room's outline, including past a notch of a room that is not a rectangle.
 
 #### Scenario: A footprint across a notch
-- **WHEN** an item's corners are inside an L-shaped room but its body crosses the missing part
+- **WHEN** an item's corners are inside a room with a notch cut partway along one wall, but its body crosses the notch
 - **THEN** it is reported outside the room
 
 #### Scenario: A footprint filling a notch
