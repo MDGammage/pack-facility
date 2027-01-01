@@ -66,5 +66,5 @@ From its phase on, a partitioned room SHALL be a north and a south room, cut at 
 - **THEN** it is placed in the half holding its centre and listed as a conflict
 
 #### Scenario: A built item in a room partitioned later
-- **WHEN** a built item is placed in a room in a phase before that room's partition, and the partition's phase is formed
+- **WHEN** a built item is placed in a room in a phase before that room's partition and still stands in the partition's phase, and that phase is formed
 - **THEN** forming the state fails, naming the item and the room

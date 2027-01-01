@@ -62,6 +62,25 @@ A misfit SHALL be `fail` only when every route is ruled out by measured or speci
 - **WHEN** an item fits by less than the scale uncertainty, and the route's narrowest opening or the item's footprint is estimated
 - **THEN** the result is `report`, not `pass`
 
+### Requirement: Door heights are compared with the item
+The door-path gate SHALL treat a route with a door lower than the item as not admitting it, and MUST NOT rule that route out on height unless both heights are measured or specified. A blank or barely sufficient door height SHALL keep a fit from a clean pass.
+
+#### Scenario: A blank door height
+- **WHEN** an item fits but a door on the route shown has no height
+- **THEN** the result is `report` and that door's height is listed to measure
+
+#### Scenario: A tight height
+- **WHEN** an item clears a door by less than the scale uncertainty, and the door's height or the item's is estimated
+- **THEN** the result is `report`, not `pass`
+
+#### Scenario: A door measured too low
+- **WHEN** a door is lower than the item and both heights are measured or specified
+- **THEN** that route is ruled out
+
+#### Scenario: A door too low by an estimate
+- **WHEN** a door is lower than the item and either height is estimated
+- **THEN** the route is not ruled out on height, and a misfit stays at the estimates
+
 ### Requirement: The corridor is named, not assumed
 A route through the corridor SHALL show it as a step of its own. While the corridor's width is unmeasured the result MUST rest on it as to be determined.
 
