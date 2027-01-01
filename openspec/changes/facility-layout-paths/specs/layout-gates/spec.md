@@ -79,7 +79,7 @@ The door-path gate SHALL treat a route with a door lower than the item as not ad
 
 #### Scenario: A door too low by an estimate
 - **WHEN** a door is lower than the item and either height is estimated
-- **THEN** the route is not ruled out on height, and a misfit stays at the estimates
+- **THEN** the route is not ruled out on height, and a misfit resting only on that height stays at the estimates
 
 ### Requirement: The corridor is named, not assumed
 A route through the corridor SHALL show it as a step of its own. While the corridor's width is unmeasured the result MUST rest on it as to be determined.
