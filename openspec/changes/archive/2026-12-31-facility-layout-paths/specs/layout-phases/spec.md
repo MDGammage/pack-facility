@@ -92,6 +92,14 @@ From its phase on, a partitioned room SHALL be a north and a south room, cut at 
 - **WHEN** the footprint of an item under the unsplit name reaches into the partition
 - **THEN** it is placed in the half holding its centre and listed as a conflict
 
+#### Scenario: A door beyond the end of the wall
+- **WHEN** the split line crosses an opening beyond an end of the partition
+- **THEN** the room is still split across its full width and that opening is not listed as a conflict: the wall is only the body between the partition's ends
+
+#### Scenario: A half in separate pieces
+- **WHEN** the room's outline leaves a half in separate pieces
+- **THEN** the pieces are one room under one id
+
 #### Scenario: A built item under the unsplit name
 - **WHEN** a built item placed from the partition's phase on names the room by its unsplit name, and that phase is formed
 - **THEN** forming the state fails, naming the item and the room

@@ -74,7 +74,14 @@ Found in the apply, each reproduced on made-up rooms:
 
 Found while checking the review fix, each reproduced on made-up rooms:
 - where no move names a shared equipment number, a partition conflict on it takes its overlap in ft from the first such item;
-- a partition across a room that is not convex can leave separate pieces under one half's id: a move from one piece to another gets no door path, and a move out of a piece with no door can be routed through another piece's door.
+
+Found by the safety second review, both reproduced on made-up rooms. Both are false passes, **to be settled before v0.1.0** (`SIDE_QUESTS.md`); the specs state each limit:
+- the room is split across its full width, but an opening is listed as cut only where it lies within the partition's two ends: a partition that stops just short of a side wall reports no conflict with a door there that its line crosses, and a move through that door can pass;
+- a partition across a room that is not convex can leave separate pieces under one half's id: a move from one piece to another gets no door path, and a move out of one piece can be routed through another piece's door.
+
+Also from that review:
+- a construction id written like an item's (`#2`) waits on that item's open question, which turns a `fail` into a `wait`;
+- a body that only touches a wall's face or a partial wall's end can be listed as `fail` at 0.0 ft (a false fail).
 
 One more is left to the caller: the layout keeps the phases, undecided items and figures it was given, not copies, so a caller that changes one after the read is past the guards of D2.
 
