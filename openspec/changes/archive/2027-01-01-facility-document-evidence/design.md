@@ -33,12 +33,12 @@ Every reason text and every word list is kept as it is. The word lists hold gene
 The first piece added guards for arguments that only camdi-lab's data loader refused. Here camdi-lab's seam put its refusals inside `EvidenceRules.__post_init__`, which moves (its design D3), so nothing is added and the code of the moved definitions is the source's.
 
 What it accepts can still weaken a check, and is left as it is:
-- `scale` is not checked. camdi-lab's data loader holds it to a finite number above 0 and below 1, and that stays there. It appears only in the scaled-plan reason, so a wrong number changes that reason's text and never whether the source is refused. A value that is not a number raises while the reason is built, so nothing is accepted and no reason is returned.
+- `scale` is not checked. camdi-lab's data loader holds it to a finite number above 0 and below 1, and that stays there. It appears only in the scaled-plan reason, so a wrong number changes that reason's text and never whether the source is refused. A value that cannot be multiplied by 100 and written as a number, such as a text, a complex number or an integer too large for a float, raises while the reason is built, so nothing is accepted and no reason is returned.
 - An empty list of intake files or scaled plan files is allowed, as the caller's explicit statement.
 - A repeated list entry is accepted. camdi-lab's data loader refuses one, and that stays there; here a repeat changes no result.
 - A scaled plan entry is not held to a plain file name, as an intake entry is, and it is matched only as written.
 - A pattern of ids that compiles and matches nothing, or an authority that is an ordinary citation word, is accepted. A pattern that opens with a flag, as `(?i)`, is refused as no pattern.
-- An own acronym is one word if it holds no space, so `QRV,ZTK` is accepted. An authority that starts with `İ` is accepted and then never found.
+- An own acronym is one word if it holds no space, so `QRV,ZTK` is accepted. An authority that starts with the single character `İ` is accepted, and is not found where the source writes it as the authority does, though a source that writes `I` followed by U+0307 can be. One that also ends with `İ` can be missed in both spellings.
 
 ### D3. Limits of the rules are carried over
 
@@ -49,6 +49,9 @@ The checks read free text with patterns, and accept some sources that name no fi
 - **One locator passes as two:** `drawing A-900, detail A-900-` or `detail A-900_`.
 - **A date counts as a detail** with `-` or `_` directly after it.
 - **Wrong refusals:** a file name that holds the record's name as a word (`quill-ledger.pdf` where the record is `Ledger`), or an intake file's name with more after it, is cut apart, and the document check can then report no locator.
+- **A scaled plan file name with a letter outside ASCII** can be missed in another case, and one with a Greek capital sigma even as written.
+- **`3D` and `systems` apart** are read as `3D Systems` where what stands between them is punctuation or is removed before words are read, as in `3D data sheet, systems`.
+- **A record name can change what is read:** where it ends in a word such as `model`, the word after it can count as a maker, and with `_` against it a name of an id's form can serve as the locator.
 - **An intake file's name can still count** with `_` directly after it, as in Markdown italics: an id inside it is read as a document's locator or as a sheet number.
 - **Other false passes, document check:** an ordinary capitalised word can be taken for a maker (`Monday`), a bare year for a model, `catalog 2024` for a document number, and a URL can be taken for a locator for a digit in its path (`/404`).
 - **Other false passes, drawing check:** a code of a sheet number's form counts as one (`RFI-204`, a room `B-104`), a capital `I` after `note` or `section` counts as a mark, and one file name that holds a sheet number, given twice, serves as both locators (`A-900.pdf, detail A-900.pdf`).
