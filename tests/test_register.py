@@ -1,6 +1,7 @@
 """The register reader (spec facility-register), on made-up rooms."""
 import math
 import os
+import types
 import unittest
 
 from facility_pack import register
@@ -112,6 +113,19 @@ class Guards(Reading):
             with self.subTest(value=value), self.assertRaises(ValueError) as e:
                 register.read_panel_width(self.d, made_up.AUTHORITY._replace(name=value))
             self.assertIs(type(e.exception), ValueError)
+
+    def test_a_missing_or_misshapen_panel(self):
+        partial = types.SimpleNamespace(depth_ft=made_up.PANEL.depth_ft, section=made_up.PANEL.section)
+        for panel in (None, object(), partial):
+            with self.subTest(panel=panel):
+                self.guarded(panel=panel)
+
+    def test_a_missing_or_misshapen_authority(self):
+        for authority in (None, object(), "Safety Office"):
+            with self.subTest(authority=authority):
+                self.guarded(authority=authority)
+                with self.assertRaises(ValueError):
+                    register.read_panel_width(self.d, authority)
 
     def test_a_classification_with_no_answer(self):
         for answer in (None, 0, 1, "", "yes"):

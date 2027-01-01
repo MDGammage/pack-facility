@@ -151,7 +151,7 @@ class Register:
 # A caller's argument that would switch a check off is a fault of the product, not of the register: a plain ValueError.
 def _check_panel(panel):
     for name in ("depth_ft", "width_ft"):
-        value = getattr(panel, name)
+        value = getattr(panel, name, None)
         number = isinstance(value, (int, float)) and not isinstance(value, bool)
         if not (number and 0 < value <= sys.float_info.max):    # no NaN, infinity or integer too large for a float
             raise ValueError("panel.%s must be a finite number above 0" % name)
@@ -168,8 +168,9 @@ def _check_rooms(rooms):
 
 
 def _check_authority(authority):
-    if not _is_name(authority.name):
-        raise ValueError("authority.name must be a non-blank text, not %r" % (authority.name,))
+    name = getattr(authority, "name", None)
+    if not _is_name(name):
+        raise ValueError("authority.name must be a non-blank text, not %r" % (name,))
 
 
 class _Row:
