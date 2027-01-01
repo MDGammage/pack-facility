@@ -57,18 +57,26 @@ The pack SHALL list the numbers of the equipment with no installation space. The
 - **THEN** its number is listed and no clearance finding names it
 
 ### Requirement: Stations and their neighbours are listed
-A fixed item whose kind or label holds `shower` or `eyewash`, in any letter case, SHALL be listed as a station with the equipment of its own room nearest it in plan, three unless the caller asks otherwise, and their distances in inches between bounding rectangles. The list sets no figure and does not gate.
+A fixed item whose kind or label holds `shower` or `eyewash`, in any letter case, SHALL be listed as a station with equipment of its own room, up to three unless the caller asks for another number, nearest first by plan distance between bounding rectangles, in inches rounded to 3 decimals, then by `#<number> <name>` compared as text. This order also decides which are listed. Each is given with its rounded distance. The list sets no figure and does not gate.
 
 #### Scenario: A round machine
 - **WHEN** a machine near a station is round
-- **THEN** its distance is taken from its bounding square, so it can be understated and the order can differ from the true one
+- **THEN** its distance is taken from the rectangle of its width and depth, so it can be understated and the order can differ from the true one
+
+#### Scenario: A rounded tie for the last place
+- **WHEN** one item is asked for, and `#2 y` is 13.20012 in. and `#10 x` 13.20024 in. from the station
+- **THEN** `#10 x` is listed, at 13.2
 
 #### Scenario: Another spelling
 - **WHEN** a fixed item's kind is `eye wash`, with a space, and its label names neither word
 - **THEN** it is not listed as a station
 
 ### Requirement: Rooms without a station of their own are listed
-For each room with no shower or no eyewash recorded in it, the pack SHALL list what it lacks and, where a route through the openings, not through the exterior, reaches one, the station chosen for each: a route that does not use the corridor first, then fewest openings, then shortest straight-line length from its first opening through each opening to the station. The list sets no figure and does not gate.
+For each room with no shower or no eyewash recorded in it, the pack SHALL list what it lacks and, for each lack that a route through openings, not the exterior, reaches, the station ranked first: a route without the corridor, then fewest openings, then least straight-line length from its first opening through each to the station, in feet rounded to 3 decimals, then step ids, then station id, both compared as text. The list sets no figure and does not gate.
+
+#### Scenario: Two stations at the same rounded length
+- **WHEN** eyewashes `E2` and `E10` of one room are reached by the same route at lengths that round to the same value, and no other station or route ranks before them
+- **THEN** `E10` is chosen
 
 #### Scenario: No station anywhere
 - **WHEN** the phase state holds no shower and no eyewash, neither one of the register nor one built and then standing

@@ -230,6 +230,13 @@ class Stations(Gate):
     def test_eye_wash_with_a_space_is_not_recognised(self):
         self.assertEqual(self.listed([station("eye wash", label="wash point")]), [])
 
+    def test_a_rounded_tie_goes_by_the_items_text_and_decides_who_is_listed(self):
+        # #2 is 13.20012 in. from the station and #10 13.20024 in.: both are given as 13.2
+        equipment = [item(2, "SOUTH", 12.60001, 4), item(10, "SOUTH", 7.39998, 4)]
+        state, _ = self.state(fixed=[station()], equipment=equipment, moves=[])
+        (got,) = check_layout.stations(state, 1)
+        self.assertEqual(got.nearest, [("#10 machine 10", 13.2)])
+
     def test_a_built_station_is_listed(self):
         got = self.listed([], construction=[built(label="shower head", x_ft="10", y_ft="4", room="SOUTH")])
         self.assertEqual([s.id for s in got], ["K-2"])
@@ -284,6 +291,11 @@ class Coverage(unittest.TestCase):
         # with no way round inside, the corridor is a step of its own
         got = self.covers([station(x=40, y=5, room="LAB")], openings=openings[3:])
         self.assertEqual(got["NORTH"].served[0][3], ["D6", "corridor", "D7"])
+
+    def test_a_rounded_tie_in_length_goes_by_the_station_id_as_text(self):
+        # E2's route is the shorter by less than the third decimal of a foot
+        got = self.covers([station(x=10.0001, y=4, ident="E2"), station(x=14, y=4, ident="E10")])
+        self.assertEqual(got["HALL"].served[0][1], "E10")
 
     def test_no_route_goes_through_the_exterior(self):
         openings = [lanes.door("D6", "NORTH", "exterior", (0, 24, 0, 28), exit="yes"), lanes.exit_door()]

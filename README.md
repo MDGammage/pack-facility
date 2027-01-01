@@ -211,7 +211,9 @@ of them are a `report` finding of the egress, doorway, sprinkler or installation
 - `collect(reg, lay)` gives, by `(id, dimension)`, the estimated and unmeasured values that the reports list behind
   results (not a position a move gives), today's fit findings included, and a blank head height behind a sprinkler
   result. Not every value behind a result is listed: for one, no height behind an egress finding or behind an overlap
-  that is not with a station.
+  that is not with a station. Today's values are looked up by id: where an equipment or fixed id repeats, or a fixed
+  id starts with `#`, a fit failure's values can be missing, or a placement result added that the fit check does not
+  give.
 - `select_first(asked, found, priorities)` picks, from the values the product still asks for, those that decide a
   result, then those its priorities name. `priorities` is the product's `{(id, dimension): reason}` and has no default.
   A priority for a value not asked for is ignored, so a misspelt key is too: compare `set(priorities)` with what you

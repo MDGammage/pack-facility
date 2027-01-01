@@ -5,7 +5,7 @@ import os
 import unittest
 from types import SimpleNamespace as NS
 
-from facility_pack import check_layout, layout, measure_list, register
+from facility_pack import check_fit, check_layout, layout, measure_list, register
 
 from tests import lanes
 from tests import layouts
@@ -120,6 +120,39 @@ class Zones(unittest.TestCase):
         found = self.collect(20, fixed={"clear_basis": "measured"})
         self.assertIn(("#1", "position"), found)
         self.assertNotIn(("B1", "clear zone depth"), found)
+
+
+class TodayById(Lanes):
+    """Today's values are looked up by id: a fixed item's row replaces an equipment's of the same id."""
+    ROOMS = [dict(lanes.room(n), outline_basis="estimated") for n in lanes.ROOMS]
+    PRESS = item(1, "press", "NORTH", 40, 26, estimated=("position",))
+
+    def both(self, **files):
+        """What the fit check fails, and what collect() gives."""
+        d = lanes.folder(self, rooms=self.ROOMS, **files)
+        reg = lanes.read_register(d)
+        failed = [(f["number"], f["name"]) for f in check_fit.check(reg)[0]]
+        return failed, measure_list.collect(reg, lanes.read(d, reg))
+
+    def test_a_fixed_item_with_an_items_number_hides_its_failure(self):
+        failed, found = self.both(equipment=[self.PRESS],
+                                  fixed=[lanes.mounted(10, 25, 9, h="0.5", id="#1", room_name="NORTH")])
+        self.assertEqual(failed, [(1, "press")])
+        self.assertNotIn(("#1", "position"), found)
+        self.assertNotIn(("NORTH", "outline"), found)
+
+    def test_a_later_row_of_the_same_number_replaces_the_earlier_one(self):
+        failed, found = self.both(equipment=[self.PRESS, item(1, "saw", "NORTH", 10, 25)])
+        self.assertEqual(failed, [(1, "press")])
+        self.assertNotIn(("#1", "position"), found)
+        self.assertNotIn(("NORTH", "outline"), found)
+
+    def test_a_fixed_id_with_the_number_sign_is_judged_though_the_fit_check_fails_nothing(self):
+        cabinet = lanes.mounted(40, 25, 9, h="0.5", id="#cabinet", room_name="NORTH", position_basis="estimated")
+        failed, found = self.both(equipment=[], fixed=[cabinet])
+        self.assertEqual(failed, [])
+        for key, what in (("#cabinet", "position"), ("NORTH", "outline")):
+            self.assertEqual(seen(found, key, what), [("placement", ("#cabinet",), TODAY, "fail")])
 
 
 class Places(Lanes):
@@ -396,6 +429,8 @@ class WallsEveryWay(unittest.TestCase):
 class Names(unittest.TestCase):
     def test_the_phases_are_listed_in_order(self):
         self.assertEqual((measure_list._phases([2]), measure_list._phases({3, 1})), ("Phase 2", "Phases 1, 3"))
+        # a set that does not iterate in order
+        self.assertEqual(measure_list._phases({1, 8}), "Phases 1, 8")
 
     def test_the_walls_have_names(self):
         self.assertEqual(measure_list.WALL, {"W": "west", "E": "east", "S": "south", "N": "north"})

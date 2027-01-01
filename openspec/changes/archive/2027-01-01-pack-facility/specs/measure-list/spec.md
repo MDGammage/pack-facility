@@ -1,15 +1,26 @@
 ## ADDED Requirements
 
 ### Requirement: The values of the site that decide a result are collected
-The pack SHALL give, by id and dimension, the estimated or unmeasured values that the phase reports list behind a result (keyed as the next requirement says), and a blank head height behind a sprinkler result, with those results. For fit-check results, marked as today's, it gives the estimated footprint, position, outline and clear zone depth behind them.
+The pack SHALL give, by id and dimension, the estimated or unmeasured values that the phase reports list behind a result (keyed as the next requirement says), and a blank head height behind a sprinkler result, with those results. For fit-check results, marked as today's, it gives estimated footprints, positions, outlines and clear zone depths, found by id as "Today's values are looked up by id" says.
 
 #### Scenario: An item past an estimated wall
-- **WHEN** an item of equipment's bounding rectangle, at the estimated position the register gives it, reaches more than 0.01 ft past the estimated outline of its room (a fixed item is not judged, and a move's position is not today's)
+- **WHEN** the bounding rectangle of an item of equipment whose id `#<number>` no other equipment or fixed row has, at the estimated position the register gives it, reaches more than 0.01 ft past the estimated outline of its room (a fixed item is judged only if its id starts with `#`, and a move's position is not today's)
 - **THEN** its position and the room's outline are collected, each with a placement result marked as today's
 
 #### Scenario: Blank heads
 - **WHEN** a sprinkler result rests on a room whose head height is blank
 - **THEN** that room's head height is collected as unmeasured
+
+### Requirement: Today's values are looked up by id
+For results marked as today's, the pack SHALL take an id's values from one table: each equipment row as `#<number>`, then each fixed row, a later row replacing an earlier one of the same id. A placement result is made for each of the table's rows whose id starts with `#` and whose bounding rectangle reaches more than 0.01 ft past their room's outline. These need not be the fit check's failures where an id repeats or a fixed id starts with `#`.
+
+#### Scenario: A fixed item with an item's number
+- **WHEN** item `#1`, at an estimated position, reaches past its room's estimated outline, and a fixed item of id `#1` that the doorway gate does not count stands inside that room
+- **THEN** no placement result of `#1` is collected, for its position or the outline, though the fit check fails the item
+
+#### Scenario: A fixed item whose id starts with the number sign
+- **WHEN** a mounted fixed item of id `#cabinet` that the doorway gate does not count, at an estimated position, reaches past its room's outline
+- **THEN** its position is collected with a placement result marked as today's, though the fit check does not fail it
 
 ### Requirement: What is not collected, and how a key is formed
 A position a move proposes MUST NOT be given, nor a built item's or partition's if its id has no space and is not also registered. A panel's working-space width is never given. A conflict the conflict gate only reports adds no result unless a shower or eyewash overlap. In values from a phase report's list, an id with a space is split at its first space (so such a built id's position is given), and one starting "the " is taken for the corridor width.

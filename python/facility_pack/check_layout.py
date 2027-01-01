@@ -28,8 +28,9 @@ register and the layout; the tolerances are the pack's own.
 - installation space: a rectangle of the item's installation size, its sides along the x and y axes (either way
   round), lies inside its room's outline to within 0.01 ft at a place the search tries; where the item stands and what
   else stands in the room are not considered.
-The station lists give, for each shower and eyewash, up to three items of equipment nearest it in its own room (or
-half of a split room), and the rooms that lack a shower or an eyewash. They set no figure and gate nothing.
+The station lists give, for each shower and eyewash, up to three items of equipment of its own room (or half of a split
+room), nearest first by their rounded distances, and the rooms that lack a shower or an eyewash. They set no figure and
+gate nothing.
 
 A clean result is not proof that a layout is safe: the specs in openspec/specs state what the gates do not look at.
 """
@@ -1176,7 +1177,7 @@ class Station:
     id: str
     name: str
     room: str
-    nearest: list            # [(item, distance in in.)], nearest first
+    nearest: list            # [(item, distance in in.)], by the rounded distance, then the item's text
 
 
 def _gap(a, b):
@@ -1189,9 +1190,10 @@ def _gap(a, b):
 def stations(state, n=STATION_NEAREST):
     """Each fixed item of a phase state, existing or built by the layout, whose kind or label holds a word of
     STATION_WORDS, with the `n` items of equipment in its own room nearest it in plan and their distance in inches,
-    measured between bounding rectangles: a round body is taken by its bounding square, so its distance can be
-    understated and the order can differ from the true one. It is a list for a person to look at: it sets no figure
-    and does not gate."""
+    measured between bounding rectangles: a round body is taken by its width and depth, so its distance can be
+    understated and the order can differ from the true one. Distances are rounded to 3 places before they are ordered,
+    and a tie goes by "#<number> <name>" as text, which also decides which items are listed. It is a list for a
+    person to look at: it sets no figure and does not gate."""
     reg = state.register
     out = []
     for f in sorted(reg.fixed, key=lambda f: f.id):
@@ -1215,7 +1217,8 @@ class Cover:
 def coverage(state):
     """Each room of a phase state with no shower or no eyewash of its own, with, for each lack that a route through
     the openings reaches, one station and that route's step ids. A route that does not use the corridor (a step of
-    its own) comes first, then the fewest openings, then the shortest plan distance. Like stations(), a list for a
+    its own) comes first, then the fewest openings, then the shortest plan distance rounded to 3 places; a tie goes by
+    the step ids, then the station's id, as text. Like stations(), a list for a
     person to look at: it sets no figure and does not gate."""
     reg = state.register
     g = graph(reg)
@@ -1233,7 +1236,7 @@ def coverage(state):
                 for r in _routes(g, room, f.room):
                     ids = [s.id for s in _steps(r, reg.corridor_width)]
                     # a route that does not use the corridor first, then the fewest openings, then the shortest plan
-                    # distance from the first door through the doors to the station
+                    # distance, rounded, from the first door through the doors to the station; ties go by ids
                     pts = [_centre(o) for o, _, _ in r] + [(f.x, f.y)]
                     length = sum(((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 for a, b in zip(pts, pts[1:]))
                     options.append(("corridor" in ids, len(r), round(length, 3), ids, f.id, f.room))

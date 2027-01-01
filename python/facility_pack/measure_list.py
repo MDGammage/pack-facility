@@ -5,7 +5,10 @@ the blank head height behind a sprinkler result; rank_key() orders them. select_
 product asks for, those that decide a result and those the product's own priorities name. _walls() gives a plan
 rectangle's distance from the nearer west or east and the nearer south or north wall it faces, slanted walls not
 counted. The list holds no position of a built item or partition whose id has no space and is not also in the register
-(an id with a space is split, and its position is then listed). A value it does not name is not thereby right.
+(an id with a space is split, and its position is then listed). Today's values are looked up by id
+(equipment as "#<number>", then the fixed items, a later row replacing an earlier one), so where an id repeats, or a
+fixed id starts with "#", a fit failure's values can be missing, or a placement result given that the fit check does
+not give. A value it does not name is not thereby right.
 """
 from dataclasses import dataclass
 
@@ -63,9 +66,9 @@ def collect(reg, lay):
     the register), and the blank head height of a room with a sprinkler result. A report does not list every estimate
     a result turns on. key is an item's, fixed item's, opening's or construction item's id, a room, or "corridor";
     what is the dimension as the gates name it (footprint, position, height, clear width, clear zone depth, outline,
-    ceiling height, ...). In the values taken from a phase report, an id with a space is split at its first space
-    (what then begins with the rest of the id), and an id beginning "the " is taken for the corridor clear width. A
-    product words these records itself."""
+    ceiling height, ...). Today's values are looked up by id, as the module docstring says. In the values taken from a
+    phase report, an id with a space is split at its first space (what then begins with the rest of the id), and an id
+    beginning "the " is taken for the corridor clear width. A product words these records itself."""
     out = {}
 
     def add(key, what, result, blank=False):
@@ -88,7 +91,7 @@ def collect(reg, lay):
             add(name, "position", result)
 
     outlines = {r.room: r for r in reg.rooms}
-    for name, obj in est.items():             # an item past its room's wall: the fit check fails it
+    for name, obj in est.items():             # a "#" id past its room's wall; for equipment the fit check fails it
         room = outlines[obj.room]
         past = check_fit.outside_by(check_fit.footprint(obj), room.outline) if name.startswith("#") else 0.0
         if past > 0:
