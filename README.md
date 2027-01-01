@@ -209,8 +209,9 @@ of them are a `report` finding of the egress, doorway, sprinkler or installation
 `facility_pack.measure_list` works from the same register and layout:
 
 - `collect(reg, lay)` gives, by `(id, dimension)`, the estimated and unmeasured values that the reports list behind
-  results, today's fit findings included. Not every value behind a result is listed: for one, no height behind an
-  egress finding or behind an overlap that is not with a station.
+  results (not a position a move gives), today's fit findings included, and a blank head height behind a sprinkler
+  result. Not every value behind a result is listed: for one, no height behind an egress finding or behind an overlap
+  that is not with a station.
 - `select_first(asked, found, priorities)` picks, from the values the product still asks for, those that decide a
   result, then those its priorities name. `priorities` is the product's `{(id, dimension): reason}` and has no default.
   A priority for a value not asked for is ignored, so a misspelt key is too: compare `set(priorities)` with what you

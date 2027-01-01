@@ -2,9 +2,9 @@
 each phase.
 
 A gate returns what it found and builds no report; phases() runs every gate and both lists on every phase and gives a
-PhaseReport for each, with the estimates that decide its results, ranked. The site figures a gate judges with are the
-caller's (lay.rules) and the authority's, which reach the gates through the register and the layout; the tolerances
-are the pack's own.
+PhaseReport for each, with the estimates it lists for its results (not every estimate a result rests on), ranked. The
+site figures a gate judges with are the caller's (lay.rules) and the authority's, which reach the gates through the
+register and the layout; the tolerances are the pack's own.
 - placement: an item the layout places lies inside its new room, including either half of a split room;
 - conflicts: overlaps, clear-zone encroachments and partition conflicts, each classed by its cause: "fail" when the
   layout placed one of the bodies, "wait" when an undecided item takes part (it waits on that item's open question),
@@ -26,8 +26,8 @@ are the pack's own.
 - sprinkler: equipment and built fixed items whose top is too close under their room's sprinkler heads; a fixed item
   of the register is checked only while a construction item of its id stands;
 - installation space: a rectangle of the item's installation size, its sides along the x and y axes (either way
-  round), fits somewhere inside its room's outline to within 0.01 ft; where the item stands and what else stands in
-  the room are not considered.
+  round), lies inside its room's outline to within 0.01 ft at a place the search tries; where the item stands and what
+  else stands in the room are not considered.
 The station lists give, for each shower and eyewash, up to three items of equipment nearest it in its own room (or
 half of a split room), and the rooms that lack a shower or an eyewash. They set no figure and gate nothing.
 
@@ -1280,7 +1280,7 @@ class Result:
     """One result a value decides. One result is one (check, items, phase); a writer words its label from its check,
     items, class and case."""
     check: str               # a Finding's kind, "placement", "door path", "exit", "way out" or "doorway unchecked"
-    items: tuple             # ids of the item, pair, room, partition or openings; an unchecked egress leg's name
+    items: tuple             # ids (item, pair, room, partition, openings), "<room> wall" or an unchecked leg's name
     phase: object            # a phase of lay.phases, or measure_list.TODAY for the fit check of today
     cls: str                 # one of SEVERITY
     case: str = ""           # what the label tells apart beyond those: a door path's verdict, "leg_not_checked"

@@ -1,11 +1,11 @@
 """The values of a site that decide a result, their ranking and what to measure first.
 
 collect() gives the estimated and unmeasured values the fit check and the phase reports list behind their results, and
-blank head heights; rank_key() orders them. select_first() picks, from the values a product asks for, those that
-decide a result and those the product's own priorities name. _walls() gives a plan rectangle's distance from the
-nearer west or east and the nearer south or north wall it faces, slanted walls not counted. The list holds no position
-of a built item or partition whose id has no space and is not also in the register (an id with a space is split, and
-its position is then listed). A value it does not name is not thereby right.
+the blank head height behind a sprinkler result; rank_key() orders them. select_first() picks, from the values a
+product asks for, those that decide a result and those the product's own priorities name. _walls() gives a plan
+rectangle's distance from the nearer west or east and the nearer south or north wall it faces, slanted walls not
+counted. The list holds no position of a built item or partition whose id has no space and is not also in the register
+(an id with a space is split, and its position is then listed). A value it does not name is not thereby right.
 """
 from dataclasses import dataclass
 
@@ -59,11 +59,13 @@ class Deciding:
 
 def collect(reg, lay):
     """{(key, what): Deciding} for the values of today's fit findings, those the phase reports list behind their
-    results, and blank head heights. A report does not list every estimate a result turns on. key is an item's, fixed
-    item's, opening's or construction item's id, a room, or "corridor"; what is the dimension as the gates name it
-    (footprint, position, height, clear width, clear zone depth, outline, ceiling height, ...). In the values taken
-    from a phase report, an id with a space is split at its first space (what then begins with the rest of the id),
-    and an id beginning "the " is taken for the corridor clear width. A product words these records itself."""
+    results (except a position a move gives, or that of a built item or partition whose id has no space and is not in
+    the register), and the blank head height of a room with a sprinkler result. A report does not list every estimate
+    a result turns on. key is an item's, fixed item's, opening's or construction item's id, a room, or "corridor";
+    what is the dimension as the gates name it (footprint, position, height, clear width, clear zone depth, outline,
+    ceiling height, ...). In the values taken from a phase report, an id with a space is split at its first space
+    (what then begins with the rest of the id), and an id beginning "the " is taken for the corridor clear width. A
+    product words these records itself."""
     out = {}
 
     def add(key, what, result, blank=False):

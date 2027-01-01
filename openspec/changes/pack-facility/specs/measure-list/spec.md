@@ -12,7 +12,7 @@ The pack SHALL give, by id and dimension, the estimated or unmeasured values tha
 - **THEN** that room's head height is collected as unmeasured
 
 ### Requirement: What is not collected, and how a key is formed
-A position a move proposes MUST NOT be given, nor a built item's or partition's if its id has no space and is not also registered. A panel's working-space width is never given. A reported overlap, encroachment or partition conflict adds no result except a shower or eyewash overlap. In values from a phase report's list, an id with a space is split at its first space (so such a built id's position is given), and one starting "the " is taken for the corridor width.
+A position a move proposes MUST NOT be given, nor a built item's or partition's if its id has no space and is not also registered. A panel's working-space width is never given. A conflict the conflict gate only reports adds no result unless a shower or eyewash overlap. In values from a phase report's list, an id with a space is split at its first space (so such a built id's position is given), and one starting "the " is taken for the corridor width.
 
 #### Scenario: A moved item's place
 - **WHEN** an item's estimated position decides a result only after a move places it

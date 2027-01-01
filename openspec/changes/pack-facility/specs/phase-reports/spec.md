@@ -16,7 +16,7 @@ A report SHALL hold what fails in the order of the gates, the findings classed `
 
 #### Scenario: A room shut by undecided items
 - **WHEN** a room is shut only by undecided items
-- **THEN** the shut room is held among the failures, with their questions in its facts
+- **THEN** the shut room is held among the failures; its facts give their questions only for an opening they leave short of the authority's depth, not for one an item stands in
 
 ### Requirement: Estimates that decide a result are listed and ranked
 A report SHALL list, with value, basis, source and results, the estimates it attributes to findings and non-passing door paths, and blank values those paths rest on. This is not every estimate a result turns on. Rank: most distinct results (check, items, class, case); then gravest (`fail`, any other non-passing door path, `wait`, `undetermined`, `report`); then estimate before unmeasured; then name.
