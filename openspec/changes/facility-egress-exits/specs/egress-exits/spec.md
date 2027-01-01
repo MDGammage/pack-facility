@@ -1,0 +1,94 @@
+## Purpose
+
+Checks that a phase state's ways out stay clear: the egress lane, a way out of every room, and the doorways. The results are data for the product to word. A clean result is not proof that a way out is clear: each requirement states what it does not look at.
+
+## ADDED Requirements
+
+### Requirement: The egress lane has a leg for each room it crosses
+The egress gate SHALL check two legs: the passage leg, along the middle of the passage between the two rooms named as its walls and on to the lane's first door, and the lane room's leg, the straight line between the centres of the lane's two doors. It assumes an east-west passage with its walls named north first, and it does not check that those rooms border the passage room: passage floor west of the north room or east of the south room is not searched.
+
+#### Scenario: A blocked passage
+- **WHEN** a body the layout places stands in the passage leg
+- **THEN** the finding is `fail` and names the passage leg
+
+### Requirement: Every low body of a leg's room counts against the lane
+A body with any part below the given headroom, that is not a fixed item lying flush with the floor, SHALL be reported when it reaches into a leg's width: `wait` when undecided, otherwise `fail` when the layout placed it, otherwise `report`. Only bodies recorded in the leg's room, or a half of it, are looked at, wherever their footprint is.
+
+#### Scenario: A mounted item narrows the lane
+- **WHEN** a mounted item with its underside below the headroom reaches into the lane
+- **THEN** it is reported
+
+#### Scenario: An item above the headroom
+- **WHEN** a mounted item's underside is at or above the headroom
+- **THEN** it is not reported
+
+### Requirement: The lane's width is the authority's, or a stated stand-in
+The gate SHALL check the lane at the authority's width. While that is blank it MUST use the narrowest exit door among the lane's two as a stand-in and say which door and width; with no usable exit it MUST report that nothing was checked. The stand-in has no minimum, no door is compared with the authority's width, and the width's source is not checked for attribution.
+
+#### Scenario: No width from the authority
+- **WHEN** the authority's width is blank and the lane ends at an exit
+- **THEN** the result names the door whose width stands in
+
+### Requirement: A lane with a missing or misjoined door is a failure
+The gate SHALL report a lane failure when the last door is missing, is not an exit or does not join the lane room to the exterior; when the first door is missing or does not open from the lane room; and when the doors do not join the two legs.
+
+#### Scenario: A lane with no exit
+- **WHEN** the lane's last door is not marked as an exit
+- **THEN** a lane failure is reported
+
+### Requirement: A leg that cannot be drawn or runs into a wall is a failure
+The gate SHALL report a lane failure when a room beside the passage has no outline, when no passage lies between them, when a leg runs into the outline of a room beside the passage, and when a partition of the lane room or passage room stands in a leg. It does not test a leg against the outline of the lane room or passage room itself.
+
+#### Scenario: A leg through a wall
+- **WHEN** a leg at the checked width runs into a room beside the passage
+- **THEN** a lane failure is reported and the leg is not marked checked
+
+### Requirement: Every room keeps a way out
+Every room of a phase state SHALL reach `outside` or `exterior` through the openings, and each half of a split room MUST have its own opening to one of them. Rooms are told apart by id alone, and neither a door's width nor what stands in it is looked at by this check.
+
+#### Scenario: A room cut off
+- **WHEN** no chain of openings joins a room to the corridor or the exterior
+- **THEN** it is reported
+
+### Requirement: Nothing stands in an exit or an only way out
+For each exit, and each opening whose closing would take a room's last way out, the doorway gate SHALL fail a body or partition that leaves no free depth in the opening's drawn span, whoever placed it. It takes bodies by where they are, and looks only at the span between the opening's two ends.
+
+#### Scenario: A blocked exit door
+- **WHEN** an existing item stands in an exit
+- **THEN** the finding is `fail`
+
+#### Scenario: A blocked only door of a split half
+- **WHEN** a body stands in the only opening of a half of a split room
+- **THEN** the finding is `fail`
+
+### Requirement: The free depth is judged only against the authority's figure
+The gate SHALL give the free depth on each side of a checked opening that is a room. While the authority's depth is blank such a side MUST NOT pass. Once it is given, a side short of it SHALL be `fail`, or `wait` when only undecided items make it short, and a side with less than the scale uncertainty to spare SHALL be `report`. Sides in `outside` and `exterior`, and bodies beside the opening's strip, are not measured.
+
+#### Scenario: No depth from the authority
+- **WHEN** the authority's depth is blank and an opening is not blocked
+- **THEN** its result is `undetermined`
+
+#### Scenario: A short side
+- **WHEN** a body the layout places leaves less than the authority's depth
+- **THEN** the finding is `fail`
+
+### Requirement: An opening that cannot be measured fails
+An opening with no length, one that runs neither east-west nor north-south, and one that does not lie on the outline of a side that is a room SHALL be reported as not checked, whether or not it is an exit.
+
+#### Scenario: A slanted opening
+- **WHEN** an opening runs neither east-west nor north-south
+- **THEN** a failure names it as not checked
+
+### Requirement: A room keeps a way out past what stands in its openings
+A room that has a way out, and none once the blocked openings (and, with the authority's depth, the short or unmeasured ones) are closed, SHALL be a failure naming the room and the openings. An opening into `outside` or `exterior` is not tested against other rooms' walls.
+
+#### Scenario: Both doors blocked
+- **WHEN** each of a room's two doors has a body in it
+- **THEN** the room is reported as shut
+
+### Requirement: The three gates return findings as data and need no CAD application
+They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only.
+
+#### Scenario: A machine with no CAD installed
+- **WHEN** the gates are imported and run
+- **THEN** they work and no CAD package is loaded
