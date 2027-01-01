@@ -5,7 +5,7 @@ Says whether a source cited for a measured value is worded as carrying the date 
 ## ADDED Requirements
 
 ### Requirement: A measured source carries a real date
-`check_measured_source` SHALL return nothing only for a source with a date written year-month-day with hyphens and a four-digit year, or with an English month name, left after the URLs, paths and file names the module recognises are taken out. A date left there that no calendar has, written year-month-day, `D Month YYYY` or `Month D, YYYY`, MUST give a reason.
+`check_measured_source` SHALL return nothing only for a source with a date written year-month-day with hyphens and a four-digit year, or with an English month name, left after the URLs, paths and file names the module recognises are taken out. A date left there that no calendar has, written year-month-day, `D Month YYYY` or `Month D, YYYY` with no `_` before the month, MUST give a reason.
 
 #### Scenario: Three forms of date
 - **WHEN** the source is `tape, Dana, 2031-04-02`, `tape, Dana, April 2, 2031` or `tape, Dana, 2 April 2031`
@@ -24,14 +24,14 @@ Says whether a source cited for a measured value is worded as carrying the date 
 - **THEN** the check returns `empty source`
 
 ### Requirement: The date is the measurement's own
-A date SHALL count only where its comma or semicolon field holds it alone or after a measuring word, with the words the module allows around them. A date in a field with one of the module's listed entry, calibration, plan or negation words, outside URLs, paths, file names and any bracket read as an observer, MUST NOT count.
+In a source without `<date` in any letter case, the start of the module's own tag, a date SHALL count only where its comma or semicolon field holds it alone or after a measuring word, with the words the module allows around them. There, a date in a field with one of the module's listed entry, calibration, plan or negation words, not against a letter, digit or `_`, outside URLs, paths, file names and any bracket read as an observer, MUST NOT count.
 
 #### Scenario: A date of something else
 - **WHEN** the source is `tape, Dana, due 2031-04-02`
 - **THEN** the check returns the reason that the date written is not in a field of its own
 
 ### Requirement: An observer stands in a defined place
-The check SHALL return nothing only where words the module reads as a name or initials stand in brackets, after `observer:`, after an allowed `by`, as the second field of method, observer and date, or as the field after a first field that holds the date. Fields are counted with brackets and bookkeeping fields taken out.
+In a source without `<DATE`, the check SHALL return nothing only where words the module reads as a name or initials stand in brackets, after `observer:`, after an allowed `by`, as the second field of method, observer and date, or as the field after a first field that holds the date. Fields are counted with bookkeeping fields, and brackets that hold no other bracket, taken out.
 
 #### Scenario: Each place
 - **WHEN** the source is `(Dana) 2031-04-02`, `observer: dana, 2031-04-02`, `measured by Dana, 2031-04-02`, `tape, Dana, 2031-04-02` or `2031-04-02, Dana`

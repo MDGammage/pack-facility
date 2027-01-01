@@ -44,8 +44,11 @@ The measured check reads words and their places, not facts. Found by running the
 - **So can words the lists do not hold, and a capitalised bracket:** `no laser, Dana, 2031-04-02`, `estimated from tape, Dana, 2031-04-02`, `rule of thumb, Dana, 2031-04-02` and `tape, Dana, 2031-04-02 (estimate)` pass. `(Due)` or `(Not)` after the date is read as an observer and taken out before the words are checked. `(Assumed) 2031-04-02` passes with no method at all.
 - **A date in a file name or URL can count:** `(Dana) measured 2031-04-02.Pdf`, `(Dana) tape 2031-04-02 (2).pdf` and `(Dana) http://example.test/scan,2031-04-02` pass.
 - **An impossible date written another way is not read:** `tape, Dana, 2031-04-02, 30 February, 2031` passes, as does `February 30th, 2031` in its place. `2031-4-2` is read as a date.
-- **The module's own date tag, written in a source, counts as a date:** `tape <DATE_0>, Dana, due 2031-04-02` passes.
+- **The module's own tags are read in a source.** `<DATE_0>`, in any letter case, can stand in for the measurement's field: a real date that alone would not count then passes, as in `tape <DATE_0>, Dana, due 2031-04-02` and `tape <date_0>, Dana, due 2031-04-02`. It is no date by itself: `tape <DATE_0>, Dana` gives the missing-date reason. `<DATE>` counts as the date of its field when the observer is placed: `x <DATE>, Dana, 2031-04-02` passes.
+- **A word or month against `_` is not read:** `(Dana) tape 2031-04-02 (_due_)` passes, and so does `tape, Dana, 2031-04-02, _February 30, 2031_`; `tape, Dana, _April 2, 2031` gives the missing-date reason. A listed word against a digit or letter is not read either.
+- **Only a bracket with no bracket inside is taken out:** `tape 2031-04-02 ((x), Dana, y)` passes, and `tape, (a (b), c), Dana, 2031-04-02` is refused.
 - **A month spelled with a long s raises `KeyError`:** `tape, Dana, 2 Auguſt 2031` matches the month pattern and is not in the month table.
+- **Some words that are no name pass:** `by Dr., 2031-04-02`, `tape by by 2031-04-02` and `observer: Dana no one, 2031-04-02` pass.
 - **An own acronym is matched as written:** with `QRV` listed, `tape, Qrv, 2031-04-02` passes.
 - **Some good sources are refused:** a date written `2031/04/02` or `04/02/2031`; `by Dana 2031-04-02` with no method word or comma.
 

@@ -202,3 +202,26 @@ class AttachedFiles(Measured):
         for path in ("C:/aa", "~/aa", "./aa", "../aa", "/aa/bb", "aa/bb/cc", "aa/bb.qq", "aa/b2", "a2/bb"):
             self.passes("tape by Dana %s, %s" % (path, D))
         self.unseen("tape by Dana aa/bb, " + D)
+
+
+class WholeWords(Measured):
+    """A listed word is read only as a whole word: a longer word that begins with it is something else."""
+
+    def test_a_note_that_only_begins_like_a_listed_word(self):
+        self.passes("(Dana) tape %s (dues)" % D, "(Dana) tape %s (entryway)" % D)
+
+    def test_a_name_that_only_begins_like_a_listed_word(self):
+        self.passes("measured by D. Inman, " + D, "measured by D. Atwell, " + D, D + ", Tbaker",
+                    "by benchley, " + D)
+
+
+class NameEdges(Measured):
+    def test_initials_without_the_last_full_stop(self):
+        self.passes(D + ", J.P")
+
+    def test_a_single_small_letter_after_an_initial_is_no_name(self):
+        self.unseen("(D. a) " + D)
+
+    def test_a_name_particle_stands_only_beside_a_name(self):
+        self.passes(D + ", van Quill")
+        self.unseen(D + ", Van", D + ", AF")
