@@ -13,9 +13,9 @@
 ## 3. CI and proof
 
 - [ ] 3.1 Run the tests in the `generated` job of `.github/workflows/checks.yml`; verify the job's log on the PR shows them
-- [ ] 3.2 Add the README section (what the pack gives and what a product passes in); verify its example runs as written
-- [ ] 3.3 Run the comparison of design D6 against camdi-lab `cc6bdb1`, in a temporary folder; record pass or fail and counts for the PR body
-- [ ] 3.4 Run the local scan of design D6 over the branch's diff and the PR body; verify the only hit is the fixed example date in the reader's message (design D1)
+- [x] 3.2 Add the README section (what the pack gives and what a product passes in); verify its example runs as written
+- [x] 3.3 Run the comparison of design D6 against camdi-lab `cc6bdb1`, in a temporary folder; record pass or fail and counts for the PR body
+- [ ] 3.4 Run the local scan of design D6 over the branch's diff and the PR body; verify the only hits are the two design D6 allows
 - [ ] 3.5 Run `bash tools/generate.sh` and `openspec validate facility-register-fit --strict`; verify both pass with nothing generated changed
 
 ## Workflow follow-up

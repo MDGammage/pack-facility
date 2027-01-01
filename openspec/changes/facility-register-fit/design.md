@@ -47,7 +47,7 @@ camdi-lab's data loader refuses a bad panel limit, room list or authority name b
 - `rooms` is a non-empty list or tuple of non-blank strings;
 - `authority.name` is a non-blank string.
 
-`_Row.zone` raises `ValueError` when `needs_zone` returns anything but `True` or `False`. camdi-lab's values pass all four, so nothing changes for it. This follows camdi-lab's evidence seam, where the object the pack copies refuses what would turn a check off. `head_rule`, the example texts and `panel.section` only appear in messages and are not checked. Later pieces that take `panel` or `authority` by another entry call the same guards.
+`_Row.zone` raises `ValueError` when `needs_zone` returns anything but `True` or `False`. camdi-lab's values pass all four, so nothing changes for it. This follows camdi-lab's evidence seam, where the object the pack copies refuses what would turn a check off. `head_rule`, the example texts and `panel.section` only appear in messages and are not checked. `read_panel_width`, which takes the authority by itself, calls its guard too. Later pieces that take `panel` or `authority` by another entry call the same guards.
 
 ### D4. Gaps that exist today are carried over
 
@@ -62,7 +62,7 @@ The reading of the source found register data that the reader or the fit check a
 - New tests on made-up rooms. No camdi-lab test or fixture is copied.
 - `python3 -m unittest discover -s tests -t .` runs in the `generated` job, with no SolidCraft installed.
 - Parity with camdi-lab is shown by a local run, not in CI, since CI here does not read camdi-lab: a syntax-tree comparison of each moved definition (docstrings apart) shows only the differences of D1, and camdi-lab's register and invalid fixtures give the same findings and messages through the pack. The PR body reports pass or fail and counts only.
-- A local scan of the new files for camdi-lab's ids, names and figures. The list of words is not committed. The one allowed hit is the fixed example date of the reader's message (D1).
+- A local scan of the new files for camdi-lab's ids, names and figures. The list of words is not committed. The allowed hits are the fixed example date of the reader's message (D1) and the source repository's name, camdi-lab, which `main` already carries.
 
 ## Left for pin-facility
 

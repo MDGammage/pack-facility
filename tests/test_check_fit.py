@@ -70,9 +70,22 @@ class Inside(unittest.TestCase):
         self.within((29, 3, 31.01, 5))          # 31.01 - 31 is a little above 0.01 in floating point
         self.outside((29, 3, 31.02, 5), HALL, 0.02)
 
+    def test_the_tolerance_at_a_notch(self):
+        # into the slot from its side, then past its closed end with the box's edges on the slot's: no corner outside
+        for box in ((1, 7, 8.009, 9), (1, 7, 8.01, 9), (8, 1, 12, 6.009), (8, 1, 12, 6.01)):
+            with self.subTest(box=box):
+                self.within(box, NOTCHED)
+        for box in ((1, 7, 8.02, 9), (8, 1, 12, 6.02)):
+            with self.subTest(box=box):
+                self.outside(box, NOTCHED, 0.02)
+
     def test_a_footprint_across_a_notch(self):
         # every corner is in the room and so is the centre, but the slot runs through the body
         self.outside((6, 7, 20, 9), NOTCHED, 2.0)
+
+    def test_the_figure_of_a_footprint_over_the_end_of_a_notch(self):
+        # both corners of the slot's end are inside the body: the deepest sampled point is on the slot's centre line
+        self.outside((7, 3, 13, 9), NOTCHED, 2.0)
 
     def test_a_footprint_filling_a_notch(self):
         # the corners lie on the walls and no wall runs through the body: only the centre is outside
@@ -176,12 +189,16 @@ class Check(unittest.TestCase):
         self.assertEqual([x["case"] for x in report["tbd"]], ["station_approach", "station_approach"])
 
     def test_the_check_prints_and_writes_nothing(self):
-        probe = ("import builtins, sys\n"
+        # an audit hook sees a file opened or changed by any route, not only through builtins.open
+        probe = ("import sys\n"
                  "sys.path.insert(0, 'python')\n"
                  "from tests import test_check_fit as t\n"
-                 "def no(*a, **k): raise AssertionError('the check opened a file or printed')\n"
-                 "builtins.open = builtins.print = no\n"
-                 "t.check_fit.check(t.facility())\n")
+                 "reg = t.facility()\n"
+                 "def no(event, args):\n"
+                 "    if event == 'open' or event.startswith(('os.', 'shutil.', 'socket.', 'subprocess.')):\n"
+                 "        raise AssertionError('the check did ' + event)\n"
+                 "sys.addaudithook(no)\n"
+                 "t.check_fit.check(reg)\n")
         run = subprocess.run([sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual((run.returncode, run.stdout, run.stderr), (0, "", ""))
 
@@ -206,13 +223,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class NoCad(unittest.TestCase):
     def test_the_three_modules_load_only_the_standard_library_and_the_pack(self):
-        probe = ("import sys\n"
+        # imported and run: an import made inside a function is seen too
+        probe = ("import collections, sys\n"
                  "sys.path.insert(0, 'python')\n"
                  "before = set(sys.modules)\n"
                  "from facility_pack import check_fit, register, zones\n"
+                 "Panel = collections.namedtuple('Panel', 'depth_ft width_ft section')\n"
+                 "Authority = collections.namedtuple('Authority', 'name attribution_example code_example')\n"
+                 "reg = register.read_register(sys.argv[1], ('BAY', 'STORE'), Panel(4.0, 3.5, 'rule'),\n"
+                 "                             lambda kind, label: 'breaker' in kind,\n"
+                 "                             Authority('Safety Office', 'example', 'code'), 'rule H')\n"
+                 "check_fit.check(reg)\n"
                  "new = {m.split('.')[0] for m in set(sys.modules) - before}\n"
                  "print(sorted(new - set(sys.stdlib_module_names) - {'facility_pack'}))\n")
-        run = subprocess.run([sys.executable, "-I", "-c", probe], cwd=ROOT, capture_output=True, text=True)
+        run = subprocess.run([sys.executable, "-I", "-c", probe, made_up.folder(self)], cwd=ROOT,
+                             capture_output=True, text=True)
         self.assertEqual((run.returncode, run.stdout.strip()), (0, "[]"), run.stderr)
 
 
