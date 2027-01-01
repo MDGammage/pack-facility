@@ -35,6 +35,7 @@ The first piece added guards for arguments that only camdi-lab's data loader ref
 What it accepts can still weaken a check, and is left as it is:
 - `scale` is not checked. camdi-lab's data loader holds it to a finite number above 0 and below 1, and that stays there. It appears only in the scaled-plan reason, so a wrong number changes that reason's text and never whether the source is refused. A value that is not a number raises while the reason is built, so nothing is accepted and no reason is returned.
 - An empty list of intake files or scaled plan files is allowed, as the caller's explicit statement.
+- A repeated list entry is accepted. camdi-lab's data loader refuses one, and that stays there; here a repeat changes no result.
 - A scaled plan entry is not held to a plain file name, as an intake entry is, and it is matched only as written.
 - A pattern of ids that compiles and matches nothing, or an authority that is an ordinary citation word, is accepted.
 

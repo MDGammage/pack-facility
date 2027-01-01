@@ -41,6 +41,9 @@ class Document(unittest.TestCase):
 
 
 class Reasons(Document):
+    def test_a_word_directly_after_model_is_no_maker(self):
+        self.check("ZT-8800 model Quillford data sheet flyer.pdf", NO_MAKER)
+
     def test_a_complete_citation(self):
         self.check("Quillford ZT-8800 data sheet flyer.pdf", None)
 

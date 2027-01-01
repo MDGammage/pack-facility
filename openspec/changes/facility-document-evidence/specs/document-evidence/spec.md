@@ -30,7 +30,11 @@ The evidence checks SHALL take the intake files, the scaled plan files and their
 - **THEN** the check returns the reason for what is lacking
 
 ### Requirement: What is taken for a maker and a model
-A maker SHALL be a word of two or more characters with a capital anywhere in it and no digit, or `3M` or `3D Systems`. A model SHALL be a token with a digit, with inner capitals or after a word such as `model`, and never `2D`, `3D` or `3M`. A company suffix, a general equipment word or a placeholder is neither, and a model known only by its inner capitals MUST come after the maker.
+A maker SHALL be a word of two or more characters with a capital anywhere in it and no digit, or `3M` or `3D Systems`, and not directly after a word such as `model`. A model SHALL be a token with a digit, with inner capitals or after a word such as `model`, and never `2D`, `3D` or `3M`. A company suffix, a general equipment word or a placeholder is neither, and a model known only by its inner capitals MUST come after the maker.
+
+#### Scenario: The only maker word follows `model`
+- **WHEN** the only word that could be a maker stands directly after `model`
+- **THEN** the check returns the missing-maker reason
 
 #### Scenario: Inner capitals before the maker
 - **WHEN** the only word that could be a model has inner capitals and no digit, and stands before the only other maker word
