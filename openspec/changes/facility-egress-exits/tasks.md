@@ -15,11 +15,11 @@
 
 ## 4. Proof
 
-- [ ] 4.1 Run the comparison of design D3 against camdi-lab `cc6bdb1`, in a temporary folder; record pass or fail and counts for the PR body
-- [ ] 4.2 Record any further gap found on the way in design D4 and in the spec's requirement
+- [x] 4.1 Run the comparison of design D3 against camdi-lab `cc6bdb1`, in a temporary folder; record pass or fail and counts for the PR body
+- [x] 4.2 Record any further gap found on the way in design D4 and in the spec's requirement
 - [ ] 4.3 If the change holding `README.md` (#7) has merged, add the sections for `layout` and `check_layout` (what they give, what a product passes in, and what the guards cannot check) and make the existing example's classification read the label as well as the kind, with the example run as written; otherwise leave them owed and say so in the PR
 - [ ] 4.4 Run the local scan of design D3 over the branch's diff and the PR body; verify nothing site-specific is in them
-- [ ] 4.5 Run `bash tools/generate.sh` and `openspec validate facility-egress-exits --strict`; verify both pass with nothing generated changed
+- [x] 4.5 Run `bash tools/generate.sh` and `openspec validate facility-egress-exits --strict`; verify both pass with nothing generated changed
 
 ## Workflow follow-up
 

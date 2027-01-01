@@ -5,11 +5,15 @@ Checks that a phase state's ways out stay clear: the egress lane, a way out of e
 ## ADDED Requirements
 
 ### Requirement: The egress lane has a leg for each room it crosses
-The egress gate SHALL check two legs: the passage leg, along the middle of the passage between the two rooms named as its walls and on to the lane's first door, and the lane room's leg, the straight line between the centres of the lane's two doors. It assumes an east-west passage with its walls named north first, and it does not check that those rooms border the passage room: passage floor west of the north room or east of the south room is not searched.
+The egress gate SHALL check two legs: the passage leg, along the middle of the passage between the two rooms named as its walls and on to the lane's first door, and the lane room's leg, the straight line between the centres of the lane's two doors. It assumes an east-west passage with its walls named north first, and it does not check that those rooms border the passage room. Passage floor away from that leg is not searched.
 
 #### Scenario: A blocked passage
 - **WHEN** a body the layout places stands in the passage leg
 - **THEN** the finding is `fail` and names the passage leg
+
+#### Scenario: Passage floor away from the leg
+- **WHEN** a body stands more than half the checked width from the line that runs from the north room's west edge to the south room's east edge and on to the first door
+- **THEN** it is not listed in the passage leg
 
 ### Requirement: Every low body of a leg's room counts against the lane
 A body with any part below the given headroom, that is not a fixed item lying flush with the floor, SHALL be reported when it reaches into a leg's width: `wait` when undecided, otherwise `fail` when the layout placed it, otherwise `report`. Only bodies recorded in the leg's room, or a half of it, are looked at. Any headroom above 0 is taken, and a small one drops raised items.
@@ -34,7 +38,7 @@ The gate SHALL draw each leg to a door's drawn position and does not check that 
 
 #### Scenario: A door drawn inside the lane room
 - **WHEN** the last door is drawn inside the lane room, short of its wall
-- **THEN** the lane room's leg ends there and what stands beyond it is not listed
+- **THEN** the lane room's leg ends there, and what stands more than half the checked width beyond it is not listed
 
 ### Requirement: The lane's width is the authority's, or a stated stand-in
 The gate SHALL check the lane at the authority's width. While it is blank and the last door is a usable exit, it MUST use as a stand-in the narrower exit of the last door and, if it joins the two legs' rooms, the first, and name it. With no usable last exit there is no stand-in and no body is listed. The stand-in has no minimum, no door is compared with the authority's width, and that width's attribution is not checked.
@@ -86,11 +90,11 @@ The gate SHALL judge whether an opening is an only way out with every other open
 The gate SHALL give the free depth on each side of a checked opening that is a room. While the authority's depth is blank such a side MUST NOT pass. Once it is given, a side short of it SHALL be `fail`, or `wait` when only undecided items make it short, and a side with less than the scale uncertainty to spare SHALL be `report`. Only the bodies the doorway requirement counts are measured, not those beside the opening's strip, and no side in `outside` or `exterior`.
 
 #### Scenario: No depth from the authority
-- **WHEN** the authority's depth is blank and an opening is not blocked
+- **WHEN** the authority's depth is blank, and a checked opening can be measured and is not blocked
 - **THEN** its result is `undetermined`
 
 #### Scenario: A short side
-- **WHEN** a body the layout places leaves less than the authority's depth
+- **WHEN** a body the layout places, and that is not undecided, leaves less than the authority's depth at a checked opening
 - **THEN** the finding is `fail`
 
 ### Requirement: A side is measured to its own room's outline

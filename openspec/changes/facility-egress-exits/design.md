@@ -50,7 +50,7 @@ Egress lane:
 - nothing compares a door's clear width or height with the lane;
 - the stand-in width has no floor: a narrow exit narrows the strip searched;
 - the lane width's source is not held to its attribution, as the exit depth's is;
-- the passage leg runs from the west edge of the north room to the east edge of the south room, whether or not those rooms border the passage room; floor of the passage room beyond that span is not searched;
+- the passage leg runs from the west edge of the north room to the east edge of the south room and on to the first door, whether or not those rooms border the passage room; floor of the passage room more than half the checked width from that line is not searched;
 - two lane doors at the same place give a lane room leg with no length;
 - a partition recorded in any room but a leg's own is not seen in that leg, even one of the other leg's room;
 - a lane door is taken where it is drawn: one drawn inside a room, not on a wall, shortens or bends a leg that reads as checked;
