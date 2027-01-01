@@ -21,7 +21,9 @@
 
 - [x] 5.1 Bring the module docstrings up to date and add the README rows and sections owed (`layout`, `check_layout`, `measure_list`); make the example's `needs_zone` read the label as well as the kind, and run every example as written
 - [x] 5.2 Check that every name camdi-lab's report writers import from the gates and the measure list exists in the pack
-- [ ] 5.3 Run the parity comparison and the mutation pass of design D4; record pass or fail and counts for the PR body
+- [x] 5.3 Run the parity comparison and the mutation pass of design D4; record pass or fail and counts for the PR body
+  - Parity: pass. 40 of 40 definitions of D1 equal as syntax trees, docstrings apart; 100564 behaviour comparisons, 0 differ; a broken copy of each of ten functions is caught.
+  - Mutation, whole suite for the gates, each block's own tests otherwise: report block 136 run, 5 survive (equivalent); gate block 100 run, 3 survive (one equivalent; two shrink about another centre and differ only by float rounding at the tolerance edge); measure list 145 run, 12 survive (equivalent or unreachable).
 - [ ] 5.4 Have fresh agents try to falsify each spec, README and moved-docstring sentence; fix what they break
 - [ ] 5.5 Scan the branch's diff, commit messages and PR body for site facts; run `bash tools/generate.sh` and `openspec validate pack-facility --strict`
 

@@ -52,6 +52,10 @@ class Phases(Reports):
         self.assertEqual([(d.number, d.from_room, d.to_room) for r in got for d in r.door_paths],
                          [(1, "NORTH", "LAB"), (1, "LAB", "SOUTH")])
 
+    def test_the_first_phases_door_paths_start_from_the_register_with_nothing_applied(self):
+        got = self.reports(moves=[lanes.move(1, "LAB", 40, 5, phase="0")])
+        self.assertEqual([(d.number, d.from_room, d.to_room) for d in got[0].door_paths], [(1, "NORTH", "LAB")])
+
 
 class Buckets(Reports):
     def test_a_placed_failure_is_in_the_failures_and_in_its_gate(self):
@@ -174,7 +178,7 @@ class Behind(Reports):
     the four doors and a Phase 0 partition of NORTH are estimated, as are the positions of items 1 and 2."""
 
     def gated(self, placement=(), conflicts=(), door_paths=(), findings=(), lane=(), exits=(), doorway=(),
-              unchecked=(), sprinkler=(), clearance=(), equipment=None, fixed=(), rooms=None):
+              unchecked=(), sprinkler=(), clearance=(), equipment=None, fixed=(), rooms=None, partitions=()):
         openings = [dict(o, basis="estimated") for o in lanes.doors()]
         equipment = equipment or [item(1, "press", "NORTH", 4, 26, estimated=("position",)),
                                   item(2, "kiln", "HALL", 4, 14, estimated=("position",)),
@@ -194,7 +198,7 @@ class Behind(Reports):
         return self.report(
             openings=openings, equipment=equipment, fixed=fixed, moves=[],
             rooms=rooms or [dict(lanes.room(n), outline_basis="estimated") for n in lanes.ROOMS],
-            construction=[lanes.partition("NORTH", 25, 5, 20, phase="0")])
+            construction=[lanes.partition("NORTH", 25, 5, 20, phase="0"), *partitions])
 
     def behind(self, report, check):
         return sorted(m.what for m in report.measure if check in [r.check for r in m.results])
@@ -235,6 +239,17 @@ class Doorway(Behind):
         r = self.gated(unchecked=[failure("unchecked", openings=("D3",), rooms=("NORTH N",), tapeable=True)])
         self.assertEqual(self.behind(r, "doorway unchecked"), self.D3 + ["NORTH outline"])
 
+    def test_a_tapeable_unchecked_doorway_is_still_to_be_measured_for_a_way_out(self):
+        r = self.gated(unchecked=[failure("room", room="SOUTH", bodies=[], openings=("D4",)),
+                                  failure("unchecked", openings=("D4",), rooms=("SOUTH",), tapeable=True)])
+        self.assertEqual(self.behind(r, "way out"), ["D4 clear width", "D4 position"])
+
+    def test_a_wall_of_a_half_rests_on_its_own_rooms_partition_only(self):
+        x = failure("room", room="NORTH N", bodies=["NORTH N wall"], openings=("D3",))
+        r = self.gated(unchecked=[x], partitions=[lanes.partition("SOUTH", 6, 0, 30, id="K-2", phase="0")])
+        self.assertNotIn("K-2 position", self.behind(r, "way out"))
+        self.assertIn("K-1 position", self.behind(r, "way out"))
+
 
 class Exits(Behind):
     def test_a_room_with_no_exit_rests_on_the_doors_of_both_halves_and_the_partition(self):
@@ -246,6 +261,10 @@ class Exits(Behind):
     def test_a_room_that_is_not_split_rests_on_its_doors(self):
         r = self.gated(exits=[{"room": "SOUTH"}])
         self.assertEqual(self.behind(r, "exit"), ["D4 clear width", "D4 position"])
+
+    def test_the_doors_that_join_a_room_from_either_side_are_listed(self):
+        r = self.gated(exits=[{"room": "LAB"}])
+        self.assertEqual(self.behind(r, "exit"), ["D1 clear width", "D1 position", "D2 clear width", "D2 position"])
 
 
 class LaneEstimates(Behind):
@@ -268,6 +287,11 @@ class LaneEstimates(Behind):
     def test_a_partition_across_the_lane_rests_on_it_and_the_line_of_its_leg(self):
         r = self.gated(lane=[failure("partition", part="K-1")])
         self.assertEqual(self.behind(r, "egress"), ["D1 position", "D2 clear width", "D2 position", "K-1 position"])
+
+    def test_a_partition_in_the_passage_room_rests_on_the_passage_line(self):
+        r = self.gated(lane=[failure("partition", part="K-2")],
+                       partitions=[lanes.partition("HALL", 13, 0, 30, id="K-2", phase="0")])
+        self.assertEqual(self.behind(r, "egress"), ["D1 position", "D2 clear width", "K-2 position"] + self.OUTLINES)
 
     def test_a_body_rests_on_the_line_of_the_leg_of_its_room(self):
         for name, b, want in (("#1", "LAB", ["D1 position", "D2 clear width", "D2 position"]),
@@ -329,6 +353,20 @@ class Heights(Behind):
                        fixed=[lanes.mounted(10, 4, 3, room_name="SOUTH")])
         self.assertEqual(r.measure, [])
 
+    def test_a_mounted_station_gives_a_mounted_bodys_span(self):
+        r = self.gated(conflicts=[finding("overlap", "#5", "E1")],
+                       equipment=[item(5, "lathe", "SOUTH", 10, 4)],
+                       fixed=[lanes.mounted(10, 4, 3, h=4, room_name="SOUTH", id="E1", kind="eyewash",
+                                            position_basis="estimated")])
+        self.assertEqual({m.what: m.value for m in r.measure}["E1 height"], "3 to 7 ft")
+
+    def test_an_encroachment_on_a_mounted_station_lists_no_height(self):
+        wash = lanes.mounted(10, 4, 3, room_name="SOUTH", id="E1", kind="eyewash", clear_side="N", clear_depth_ft="3",
+                             clear_basis="spec", clear_source="maker")
+        r = self.gated(conflicts=[finding("encroachment", "#5", "E1")],
+                       equipment=[item(5, "lathe", "SOUTH", 10, 4, estimated=("height",))], fixed=[wash])
+        self.assertEqual(r.measure, [])
+
 
 class Lists(Behind):
     def test_conflicts_go_by_class(self):
@@ -371,6 +409,68 @@ class Lists(Behind):
     def test_two_classes_are_two_results(self):
         self.assertEqual(self.ranked(("#29", "fail"), ("#29", "wait"), ("#3", "fail")),
                          [("#29 position", 2), ("#3 position", 1)])
+
+
+class Order(Behind):
+    """The rank: most distinct results, then the gravest, then an estimate before an unmeasured value, then the name."""
+
+    def whats(self, report):
+        return [m.what for m in report.measure]
+
+    def path(self, number, cls, what, verdict="no", value=3.0):
+        return NS(cls=cls, number=number, verdict=verdict, measure=[(what, value, "estimated", "sketch")])
+
+    def test_a_failure_ranks_above_a_door_path_at_the_estimates(self):
+        r = self.gated(door_paths=[self.path(1, "estimates", "D9 a"), self.path(2, "fail", "D9 b")])
+        self.assertEqual(self.whats(r), ["D9 b", "D9 a"])
+
+    def test_a_door_path_at_the_estimates_ranks_above_a_wait(self):
+        r = self.gated(door_paths=[self.path(1, "estimates", "Z9 a")], conflicts=[finding("overlap", "#1", "#5", "wait")])
+        self.assertEqual(self.whats(r), ["Z9 a", "#1 position"])
+
+    def test_an_undetermined_result_ranks_above_a_report(self):
+        r = self.gated(conflicts=[finding("overlap", "#29", "#5", "undetermined")],
+                       findings=[finding("egress", "#1", "lane", "report")])
+        got = self.whats(r)
+        self.assertLess(got.index("#29 position"), got.index("#1 position"))
+
+    def test_the_gravest_of_a_values_results_counts(self):
+        # each position decides two results: #29 a failure and a report, #3 two waits
+        r = self.gated(conflicts=[finding("overlap", "#29", "#5"), finding("overlap", "#3", "#5", "wait"),
+                                  finding("overlap", "#3", "#1", "wait")],
+                       findings=[finding("egress", "#29", "lane", "report")])
+        got = self.whats(r)
+        self.assertLess(got.index("#29 position"), got.index("#3 position"))
+
+    def test_results_that_differ_in_the_check_alone_are_two(self):
+        panel = lanes.mounted(5, 5, 0, room_name="SOUTH", clear_side="N", clear_depth_ft="3", clear_basis="spec",
+                              clear_source="maker")
+        r = self.gated(conflicts=[finding("overlap", "#29", "M1"), finding("encroachment", "#29", "M1"),
+                                  finding("overlap", "#3", "M1")], fixed=[panel])
+        self.assertEqual(self.whats(r), ["#29 position", "#3 position"])
+
+    def test_results_that_differ_in_the_case_alone_are_two(self):
+        r = self.gated(door_paths=[self.path(1, "fail", "D9 b", "one"), self.path(1, "fail", "D9 b", "two"),
+                                   self.path(2, "fail", "D9 a")])
+        self.assertEqual(self.whats(r), ["D9 b", "D9 a"])
+
+    def test_a_door_path_that_passes_lists_nothing(self):
+        self.assertEqual(self.gated(door_paths=[self.path(1, "pass", "D9 a")]).measure, [])
+
+    def test_one_character_then_digits_sorts_first_by_the_digits_then_by_the_rest(self):
+        # "D9 b" counts as number 9, so it follows item 5 and comes before "AA width"
+        r = self.gated(door_paths=[self.path(1, "fail", "D9 b"), self.path(1, "fail", "#5 width"),
+                                   self.path(1, "fail", "#5 depth"), self.path(1, "fail", "AA width")])
+        self.assertEqual(self.whats(r), ["#5 depth", "#5 width", "D9 b", "AA width"])
+
+    def test_a_clearance_result_is_about_the_item_alone(self):
+        r = self.gated(clearance=[finding("clearance", "#1", "SOUTH")])
+        self.assertEqual([x.items for m in r.measure for x in m.results], [("#1",)])
+
+    def test_a_value_that_is_not_estimated_is_not_listed(self):
+        r = self.report(equipment=[item(1, "press", "NORTH", 4, 26, install_w_ft="31", install_d_ft="5",
+                                        install_basis="spec", install_source="maker")], moves=[])
+        self.assertEqual((len(r.clearance), r.measure), (1, []))
 
 
 if __name__ == "__main__":

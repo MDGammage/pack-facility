@@ -2,6 +2,7 @@
 tests/lanes.py: ceilings at 10 ft, NORTH 30 x 10 ft, SOUTH 30 x 12 ft, item 2 undecided, and the made-up gate figures
 of tests/layouts.py (1.25 ft clear under the sprinkler heads, 0.07 scale uncertainty).
 """
+import dataclasses
 import unittest
 
 from facility_pack import check_layout, layout
@@ -76,6 +77,17 @@ class Sprinkler(Gate):
         raised = self.found(construction=[built(h=4, z=5)])["K-2"]
         self.assertEqual((raised.facts["top_ft"], raised.facts["raised"]), (9.0, True))
 
+    def test_a_shortfall_of_exactly_the_tolerance_as_computed_is_not_reported(self):
+        state, lay = self.state(equipment=[item(1, h=10)], moves=[])
+        lay = dataclasses.replace(lay, rules=dataclasses.replace(lay.rules, sprinkler_clear_ft=0.01))
+        self.assertEqual(check_layout.sprinkler(state, lay), [])
+
+    def test_the_basis_of_the_height_above_is_the_head_heights(self):
+        heads = dict(HEADS, head_basis="estimated")
+        rooms = [dict(lanes.room(n), **(heads if n == "NORTH" else {})) for n in lanes.ROOMS]
+        self.assertEqual(self.found(rooms=rooms, equipment=[item(1, h=8)], moves=[])["#1"].facts["under_basis"],
+                         "estimated")
+
     def test_an_existing_fixed_item_at_the_ceiling_is_not_reported(self):
         self.assertEqual(self.found(fixed=[lanes.mounted(5, 16, 8, h=2)]), {})
 
@@ -109,6 +121,37 @@ class InstallationSpace(Gate):
         self.assertEqual((f.kind, f.b, f.amount_ft), ("clearance", "NORTH", 0.0))
         self.assertEqual(f.facts, {"w_ft": 31.0, "d_ft": 5.0, "basis": "spec", "room_w_ft": 30, "room_d_ft": 10,
                                    "outline_basis": "measured"})
+
+    def test_the_rooms_overall_size_is_of_its_own_outline_wherever_it_stands(self):
+        # LAB runs from x = 30 to 50 and y = 0 to 30
+        facts = self.gate(equipment=[item(1, "LAB", 40, 5, install=(31, 31))], moves=[])["#1"].facts
+        self.assertEqual((facts["room_w_ft"], facts["room_d_ft"]), (20, 30))
+
+    def test_the_space_keeps_its_own_basis(self):
+        row = dict(item(1, install=(31, 5)), install_basis="estimated")
+        self.assertEqual(self.gate(equipment=[row], moves=[])["#1"].facts["basis"], "estimated")
+
+    def test_a_tight_fit_in_a_half_of_a_split_room_names_the_room(self):
+        # the partition at y = 25 leaves each half 30 ft by about 4.8 ft
+        found = self.gate(rooms=self.rooms("NORTH", basis="estimated"), equipment=[item(1, y=22, install=(29, 4.6))],
+                          construction=[lanes.partition("NORTH", 25, 0, 30)], moves=[])
+        self.assertEqual((found["#1"].case, found["#1"].facts["parent"]), ("install_tight", "NORTH"))
+        self.assertNotEqual(found["#1"].b, "NORTH")
+
+    def test_a_wall_overrun_within_the_tolerance_is_found_from_either_side(self):
+        # two stepped outlines and their mirror images across the diagonal: each space overruns a wall by less than
+        # 0.01 ft and is found only with the box held against the right-hand or the left-hand, upper or lower, vertex
+        step = [(0, 0), (0, 9.004), (2, 9.004), (2, 9), (9, 9), (9, 0)]
+        ell = [(0, 0), (0, 6), (4, 6), (4, 9), (7, 9), (7, 0)]
+        for size, outline in (((9.012, 6.008), step), ((6.008, 7.008), ell)):
+            for turned in (outline, [(y, x) for x, y in outline]):
+                with self.subTest(size=size, outline=turned):
+                    self.assertTrue(check_layout._space_fits(*size, turned))
+
+    def test_a_space_that_fits_a_diagonal_room_only_turned_is_found(self):
+        # a rhombus 20 ft across and 30 ft long: 16 x 8 ft fits only as 8 x 16 ft, off every vertex coordinate
+        rooms = self.rooms("LAB", "40 0; 50 15; 40 30; 30 15")
+        self.assertEqual(self.gate(rooms=rooms, equipment=[item(1, "LAB", 40, 15, install=(16, 8))]), {})
 
     def test_a_space_that_fits_either_way_round_is_recorded(self):
         fits = []
@@ -162,6 +205,19 @@ class Stations(Gate):
         self.assertEqual((got.id, got.name, got.room), ("E1", "E1 eyewash", "SOUTH"))
         self.assertEqual(got.nearest, [("#1 machine 1", 30.0), ("#3 machine 3", 42.0), ("#2 machine 2", 102.0)])
 
+    def test_only_equipment_of_the_stations_own_room_is_listed(self):
+        (got,) = self.listed([station()], n=10)
+        self.assertEqual(len(got.nearest), 4)
+        self.assertNotIn("#5 machine 5", [name for name, _ in got.nearest])
+
+    def test_the_distance_is_the_plan_distance_between_the_rectangles_either_way_north_or_south(self):
+        # the station is 1 ft square at (10, 4) and each machine 2 ft square: #1 is 3 ft north, #2 2 ft south, and #3
+        # is 3 ft east and 4 ft north of it, corner to corner
+        equipment = [item(1, "SOUTH", 10, 8.5), item(2, "SOUTH", 10, 0.5), item(3, "SOUTH", 14.5, 9.5)]
+        state, _ = self.state(fixed=[station()], equipment=equipment, moves=[])
+        (got,) = check_layout.stations(state)
+        self.assertEqual(got.nearest, [("#2 machine 2", 24.0), ("#1 machine 1", 36.0), ("#3 machine 3", 60.0)])
+
     def test_the_caller_may_ask_for_another_number(self):
         (got,) = self.listed([station()], n=1)
         self.assertEqual(got.nearest, [("#1 machine 1", 30.0)])
@@ -206,6 +262,18 @@ class Coverage(unittest.TestCase):
         got = self.covers([station(x=2, y=2, room="SOUTH", ident="E1"), station(x=12, y=10, room="SOUTH", ident="E2"),
                            station(x=40, y=5, room="LAB", ident="E3")])
         self.assertEqual(got["HALL"].served[0][1:3], ("E2", "SOUTH"))
+
+    def chosen(self, *stations):
+        return self.covers([station(x=x, y=y, room=room, ident=ident) for ident, room, x, y in stations]
+                           )["NORTH"].served[0][1]
+
+    def test_fewer_openings_win_over_a_shorter_distance(self):
+        self.assertEqual(self.chosen(("E1", "HALL", 29, 13), ("E2", "SOUTH", 12, 11)), "E1")
+
+    def test_the_plan_distance_counts_both_directions(self):
+        # from NORTH's door at (12, 20) through SOUTH's at (12, 12)
+        self.assertEqual(self.chosen(("E1", "SOUTH", 12, 1), ("E2", "SOUTH", 20, 11)), "E2")
+        self.assertEqual(self.chosen(("E1", "SOUTH", 29, 12), ("E2", "SOUTH", 12, 5)), "E2")
 
     def test_a_route_off_the_corridor_wins_with_more_openings(self):
         openings = [lanes.NORTH_DOOR, lanes.SOUTH_DOOR, lanes.door("D8", "SOUTH", "LAB", (30, 4, 30, 8)),
