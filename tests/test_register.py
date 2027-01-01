@@ -245,9 +245,12 @@ class Panels(Reading):
         self.refused("fixed.csv row 2 column clear_width_ft")
 
     def test_only_a_panel_has_a_width(self):
-        made_up.edit(self.d, "fixed.csv", 1, clear_side="S", clear_depth_ft="2", clear_basis="spec",
-                     clear_source="maker", clear_width_ft="4")
-        self.refused("fixed.csv row 3 column clear_width_ft")
+        for col, value in (("clear_width_ft", "4"), ("clear_width_basis", "spec"), ("clear_width_source", "maker")):
+            with self.subTest(column=col):
+                d = made_up.folder(self)
+                made_up.edit(d, "fixed.csv", 1, clear_side="S", clear_depth_ft="2", clear_basis="spec",
+                             clear_source="maker", **{col: value})
+                self.refused("fixed.csv row 3 column %s" % col, folder=d)
 
 
 class Malformed(Reading):

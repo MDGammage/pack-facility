@@ -33,7 +33,7 @@ The reader SHALL refuse, before reading any file: a panel depth or width that is
 - **THEN** the read fails
 
 ### Requirement: Sizes and positions are checked
-The reader SHALL refuse a number that is not finite, a size, width or depth below 0.05 ft, and a height above the floor below 0, naming the file, row and column.
+The reader SHALL refuse a number that is not finite, a size, width or depth below 0.05 ft, and a height above the floor below 0, naming the file, row and column. Of the `ehs.csv` values it reads and checks only `panel_working_width`; a layout read has to check the others.
 
 #### Scenario: A size or depth that is not above zero or not finite
 - **WHEN** an equipment size, a room height or a clear depth is `0`, negative, `nan` or `inf`
@@ -51,7 +51,7 @@ A fixed item the classification accepts SHALL have a clear side, and a clear dep
 - **THEN** the read fails, stating the rule
 
 ### Requirement: A malformed register stops the read
-The reader SHALL raise one register error, and return nothing, for a missing column, a value outside its allowed set, a repeated opening id or a repeated figure.
+The reader SHALL raise one register error, and return nothing, for a missing column, a value outside its allowed set, a repeated opening id, a second row in `corridor.csv` or a second `panel_working_width` row in `ehs.csv`.
 
 #### Scenario: A misspelled figure that carries a value
 - **WHEN** `ehs.csv` has a value under a figure name the reader does not know
