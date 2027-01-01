@@ -1,0 +1,22 @@
+## 1. Tests first
+
+- [ ] 1.1 Write failing tests on made-up values for `EvidenceRules`: no default on a field or a `rules` argument, each refusal of `document-evidence`, the empty list; verify they fail for lack of the module
+- [ ] 1.2 Write failing tests on made-up documents for `check_manufacturer_doc`: each reason, each form of locator and URL rule, each maker and model rule; verify they fail the same way
+- [ ] 1.3 Write failing tests on made-up drawings for `check_facilities_drawing`: each reason, the sheet and detail forms, excluded files and refused ids; verify they fail the same way
+
+## 2. The module
+
+- [ ] 2.1 Copy `check_register.py` as design D1 lists it; with every example of D1 replaced by a made-up one; verify each comment and docstring by eye, that the tests pass, and that importing it loads only the standard library and the pack
+- [ ] 2.2 Add the module and the fields of `EvidenceRules` to the README, with an example; verify the example runs as written
+
+## 3. Proof
+
+- [ ] 3.1 Run the comparison of design D4 against camdi-lab `cc6bdb1`, in a temporary folder; record pass or fail and counts for the PR body
+- [ ] 3.2 Run the mutation pass of design D4 on temporary copies; add tests until each survivor that matters to the spec is caught; record what is left
+- [ ] 3.3 Record with `jig suggest` the drawing-check limits of design D3 and the accepted values of D2, if the seat's limit of open suggestions allows; otherwise name them in the PR body
+- [ ] 3.4 Run the local scan of design D4 over the diff, the commit messages and the PR body; verify only the expected hits
+- [ ] 3.5 Run `bash tools/generate.sh` and `openspec validate facility-document-evidence --strict`; verify both pass with nothing generated changed
+
+## Workflow follow-up
+
+- `openspec archive`, self-review, merge `origin/main`, push, `gh pr ready`; then the approval and the safety second review.
