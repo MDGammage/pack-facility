@@ -79,7 +79,7 @@ For each exit, and each opening whose closing would take a room's last way out, 
 The gate SHALL judge whether an opening is an only way out with every other opening open, and again with only the blocked ones closed. A short or unmeasurable opening does not count as closed, so the door beside one may go unchecked: it gets no depth and no report, and a short side of an unchecked opening raises no finding of its own. No door's height is looked at.
 
 #### Scenario: The other door is short of the depth
-- **WHEN** one of a room's two doors, neither an exit, is short of the authority's depth and the other is not blocked
+- **WHEN** one of a room's two doors is short of the authority's depth, the other is not blocked, and neither is an exit or any room's only way out by this rule
 - **THEN** neither is checked for depth
 
 ### Requirement: The free depth is judged only against the authority's figure
@@ -94,7 +94,7 @@ The gate SHALL give the free depth on each side of a checked opening that is a r
 - **THEN** the finding is `fail`
 
 ### Requirement: A side is measured to its own room's outline
-The gate SHALL measure each side's depth to its own room's outline, partitions and the bodies it counts. Another room's outline drawn in front of the opening is not seen.
+The gate SHALL measure each side's depth to its own room's outline, and to any partition or counted body in front of the opening, wherever it is recorded. Another room's outline drawn in front of the opening is not seen.
 
 #### Scenario: An overlapping outline
 - **WHEN** another room's outline lies in front of an opening
@@ -115,7 +115,7 @@ A room that has a way out, and none once the blocked openings (and, with the aut
 - **THEN** the room is reported as shut
 
 ### Requirement: The three gates return findings as data and need no CAD application
-They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only. A fixed item whose id begins with `#`, which marks equipment, is accepted by the readers, and the doorway gate then raises an error instead of returning records.
+They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only. A fixed item the gates count, whose id begins with `#` (the mark of equipment), is accepted by the readers, and the doorway gate then raises an error instead of returning records.
 
 #### Scenario: A machine with no CAD installed
 - **WHEN** the gates are imported and run
