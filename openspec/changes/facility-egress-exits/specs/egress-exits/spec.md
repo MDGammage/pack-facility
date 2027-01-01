@@ -12,7 +12,7 @@ The egress gate SHALL check two legs: the passage leg, along the middle of the p
 - **THEN** the finding is `fail` and names the passage leg
 
 ### Requirement: Every low body of a leg's room counts against the lane
-A body with any part below the given headroom, that is not a fixed item lying flush with the floor, SHALL be reported when it reaches into a leg's width: `wait` when undecided, otherwise `fail` when the layout placed it, otherwise `report`. Only bodies recorded in the leg's room, or a half of it, are looked at, wherever their footprint is.
+A body with any part below the given headroom, that is not a fixed item lying flush with the floor, SHALL be reported when it reaches into a leg's width: `wait` when undecided, otherwise `fail` when the layout placed it, otherwise `report`. Only bodies recorded in the leg's room, or a half of it, are looked at. Any headroom above 0 is taken, and a small one drops raised items.
 
 #### Scenario: A mounted item narrows the lane
 - **WHEN** a mounted item with its underside below the headroom reaches into the lane
@@ -23,21 +23,21 @@ A body with any part below the given headroom, that is not a fixed item lying fl
 - **THEN** it is not reported
 
 ### Requirement: The lane's width is the authority's, or a stated stand-in
-The gate SHALL check the lane at the authority's width. While that is blank it MUST use the narrowest exit door among the lane's two as a stand-in and say which door and width; with no usable exit it MUST report that nothing was checked. The stand-in has no minimum, no door is compared with the authority's width, and the width's source is not checked for attribution.
+The gate SHALL check the lane at the authority's width. While it is blank and the last door is a usable exit, it MUST use as a stand-in the narrower exit of the last door and, if it joins the two legs' rooms, the first, and name it. With no usable last exit there is no stand-in and no body is listed. The stand-in has no minimum, no door is compared with the authority's width, and that width's attribution is not checked.
 
 #### Scenario: No width from the authority
 - **WHEN** the authority's width is blank and the lane ends at an exit
 - **THEN** the result names the door whose width stands in
 
 ### Requirement: A lane with a missing or misjoined door is a failure
-The gate SHALL report a lane failure when the last door is missing, is not an exit or does not join the lane room to the exterior; when the first door is missing or does not open from the lane room; and when the doors do not join the two legs.
+The gate SHALL report a lane failure when the last door is missing, is not an exit or does not join the lane room to the exterior; when the first door is missing or does not open from the lane room; and when the doors do not join the two legs. It compares no door's height with the headroom, and two doors at one place give a leg with no length that reads as checked.
 
 #### Scenario: A lane with no exit
 - **WHEN** the lane's last door is not marked as an exit
 - **THEN** a lane failure is reported
 
 ### Requirement: A leg that cannot be drawn or runs into a wall is a failure
-The gate SHALL report a lane failure when a room beside the passage has no outline, when no passage lies between them, when a leg runs into the outline of a room beside the passage, and when a partition of the lane room or passage room stands in a leg. It does not test a leg against the outline of the lane room or passage room itself.
+The gate SHALL report a lane failure when a room beside the passage has no outline, when no passage lies between them, when a leg runs into the outline of a room beside the passage, and when a partition of the lane room or passage room stands in a leg. It does not test a leg against the outline of the lane room or passage room, and does not see a partition recorded in another room.
 
 #### Scenario: A leg through a wall
 - **WHEN** a leg at the checked width runs into a room beside the passage
@@ -51,7 +51,7 @@ Every room of a phase state SHALL reach `outside` or `exterior` through the open
 - **THEN** it is reported
 
 ### Requirement: Nothing stands in an exit or an only way out
-For each exit, and each opening whose closing would take a room's last way out, the doorway gate SHALL fail a body or partition that leaves no free depth in the opening's drawn span, whoever placed it. It takes bodies by where they are, and looks only at the span between the opening's two ends.
+For each exit, and each opening whose closing would take a room's last way out, the doorway gate SHALL fail a body or partition that leaves no free depth in the opening's drawn span, whoever placed it. Bodies are those the lane counts (below the headroom, not flush with the floor), taken by where they are. It looks only between the opening's two ends, which are not compared with its clear width.
 
 #### Scenario: A blocked exit door
 - **WHEN** an existing item stands in an exit
@@ -62,7 +62,7 @@ For each exit, and each opening whose closing would take a room's last way out, 
 - **THEN** the finding is `fail`
 
 ### Requirement: The free depth is judged only against the authority's figure
-The gate SHALL give the free depth on each side of a checked opening that is a room. While the authority's depth is blank such a side MUST NOT pass. Once it is given, a side short of it SHALL be `fail`, or `wait` when only undecided items make it short, and a side with less than the scale uncertainty to spare SHALL be `report`. Sides in `outside` and `exterior`, and bodies beside the opening's strip, are not measured.
+The gate SHALL give the free depth on each side of a checked opening that is a room. While the authority's depth is blank such a side MUST NOT pass. Once it is given, a side short of it SHALL be `fail`, or `wait` when only undecided items make it short, and a side with less than the scale uncertainty to spare SHALL be `report`. Only the bodies the doorway requirement counts are measured, not those beside the opening's strip, and no side in `outside` or `exterior`.
 
 #### Scenario: No depth from the authority
 - **WHEN** the authority's depth is blank and an opening is not blocked

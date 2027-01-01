@@ -1,7 +1,7 @@
 ## 1. The fixture and the reader's refusals
 
 - [ ] 1.1 Add `tests/lanes.py`: a made-up register and layout with two rooms and a passage between them, a passage room, a lane room, a door joining those two and an exit from the lane room to `exterior`, with its own register read; verify both readers accept it
-- [ ] 1.2 Write failing tests for the two refusals of design D5, then add them to `layout.py`; verify they pass and every earlier test still does
+- [ ] 1.2 Write failing tests for the two refusals of design D5 in `tests/test_egress_guards.py`, then add them to `layout.py`; verify they pass and every earlier test still does
 
 ## 2. The egress lane and room exits
 

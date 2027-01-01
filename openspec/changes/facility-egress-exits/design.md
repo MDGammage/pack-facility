@@ -42,7 +42,7 @@ No gate reads a constant of any site. The figures come from `lay.rules`, which `
 
 ### D4. Gaps that exist today are carried over
 
-A move does not change results. The gates pass each of these in camdi-lab today. Each was reproduced on made-up rooms on a scratch copy of the moved code, and the specs state it so that no requirement claims more than the gates do.
+A move does not change results. The limits below are camdi-lab's today, and the specs state them so that no requirement claims more than the gates do. They were reproduced on made-up rooms on a scratch copy of the moved code, except three that are read from the source: the passage leg's east-west assumption, and that a body beside a door's strip and the sides in `outside` and `exterior` are not measured.
 
 Egress lane:
 - it takes the bodies recorded in a leg's own rooms, so an existing fixed item recorded elsewhere, or straddling a wall, is not seen in the lane, and no other gate checks it against its room;
