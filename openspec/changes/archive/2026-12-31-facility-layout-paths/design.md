@@ -73,7 +73,7 @@ Found in the apply, each reproduced on made-up rooms:
 - a move number in digit characters that `isdigit` accepts and `int` refuses (a superscript), and a file that is not UTF-8, stop the read with an error that names no row; other decimal digit characters are read as their value.
 
 Found while checking the review fix, each reproduced on made-up rooms:
-- where no move names a shared equipment number, a partition conflict on it takes its overlap in ft from the first such item;
+- where no move names a shared equipment number, a partition conflict on it takes its overlap in ft from the first such item.
 
 Found by the safety second review, both reproduced on made-up rooms. Both are false passes, **to be settled before v0.1.0** (`SIDE_QUESTS.md`); the specs state each limit:
 - the room is split across its full width, but an opening is listed as cut only where it lies within the partition's two ends: a partition that stops just short of a side wall reports no conflict with a door there that its line crosses, and a move through that door can pass;
