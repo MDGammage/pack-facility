@@ -62,7 +62,11 @@ Room exits and doorways:
 - places are known by id alone: a half left in separate pieces counts as one room, and a half's own opening counts for it even when blocked or shallow;
 - an opening entered as leading `outside` or to the `exterior` is not tested against the other rooms' walls;
 - the two ends of an opening are trusted and not compared with its clear width;
-- no clear width is too narrow to be a way out;
+- no clear width is too narrow to be a way out, and no door's height is looked at;
+- which openings are checked counts only the blocked ones as closed: where a room's other door is short of the depth or cannot be measured, the remaining door may get no depth and no report;
+- the floor between a room's places and its openings is not searched, so what stands beyond the depth can cut part of a room off from its door unseen;
+- a side is measured to its own room's outline: an overlapping outline of another room in front of an opening is not seen, and overlapping outlines are not refused;
+- a fixed item whose id begins with `#` passes the readers, and the doorway gate then raises (`AttributeError`) instead of returning records;
 - a body beside a door's strip is not measured, and the sides in `outside` and `exterior` are not checked.
 
 Caller's values:

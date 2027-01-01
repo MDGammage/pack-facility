@@ -10,8 +10,8 @@
 
 ## 3. The doorways
 
-- [ ] 3.1 Write failing tests for the doorway scenarios, with the F2 probes (a body in an exit, and in the only door of a split half), and the authority's depth both blank and given; verify they fail for lack of the gate
-- [ ] 3.2 Copy the doorway definitions as design D1 lists them, with the `zones` import, and extend the module docstring; verify the tests pass and that importing the pack's modules loads only the standard library and the pack
+- [x] 3.1 Write failing tests for the doorway scenarios, with the F2 probes (a body in an exit, and in the only door of a split half), and the authority's depth both blank and given; verify they fail for lack of the gate
+- [x] 3.2 Copy the doorway definitions as design D1 lists them, with the `zones` import, and extend the module docstring; verify the tests pass and that importing the pack's modules loads only the standard library and the pack
 
 ## 4. Proof
 

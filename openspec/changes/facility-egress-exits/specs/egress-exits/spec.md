@@ -75,6 +75,13 @@ For each exit, and each opening whose closing would take a room's last way out, 
 - **WHEN** a body stands in the only opening of a half of a split room
 - **THEN** the finding is `fail`
 
+### Requirement: An only way out is told by the blocked openings alone
+The gate SHALL judge whether an opening is an only way out with every other opening open, and again with only the blocked ones closed. A short or unmeasurable opening does not count as closed, so the door beside one may go unchecked: it gets no depth and no report, and a short side of an unchecked opening raises no finding of its own. No door's height is looked at.
+
+#### Scenario: The other door is short of the depth
+- **WHEN** one of a room's two doors, neither an exit, is short of the authority's depth and the other is not blocked
+- **THEN** neither is checked for depth
+
 ### Requirement: The free depth is judged only against the authority's figure
 The gate SHALL give the free depth on each side of a checked opening that is a room. While the authority's depth is blank such a side MUST NOT pass. Once it is given, a side short of it SHALL be `fail`, or `wait` when only undecided items make it short, and a side with less than the scale uncertainty to spare SHALL be `report`. Only the bodies the doorway requirement counts are measured, not those beside the opening's strip, and no side in `outside` or `exterior`.
 
@@ -86,6 +93,13 @@ The gate SHALL give the free depth on each side of a checked opening that is a r
 - **WHEN** a body the layout places leaves less than the authority's depth
 - **THEN** the finding is `fail`
 
+### Requirement: A side is measured to its own room's outline
+The gate SHALL measure each side's depth to its own room's outline, partitions and the bodies it counts. Another room's outline drawn in front of the opening is not seen.
+
+#### Scenario: An overlapping outline
+- **WHEN** another room's outline lies in front of an opening
+- **THEN** the depth does not stop at it
+
 ### Requirement: An opening that cannot be measured fails
 An opening with no length, one that runs neither east-west nor north-south, and one that does not lie on the outline of a side that is a room SHALL be reported as not checked, whether or not it is an exit.
 
@@ -94,14 +108,14 @@ An opening with no length, one that runs neither east-west nor north-south, and 
 - **THEN** a failure names it as not checked
 
 ### Requirement: A room keeps a way out past what stands in its openings
-A room that has a way out, and none once the blocked openings (and, with the authority's depth, the short or unmeasured ones) are closed, SHALL be a failure naming the room and the openings. An opening into `outside` or `exterior` is not tested against other rooms' walls.
+A room that has a way out, and none once the blocked openings (and, with the authority's depth, the short or unmeasured ones) are closed, SHALL be a failure naming the room and the openings. An opening into `outside` or `exterior` is not tested against other rooms' walls. It follows openings only: the floor between a room's places and its openings is not searched, so bodies or a partition beyond the depth that cut part of a room off from its door are not seen.
 
 #### Scenario: Both doors blocked
 - **WHEN** each of a room's two doors has a body in it
 - **THEN** the room is reported as shut
 
 ### Requirement: The three gates return findings as data and need no CAD application
-They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only.
+They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only. A fixed item whose id begins with `#`, which marks equipment, is accepted by the readers, and the doorway gate then raises an error instead of returning records.
 
 #### Scenario: A machine with no CAD installed
 - **WHEN** the gates are imported and run

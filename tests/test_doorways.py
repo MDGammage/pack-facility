@@ -264,5 +264,146 @@ class Shut(Doorways):
         self.assertEqual(r.failures, [])
 
 
+def lab(outline):
+    """The rooms with LAB drawn as `outline`."""
+    return [lanes.room(n) for n in lanes.ROOMS[:3]] + [lanes.room("LAB", outline)]
+
+
+def exit_with(**cells):
+    return lanes.doors(last=lanes.exit_door(**cells))
+
+
+def at_d3(y, number=1):
+    """Item `number` in line with D3, centred at y: NORTH is above y = 20 and HALL below it."""
+    return lanes.move(number, "NORTH" if y > 20 else "HALL", 12, y)
+
+
+class BothSides(Doorways):
+    def verdicts(self, *moves):
+        door = self.door(self.gate(figures=depth(3.5), moves=list(moves)), "D3")
+        return door.cls, [s.cls for s in door.sides]
+
+    def test_a_door_takes_the_worst_of_its_sides(self):
+        self.assertEqual(self.verdicts(at_d3(23, 2), at_d3(17)), ("fail", ["wait", "fail"]))
+        self.assertEqual(self.verdicts(at_d3(17)), ("fail", ["pass", "fail"]))
+        self.assertEqual(self.verdicts(at_d3(15.4)), ("report", ["pass", "report"]))
+
+
+class Outlines(Doorways):
+    def test_the_nearest_wall_across_the_door_ends_the_depth(self):
+        for outline, free in (("30 0; 50 0; 50 30; 45 30; 45 16; 30 16", 5.0),         # a step in the far wall
+                              ("30 0; 50 0; 50 30; 45 30; 45 17.7; 30 17.7", 5.0),     # one just inside a jamb
+                              ("30 0; 50 0; 50 30; 49.5 30; 49.5 12; 40 12; 40 30; 30 30", 0.5),
+                              ("30 0; 50 0; 50 30; 40 30", 14.0)):                     # a slanted wall
+            with self.subTest(outline=outline):
+                r = self.gate(figures=depth(14.5), rooms=lab(outline))
+                side = self.side(r, "D2", "LAB")
+                self.assertEqual((round(side.depth, 3), side.cls), (free, "fail"))
+
+    def test_a_door_only_partly_on_its_rooms_outline_is_not_measured(self):
+        for outline in ("30 0; 50 0; 50 14.5; 52 14.5; 52 15.3; 50 15.3; 50 30; 30 30",          # a gap in the wall
+                        "30 0; 50 0; 50 17; 52 30; 30 30",                                       # it turns away
+                        "30 0; 50 0; 50 17; 50.5 17; 50.5 30; 30 30",                            # it jogs
+                        "30 0; 50 0; 50 17; 45 17; 45 17.005; 50 17.005; 50 30; 30 30"):         # a spur
+            with self.subTest(outline=outline):
+                self.assertIn("D2", self.unmeasurable(self.gate(rooms=lab(outline))))
+
+
+class Edges(Doorways):
+    def cls(self, free):
+        return self.side(self.gate(figures=depth(3.5), moves=[at_exit(free)]), "D2", "LAB").cls
+
+    def test_the_edges_of_the_depth_and_the_margin(self):
+        for free, cls in ((0.3, "fail"), (3.497, "fail"), (3.73, "report")):
+            with self.subTest(free=free):
+                self.assertEqual(self.cls(free), cls)
+
+    def test_a_body_just_before_the_wall_ends_the_depth(self):
+        r = self.gate(figures=depth(19.9), fixed=[lanes.mounted(30.2, 16, 3, room_name="LAB", w_ft="0.2")])
+        self.assertEqual(self.side(r, "D2", "LAB").cls, "fail")
+
+    def test_a_body_across_the_line_leaves_no_depth(self):
+        r = self.gate(figures=depth(3.5), moves=[lanes.move(1, "LAB", 49.5, 16)])
+        side = self.side(r, "D2", "LAB")
+        self.assertEqual((side.depth, side.cls, list(self.found(r, "D2"))), (0.0, "fail", ["#1"]))
+        r = self.gate(figures=depth(3.5), construction=[before_d3(20.1)])
+        self.assertEqual(self.side(r, "D3", "NORTH S").depth, 0.0)
+
+    def test_the_nearer_of_two_partitions_limits(self):
+        # a partition is taken by where it is: K-1 is recorded in SOUTH and drawn across D3's north side
+        walls = [lanes.partition("SOUTH", 21.7, 5, 20, id="K-1"), lanes.partition("NORTH", 23, 5, 20, id="K-2")]
+        for construction in (walls, walls[::-1]):
+            side = self.side(self.gate(figures=depth(3.5), construction=construction), "D3", "NORTH S")
+            self.assertEqual((round(side.depth, 3), side.limiter_key), (1.5, "K-1"))
+
+
+class WhatIsLookedAt(Doorways):
+    def blocked(self, result, opening="D2"):
+        self.assertEqual(self.found(result, opening), {"#1": ("fail", "door_blocked", 0.0)})
+
+    def test_an_opening_drawn_end_to_start(self):
+        self.blocked(self.gate(openings=exit_with(y1="18", y2="14"), moves=[at_exit(0)]))
+
+    def test_a_body_that_clips_the_width(self):
+        self.blocked(self.gate(moves=[lanes.move(1, "LAB", 49, 18.7)]))
+
+    def test_a_second_exit(self):
+        second = lanes.door("D6", "LAB", "exterior", (50, 22, 50, 26), exit="yes")
+        self.blocked(self.gate(openings=lanes.doors() + [second], moves=[at_exit(0)]))
+
+    def test_an_only_way_out_stays_checked_when_the_exit_is_blocked(self):
+        r = self.gate(moves=[at_exit(0), lanes.move(2, "NORTH", 12, 20)])
+        self.assertEqual(self.found(r, "D3"), {"#2": ("fail", "door_blocked", 0.0)})
+
+    def test_the_corridor_is_a_way_out(self):
+        r = self.gate(openings=exit_with(room_b="outside", exit="no"), moves=[at_exit(0)])
+        self.blocked(r)
+        self.assertEqual(list(self.shut(r)), list(lanes.ROOMS))
+
+    def test_everything_in_a_door_is_named(self):
+        r = self.gate(moves=[lanes.move(1, "LAB", 49, 15), lanes.move(2, "LAB", 49, 17)])
+        self.assertEqual(sorted(self.found(r, "D2")), ["#1", "#2"])
+        self.assertEqual(self.shut(r)["LAB"].facts["openings"][0]["stands"],
+                         ({"case": "body", "key": "#1"}, {"case": "body", "key": "#2"}))
+        r = self.gate(construction=[before_d3(20.1)], moves=[lanes.move(1, "NORTH S", 12, 20)])
+        self.assertEqual(sorted(self.found(r, "D3")), ["#1", "K-1"])
+
+    def test_the_bases_of_what_was_measured(self):
+        self.assertEqual(self.door(self.gate(openings=exit_with(basis="estimated")), "D2").basis, "estimated")
+        r = self.gate(construction=[lanes.partition("NORTH", 23, 5, 20)])
+        self.assertEqual(self.side(r, "D3", "NORTH S").limiter_basis, "estimated")
+
+
+class WhyShut(Doorways):
+    def test_an_unmeasured_exit_keeps_no_room_open(self):
+        r = self.gate(figures=depth(3.5), openings=exit_with(x2="49"))
+        self.assertEqual(list(self.shut(r)), list(lanes.ROOMS))
+
+    def test_a_decided_item_as_well_does_not_wait(self):
+        r = self.gate(figures=depth(3.5), moves=[at_exit(2, 2), lanes.move(1, "LAB", 46.5, 14)])
+        opening = self.shut(r)["LAB"].facts["openings"][0]
+        self.assertEqual((opening["waits"], len(opening["short"])), ((), 2))
+
+    def test_an_unmeasured_side_as_well_does_not_wait(self):
+        rooms = [lanes.room(n, "0 12; 30 12; 30 19; 0 19" if n == "HALL" else None) for n in lanes.ROOMS]
+        r = self.gate(figures=depth(3.5), rooms=rooms, moves=[at_d3(23, 2)])
+        shut = self.shut(r)["NORTH"]
+        opening = shut.facts["openings"][0]
+        self.assertEqual((opening["waits"], opening["unmeasured"]), ((), ("HALL",)))
+        self.assertIn("HALL wall", shut.bodies)
+
+
+class Limits(Doorways):
+    """What the spec says the gate does not see, held so that a change to it is noticed."""
+
+    def test_neither_door_is_checked_beside_a_short_one(self):
+        r = self.gate(openings=lanes.doors() + [second_door()], figures=depth(3.5), moves=[at_d3(23)])
+        self.assertEqual((r.unchecked, r.findings, r.failures), (["D3", "D5"], [], []))
+
+    def test_another_rooms_outline_does_not_end_the_depth(self):
+        r = self.gate(figures=depth(3.5), rooms=lab("30 0; 50 0; 50 30; 5 30; 5 22; 30 22"))
+        self.assertEqual((self.side(r, "D3", "NORTH").depth, self.side(r, "D3", "NORTH").cls), (10.0, "pass"))
+
+
 if __name__ == "__main__":
     unittest.main()
