@@ -24,6 +24,53 @@ A card raised by a change names it in its Raised row as ``change `<name>` ``: pa
 
 ## Open
 
+### D-002 · Which known safety gaps must be closed before v0.1.0 is tagged?
+
+| | |
+|---|---|
+| Status | open |
+| Raised | 2027-01-01; the designs and reviews of phase `v0`, checked again on the code of PR #11 |
+| Owner | `.jig/phases.toml`, phase `v0` |
+| Read | `SIDE_QUESTS.md`; `jig suggest list` (S-002 to S-010); the Gaps or Limits section of each `design.md` under `openspec/changes/archive/`; PR #11, design D5 |
+
+The pack's gates pass some unsafe layouts and accept some broken input. The five merged pieces copied camdi-lab's rules and added a few refusals; camdi-lab's own copy has the inherited gaps today. `jig ship`, which only you run, makes the tag, and camdi-lab's pin waits for it. This card holds the tag, not PR #11.
+
+The examples below were run on made-up rooms at commit `200de8c` of PR #11, by helper agents of the seat raising this card. They are the main ones, not the full list.
+
+**1. Broken input that is read without an error, or stops with a bare Python error.** Each is closed by refusing the input.
+
+- An unclosed quote swallows the rows after it; in one run a second exit door vanished. A `fixed.csv` row cut short can drop the clear zone of an item that is not a panel. An unquoted comma in a built item's `por_ref` can take it out of later phases.
+- A built item mistyped as `utility`, or a move mistyped as `out`, is not checked (refusing their unused cells would catch it). A second move of one item in one phase silently wins. A built item with a panel's id is left out of that panel's zone check.
+- An `ehs.csv` panel working width replaces the register's wider one even with `TBD` as its source, and removes the "undetermined" result. The egress lane width's source is not checked either.
+- A fixed or built item's id beginning with `#`, or two partitions in one room, can crash the gates.
+- Also in this group: repeated room rows (the fit check used alone takes the last), repeated equipment, fixed or construction ids, room outlines or openings with no size, a partition outside its room, and superscript digits in a number.
+
+**2. Partitions: two false passes already marked "settle before v0.1.0".**
+
+- A partition ending just short of a side wall reports no cut door there, and a move through that door can pass.
+- A partition across a room that is not convex can leave a sealed piece that no gate reports.
+
+**3. Things the gates do not look at.** Each needs a new or changed rule, and can change results on a real layout.
+
+- A panel's working space turned past a wall reads clean. An existing fixed item is not checked against the room outline, clear zones or sprinkler heads (a cabinet in a panel's working space gives nothing).
+- The egress lane misses an item recorded in another room but standing in it, and a notch in its own room's outline. No gate compares a lane door's width with the lane.
+- A door to `outside` not marked as an exit counts as a way out.
+- An estimated door wider than a route's narrowest opening is not tested for scale error, so one the item barely clears passes with nothing to measure (S-008). A half of a split room runs to the partition's centre line, so a space can "fit" into the wall's thickness.
+- A blank head height puts the sprinkler heads at the ceiling. A machine's installation space is tried against the room's outline only, not against what stands in the room.
+- A station labelled `eye wash`, with a space, is not recognised, so a last-phase overlap with it is not a `fail`.
+
+**4. Evidence text rules.** They pass some citations that name no real document or measurement, such as a pending datasheet (S-007). No gate or command in the pack runs them.
+
+Every option leaves some limits documented only: the 0.01 ft tolerance, floor between a room's places and its door (a rack can cut part of a room off unseen; a large new rule), the area beside a door, and list ordering.
+
+A fix or refusal departs from "move the code unchanged" (D-001). At the pin, camdi-lab's files could be refused or give different results; this has not been checked against camdi-lab's data. Every fix is a critical change with an approval and a safety second review. Change counts below are estimates. A or B adds those changes to phase `v0`, which only you can do, or ask a seat to do from your answer.
+
+**Options**
+
+- **A.** Close groups 1 and 2 before the tag (about 2 changes): refuse the broken input, and refuse or report the partition cases, which may also refuse a partial wall you intend. Groups 3 and 4 are documented in the README and left for a later phase, so v0.1.0 still passes the group 3 layouts. *(recommended)*
+- **B.** Close groups 1, 2 and 3 before the tag (about 5 changes or more). The tag and camdi-lab's pin wait longer, and camdi-lab's results are more likely to change. Rules that need a new figure, such as a minimum exit width, come back to you on another card. Group 4 is left until a gate uses those rules.
+- **C.** Tag v0.1.0 once PR #11 merges, with every gap documented and none closed. No extra changes, and camdi-lab's results stay as they are. Any project that pins the pack can get a clean result, or a crash, from the cases above.
+
 ## Answered
 
 ### D-001 · How should the `pack-facility` change be split, and where is its code made generic?
