@@ -22,8 +22,7 @@ import sys
 from dataclasses import dataclass, field
 
 from . import register
-from .check_layout import CORRIDOR, EXTERIOR
-from .register import Dim, RegisterError
+from .register import CORRIDOR, EXTERIOR, Dim, RegisterError
 
 ACTIONS = ("move", "out")
 KINDS = ("partition", "fixed", "utility")

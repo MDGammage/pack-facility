@@ -24,6 +24,7 @@ look at.
 from dataclasses import dataclass
 
 from . import check_fit, register, zones
+from .register import CORRIDOR, EXTERIOR
 
 FLOOR_STANDING_FT = 0.1      # as check_fit: a wall drop or a floor drain does not block a footprint
 
@@ -158,7 +159,6 @@ def conflicts(state, lay):
     return found
 
 
-CORRIDOR, EXTERIOR = "outside", "exterior"
 FITS, AT_ESTIMATES, NO_FIT = "fits", "does not fit at the estimates (measure)", "does not fit"
 
 

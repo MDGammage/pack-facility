@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 BASES = ("measured", "spec", "estimated")
 SHAPES = ("box", "round")
 SIDES = ("N", "S", "E", "W", "")
+CORRIDOR, EXTERIOR = "outside", "exterior"    # the ids openings.csv gives the corridor and the exterior
 COLUMNS = {
     "rooms.csv": ["room", "outline", "outline_basis", "outline_source", "height_ft", "height_basis",
                   "height_source", "ceiling"],

@@ -1,6 +1,6 @@
 ## 1. The two ids
 
-- [ ] 1.1 Move `CORRIDOR` and `EXTERIOR` to `register.py` and import them in `check_layout.py` and `layout.py` (design D2); verify every existing test passes unchanged
+- [x] 1.1 Move `CORRIDOR` and `EXTERIOR` to `register.py` and import them in `check_layout.py` and `layout.py` (design D2); verify every existing test passes unchanged
 
 ## 2. The sprinkler and installation-space gates and the station lists
 
