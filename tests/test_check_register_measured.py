@@ -221,7 +221,8 @@ class Places(Measured):
         self.unseen("acme tape by Dana, " + D, "Acme2 tape by Dana, " + D, "Acme steel tape by Dana, " + D,
                     "steel Acme tape by Dana, " + D, "Acme by Dana, " + D, "old tape by Dana, " + D,
                     "tape/old by Dana, " + D,
-                    "steel tape Acme by Dana, " + D)
+                    "steel tape Acme by Dana, " + D,
+                    "tape online by Dana, " + D, "tape tapestry by Dana, " + D)
 
     def test_words_after_the_name(self):
         for word in ("in", "at", "on", "from", "near", "with", "using", "via", "for", "to", "photo", "photos"):

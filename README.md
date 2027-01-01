@@ -90,7 +90,7 @@ that could never match.
 | `record_name` | the name of the record a citation may point back to |
 | `drawing_authority` | who a building drawing must come from |
 | `non_sheet_ids` | pattern of ids that are no sheet number. It is tried on an id read after a word such as "drawing" or "sheet"; the same id in a file name, or written some other ways, can still count |
-| `own_acronyms` | the product's own names, in upper case. One written alone is no observer of a measured value, except `NE`, `NW`, `SE` or `SW` after `observer:`. Give a `set` or a `frozenset`: the measured check raises `TypeError` on a tuple or a list |
+| `own_acronyms` | the product's own names, in upper case. One that is a whole comma field or bracket, or the whole text after `observer:`, is no observer of a measured value; exceptions are `NE`, `NW`, `SE`, `SW` and one that ends in a full stop or holds `OBSERVER:`, a comma, semicolon, `\|`, slash, backslash or bracket. After `by`, some still pass (`tape, by QRVLABS, 2031-04-02`). Give a `set` or a `frozenset`: with a tuple or a list the measured check raises `TypeError` for any source that is not blank |
 
 Every name and number in this example is invented. Run it the same way:
 

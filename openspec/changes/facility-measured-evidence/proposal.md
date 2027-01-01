@@ -33,6 +33,6 @@ None. `document-evidence` keeps its requirements.
 ## Impact
 
 - Edited: `python/facility_pack/check_register.py`, `README.md`. New tests.
-- No file that an open PR holds is touched; `tests/test_package.py` is held by PR #9 and needs no change here.
+- No file that an open PR held when this was proposed is touched; `tests/test_package.py`, then held by PR #9, needed no change here.
 - camdi-lab is not touched; it pins the pack later (`pin-facility`).
 - No card number is taken.

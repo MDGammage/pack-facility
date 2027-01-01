@@ -21,7 +21,8 @@ The module adds `import datetime` and still imports nothing of the pack: `iter_r
 Allowed differences from the source, and no others:
 - the module docstring says what the module now holds;
 - every example of a person's name or a tool brand in a moved comment or docstring is replaced by a made-up one where it could name a person or a thing of camdi-lab's;
-- a reference there to a camdi-lab document (`as prescribed by the visit sheet`) is removed, and an example date is replaced by a made-up one.
+- a reference there to a camdi-lab document (`as prescribed by the visit sheet`) is removed, and an example date is replaced by a made-up one;
+- a sentence of a moved docstring or comment that is false about the code is reworded: the date in a URL or file name, what may precede `by`, what `check_dim_evidence` returns, and which values the walk yields.
 
 Every word list, pattern and reason text is kept as it is (camdi-lab's seam design D4 and D5 settled which words are general).
 
@@ -45,11 +46,11 @@ The measured check reads words and their places, not facts. Found by running the
 - **A date in a file name or URL can count:** `(Dana) measured 2031-04-02.Pdf`, `(Dana) tape 2031-04-02 (2).pdf` and `(Dana) http://example.test/scan,2031-04-02` pass.
 - **An impossible date written another way is not read:** `tape, Dana, 2031-04-02, 30 February, 2031` passes, as does `February 30th, 2031` in its place. `2031-4-2` is read as a date.
 - **The module's own tags are read in a source.** `<DATE_0>`, in any letter case, can stand in for the measurement's field: a real date that alone would not count then passes, as in `tape <DATE_0>, Dana, due 2031-04-02` and `tape <date_0>, Dana, due 2031-04-02`. It is no date by itself: `tape <DATE_0>, Dana` gives the missing-date reason. `<DATE>` counts as the date of its field when the observer is placed: `x <DATE>, Dana, 2031-04-02` passes.
-- **A word or month against `_` is not read:** `(Dana) tape 2031-04-02 (_due_)` passes, and so does `tape, Dana, 2031-04-02, _February 30, 2031_`; `tape, Dana, _April 2, 2031` gives the missing-date reason. A listed word against a digit or letter is not read either.
+- **A word or month against `_` is not read:** `(Dana) tape 2031-04-02 (_due_)` passes, and so does `tape, Dana, 2031-04-02, _February 30, 2031_`; `tape, Dana, _April 2, 2031` gives the missing-date reason. A listed word against a digit or letter is not read either, nor is a month with one before it in `Month D, YYYY`: `tape, Dana, 2031-04-02, xFebruary 30, 2031` passes.
 - **Only a bracket with no bracket inside is taken out:** `tape 2031-04-02 ((x), Dana, y)` passes, and `tape, (a (b), c), Dana, 2031-04-02` is refused.
-- **A month spelled with a long s raises `KeyError`:** `tape, Dana, 2 Auguſt 2031` matches the month pattern and is not in the month table.
+- **A month spelled with a long s, or a dotless or dotted i, raises `KeyError`:** `tape, Dana, 2 Auguſt 2031` and `tape, Dana, 2 Aprıl 2031` match the month pattern and are not in the month table.
 - **Some words that are no name pass:** `by Dr., 2031-04-02`, `tape by by 2031-04-02` and `observer: Dana no one, 2031-04-02` pass.
-- **An own acronym is matched as written:** with `QRV` listed, `tape, Qrv, 2031-04-02` passes.
+- **An own acronym is matched as written, and by itself:** with `QRV` listed, `tape, Qrv, 2031-04-02` passes. `by` before it in the second field can make a name of two words: `tape, by QRVLABS, 2031-04-02` passes, and so can one that is longer than four letters, hyphenated, dotted, a single letter or spelled like a name particle (`tape, by DE, 2031-04-02`). `DR.` and `JR.` with their full stop pass, and so can one holding `OBSERVER:`, a comma, semicolon, `|`, slash, backslash or inner bracket.
 - **Some good sources are refused:** a date written `2031/04/02` or `04/02/2031`; `by Dana 2031-04-02` with no method word or comma.
 
 The walk yields only values the register and the layout hold with a basis. It yields nothing for a value that is `None`, and it does not yield `panel_working_width` or the figures of `ehs.csv`, whose basis is the authority's name. A fixed item's and a construction item's size and a partition's thickness have no basis of their own.

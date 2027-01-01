@@ -5,7 +5,7 @@ Says whether a source cited for a measured value is worded as carrying the date 
 ## ADDED Requirements
 
 ### Requirement: A measured source carries a real date
-`check_measured_source` SHALL return nothing only for a source with a date written year-month-day with hyphens and a four-digit year, or with an English month name, left after the URLs, paths and file names the module recognises are taken out. A date left there that no calendar has, written year-month-day, `D Month YYYY` or `Month D, YYYY` with no `_` before the month, MUST give a reason.
+`check_measured_source` SHALL return nothing only for a source with a date written year-month-day with hyphens and a four-digit year, or with an English month name, left after the URLs, paths and file names the module recognises are taken out. A date left there that no calendar has MUST give a reason when written year-month-day, or `D Month YYYY` or `Month D, YYYY` with no `_` in or against it and, in the second, no letter or digit against the month's start.
 
 #### Scenario: Three forms of date
 - **WHEN** the source is `tape, Dana, 2031-04-02`, `tape, Dana, April 2, 2031` or `tape, Dana, 2 April 2031`
@@ -42,7 +42,7 @@ In a source without `<DATE`, the check SHALL return nothing only where words the
 - **THEN** the check returns `missing observer (person name or initials)`
 
 ### Requirement: The caller's own acronyms are no observer
-With own acronyms given as a set or frozenset, one of them written alone in the caller's capitals, other than `NE`, `NW`, `SE` or `SW`, MUST NOT count as the observer. A caller SHALL only add to the module's own list of words that are no observer.
+With own acronyms given as a set or frozenset, one of them that is, in the caller's capitals, the whole of a comma field, of a bracket or of the text after `observer:` MUST NOT count as the observer, unless it is `NE`, `NW`, `SE` or `SW`, ends in a full stop, or holds `OBSERVER:`, a comma, semicolon, `|`, slash, backslash or bracket. A caller SHALL only add to the module's own list of words that are no observer.
 
 #### Scenario: The caller's name
 - **WHEN** the own acronyms are `{"QRV"}` and the source is `tape, QRV, 2031-04-02`

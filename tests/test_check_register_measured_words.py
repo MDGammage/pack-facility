@@ -37,6 +37,11 @@ class OwnAcronyms(Measured):
             self.unseen("tape, %s, %s" % (pair, D), "%s, %s" % (D, pair), "%s (%s)" % (D, pair),
                         "by %s, %s" % (pair, D), "observer: Dana %s, %s" % (pair, D))
 
+    def test_after_by_in_a_later_field_some_pass(self):
+        for own in ("QRVLABS", "QR-V", "Q.R.V.", "DE"):
+            self.passes("tape, by %s, %s" % (own, D), own=frozenset({own}))
+        self.unseen("tape, by QRV, " + D, own=frozenset({"QRV"}))
+
     def test_the_module_list_stays(self):
         self.unseen("tape, TBD, " + D, own=set())
         self.unseen("tape, TBD, " + D, "tape, PDF, " + D, own=OWN)

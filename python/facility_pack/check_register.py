@@ -1185,11 +1185,12 @@ def check_measured_source(source, rules):
     """Validate a measured dimension source.
 
     Requires a valid calendar date (parsed with datetime.date) in the observation citation itself
-    (not inside a URL, filename, calibration note, or secondary entry/bookkeeping note) and an
-    observer in a defined attribution position:
+    and an observer in a defined attribution position. The URLs, paths and file names recognised
+    here are taken out before the date is read, and a calibration or bookkeeping note holding a
+    listed word does not give it; other such text can still count. The positions:
     - the observer field between method and date (`tape, <observer>, <date>`, or
       `<date>, <Observer>, <method>`);
-    - explicit `by <observer>` (preceded only by nothing, the method, `<date>`, or `measured`/`taped`)
+    - explicit `by <observer>` (preceded only by what `_valid_prefix_before_by` allows)
       or `observer: <observer>`;
     - capitalized parenthetical `(<Observer>)`.
     """
@@ -1198,7 +1199,7 @@ def check_measured_source(source, rules):
         return "empty source"
     acronyms = _BARE_ACRONYMS_OR_COMPASS | rules.own_acronyms
 
-    # Strip URLs, file paths, and filenames first so dates or tokens in links/attachments never count as observations.
+    # Strip URLs, file paths, and filenames first so dates or tokens in the links and attachments recognised here do not count.
     sanitized = _RAW_URL_RE.sub(" <URL> ", text)
     sanitized = _FILE_PATH_RE.sub(" <FILE> ", sanitized)
     sanitized = _strip_attached_filenames(sanitized)
@@ -1332,7 +1333,8 @@ def check_dim_evidence(dim, subject_kind, label, rules):
     - "opening", "building", "fixed", or "placement": opening, room, corridor, partition, fixed building
       feature, or installed/planned position in the suite (the drawing authority's drawing and detail).
 
-    Returns None when valid, or an error string naming `label`, basis, requirement, and written source.
+    Returns None when valid, when there is nothing to check (no value or an estimate) and for any
+    other basis, which is not checked; otherwise an error string naming `label`, basis, requirement, and written source.
     """
     if dim is None or dim.basis == "estimated":
         return None
@@ -1364,7 +1366,8 @@ def check_dim_evidence(dim, subject_kind, label, rules):
 
 
 def iter_register_dims(reg, lay=None):
-    """Yield (key, label, subject_kind, dim) for every non-None Dim in `reg` (and `lay` when present)."""
+    """Yield (key, label, subject_kind, dim) for each value that `reg` (and `lay` when present) holds
+    with a basis of its own. The safety authority's figures are not yielded."""
     for r in reg.rooms:
         for attr, key_field, desc in (
             ("outline_dim", "outline", "outline"),
