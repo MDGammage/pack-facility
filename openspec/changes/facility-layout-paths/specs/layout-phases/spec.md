@@ -59,11 +59,15 @@ The state after a phase SHALL be the register with every move and construction i
 - **THEN** every phase state shows the new size
 
 ### Requirement: A partition makes two rooms
-From its phase on, a partitioned room SHALL be a north and a south room, cut at the partition's centre line. Each item, fixed item and opening still under the room's unsplit name SHALL go to the half that holds its centre; a move that names a half keeps it. Anything that reaches into the wall SHALL also be listed as a conflict with the partition.
+From its phase on, a partitioned room SHALL be a north and a south room, cut at the partition's centre line. Each item, fixed item of the register and opening still under the room's unsplit name SHALL go to the half that holds its centre; a built item names its half; a move that names a half keeps it. Anything that reaches into the wall SHALL also be listed as a conflict with the partition.
 
 #### Scenario: An item across the wall
 - **WHEN** the footprint of an item under the unsplit name reaches into the partition
 - **THEN** it is placed in the half holding its centre and listed as a conflict
+
+#### Scenario: A built item under the unsplit name
+- **WHEN** a built item placed from the partition's phase on names the room by its unsplit name, and that phase is formed
+- **THEN** forming the state fails, naming the item and the room
 
 #### Scenario: A built item in a room partitioned later
 - **WHEN** a built item is placed in a room in a phase before that room's partition and still stands in the partition's phase, and that phase is formed

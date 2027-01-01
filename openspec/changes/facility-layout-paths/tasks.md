@@ -1,9 +1,9 @@
 ## 1. The layout reader and phase states
 
-- [ ] 1.1 Add a test helper that writes made-up `moves.csv`, `construction.csv` and gate figures beside the register of `tests/rooms.py`, with rooms, doors, phases and figures that differ from camdi-lab's, and a clear-zone classification that reads the label
-- [ ] 1.2 Write failing tests for the scenarios of `layout-phases`, with the F3 probes (built item sizes, partition thickness, clear depth, numbers that are not finite) and the F4 probe (a built panel with a blank side), each guard of design D2, and the exit-depth source rule of the register reader through a layout read; verify they fail for lack of the module
-- [ ] 1.3 Copy `layout.py` as design D1 lists it; verify every test of 1.2 passes but the guards
-- [ ] 1.4 Add the guards of design D2; verify all of 1.2 passes
+- [x] 1.1 Add a test helper that writes made-up `moves.csv`, `construction.csv` and gate figures beside the register of `tests/rooms.py`, with rooms, doors, phases and figures that differ from camdi-lab's, and a clear-zone classification that reads the label
+- [x] 1.2 Write failing tests for the scenarios of `layout-phases`, with the F3 probes (built item sizes, partition thickness, clear depth, numbers that are not finite) and the F4 probe (a built panel with a blank side), each guard of design D2, and the exit-depth source rule of the register reader through a layout read; verify they fail for lack of the module
+- [x] 1.3 Copy `layout.py` as design D1 lists it; verify every test of 1.2 passes but the guards
+- [x] 1.4 Add the guards of design D2; verify all of 1.2 passes
 
 ## 2. The gates
 
