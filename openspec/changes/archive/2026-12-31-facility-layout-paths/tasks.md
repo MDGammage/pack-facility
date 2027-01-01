@@ -18,6 +18,11 @@
 - [x] 3.4 Run the local scan of design D5 over the branch's diff and the PR body; verify nothing site-specific is in them
 - [x] 3.5 Run `bash tools/generate.sh` and `openspec validate facility-layout-paths --strict`; verify both pass with nothing generated changed
 
+## 4. Review of PR 8
+
+- [x] 4.1 Write failing tests for a move of a shared equipment number and for a partition whose half is already a room, with the controls that must still read
+- [x] 4.2 Refuse both in `read_layout` (design D6); verify all tests pass
+
 ## Workflow follow-up
 
 - `openspec archive`, self-review, merge `origin/main`, push, `gh pr ready`; then the approval and the safety second review.

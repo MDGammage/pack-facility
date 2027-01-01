@@ -4,9 +4,9 @@ Card D-001 A: camdi-lab takes its own values and names out of the code first, th
 
 ## Goals / Non-Goals
 
-**Goals:** the layout reader, phase states and three gates in the pack, behaving as in camdi-lab for every input camdi-lab can give them; no fact of any site in the repository; no default for any value a check depends on.
+**Goals:** the layout reader, phase states and three gates in the pack, behaving as in camdi-lab for every input camdi-lab can give them, apart from the two refusals of D6; no fact of any site in the repository; no default for any value a check depends on.
 
-**Non-Goals:** new or stricter rules on layout data; renaming files, columns or definitions; the egress, exit, doorway, sprinkler, clearance and station-list gates, the per-phase results and the measure list (later pieces); any change in camdi-lab.
+**Non-Goals:** new or stricter rules on layout data, other than D6; renaming files, columns or definitions; the egress, exit, doorway, sprinkler, clearance and station-list gates, the per-phase results and the measure list (later pieces); any change in camdi-lab.
 
 ## Decisions
 
@@ -24,7 +24,8 @@ The moved definitions of `check_layout.py` name no other definition of that file
 Allowed differences from the source, and no others:
 - imports become relative imports within `facility_pack`, and only those the moved definitions use;
 - comments and docstrings that name camdi-lab's files, specs, reports or entry functions, or describe the lab itself, are reworded;
-- the guards of D2.
+- the guards of D2;
+- the two refusals of D6.
 
 Every message string is kept as it is.
 
@@ -54,7 +55,7 @@ The guards sit at the reader. A caller that builds a `Layout` by hand bypasses t
 
 ### D3. Gaps that exist today are carried over
 
-A move must not change results. These were found while proposing; camdi-lab's code does the same today. They are for a later change and not closed here:
+A move must not change results (D6 is the exception). These were found while proposing; camdi-lab's code does the same today. They are for a later change and not closed here:
 - the scale uncertainty is tested only at a route's narrowest opening, so a slightly wider estimated opening the item barely clears still reads `pass`;
 - construction ids may repeat, and a built item with a panel's id is left out of that panel's zone check;
 - a second move of one item in one phase is accepted, and the last row wins;
@@ -68,8 +69,13 @@ Found in the apply, each reproduced on made-up rooms:
 - a clear zone is not tested against the room's outline, so a panel whose working space lies past a wall reads clean;
 - a construction or moves row with more cells than the header is accepted. An unquoted comma in `por_ref` of a construction row moves the next text into `until_phase`, and a digit there takes the built item out of later phases;
 - cells that a row's kind or action does not use are ignored. A built item mistyped as a utility, or a move mistyped as `out`, leaves the gates with nothing to check;
-- a repeated equipment number, which the register reader accepts, makes the door path measure the last row while the state moves the first, so a misfit can read as a fit;
+- a repeated equipment number, which the register reader accepts, is refused only where a move names it (D6);
 - a move number in digit characters that `isdigit` accepts and `int` refuses (a superscript), and a file that is not UTF-8, stop the read with an error that names no row; other decimal digit characters are read as their value.
+
+Found while checking the review fix, each reproduced on made-up rooms:
+- a repeated room row, which the register reader accepts, leaves two rooms under one id: a move between them gets no door path, and two partitions in that room are not refused by D6 and form each half twice instead of failing;
+- a register room named `outside` is taken for the corridor, so a move into it can get a route that no opening makes;
+- where no move names a shared equipment number, a partition conflict on it takes its overlap in ft from the first such item.
 
 One more is left to the caller: the layout keeps the phases, undecided items and figures it was given, not copies, so a caller that changes one after the read is past the guards of D2.
 
@@ -84,8 +90,20 @@ The action and kind words, the station words, the 0.1 ft floor-standing limit, `
 - Parity with camdi-lab is shown by a local run, not in CI: a syntax-tree comparison of each moved definition (docstrings apart) shows only the differences of D1; and camdi-lab's register, layout files and invalid layout files give the same phase states, findings, door paths and messages through the pack. The PR body reports pass or fail and counts only.
 - A local scan of the new files for camdi-lab's ids, names and figures. The list of words is not committed.
 
+### D6. Two refusals added in review
+
+The review of PR 8 found two inputs on which the gates passed a move they should have judged, against `layout-gates`. Both are ambiguous names, so the reader refuses them with a `LayoutError` naming the row, which camdi-lab's code does not:
+
+| Row | Refused when | Without the refusal |
+|---|---|---|
+| a move, into a room or out | the register gives its number to more than one item | the state moves the first item and the door path measures the last, so a smaller item's size passes a larger one's move |
+| a partition | a half's id (`<room> N` or `<room> S`) is a room of the register | two rooms share an id, and a move between them has no door path |
+
+Neither picks a value or a rule for a site: an input is refused, never read another way. The register reader still accepts a repeated number (`facility-register` is not changed here). Like the other row checks, these hold for the `reg` the layout is read against (D2).
+
 ## Left for pin-facility
 
+- one of camdi-lab's clearance tests appends a machine's row to its copied register once per call and calls twice on one folder, so the second read holds that number twice and moves it. D6 refuses it; the test needs a fresh folder or one append.
 - camdi-lab's modules must import the pack's classes, not define their own, or two `LayoutError` and `Finding` classes would pass each other's handlers.
 - camdi-lab's `read` and `read_ehs` entries call the pack's reader with the lab's values.
 

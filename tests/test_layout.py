@@ -157,6 +157,50 @@ class Reading(Case):
                 self.refused(d, "%s: missing column %s" % (name, layout.COLUMNS[name][-1]))
 
 
+class AmbiguousNames(Case):
+    """Names that would have the gates judge another item or room than the one the layout means."""
+
+    def shared_number(self, moves, number="1"):
+        """A register holding a second, smaller item under `number`."""
+        d = self.folder(moves=moves, construction=[])
+        layouts.table(d, "equipment.csv", add=[dict(made_up.TABLES["equipment.csv"][1], number=number, name="stool",
+                                                    w_ft="1", d_ft="1")])
+        return d
+
+    def read_rooms(self, room, construction):
+        """A register with one more room, `room`, beside the layout's `construction`."""
+        d = self.folder(moves=[], construction=construction)
+        layouts.table(d, "rooms.csv", add=[dict(made_up.TABLES["rooms.csv"][1], room=room,
+                                                outline="44 0; 50 0; 50 17; 44 17")])
+        reg = register.read_register(d, made_up.ROOMS + (room,), made_up.PANEL, layouts.needs_zone,
+                                     made_up.AUTHORITY, made_up.HEAD_RULE)
+        return d, reg
+
+    def test_a_move_of_a_number_two_items_share(self):
+        for row, number in ((layouts.move(), "1"), (layouts.gone(number="1"), "1"), (layouts.move(), "01"),
+                            (layouts.move(number="01"), "1")):
+            with self.subTest(action=row["action"], row=row["number"], register=number):
+                message = self.refused(self.shared_number([row], number), "moves.csv row 2 column number")
+                self.assertIn("equipment.csv gives #1 more than once", message)
+
+    def test_a_shared_number_no_move_names(self):
+        d = self.shared_number([layouts.move(number="2")])
+        self.assertEqual([m.number for m in layouts.read(d).moves], [2])
+
+    def test_a_partition_whose_half_is_already_a_room(self):
+        for half, phase in (("BAY N", "2"), ("BAY S", "2"), ("BAY N", "0")):
+            with self.subTest(half=half, phase=phase):
+                d, reg = self.read_rooms(half, [layouts.partition(phase=phase)])
+                with self.assertRaises(layout.LayoutError) as e:
+                    layouts.read(d, reg)
+                self.assertEqual(str(e.exception), "construction.csv row 2 column room: partitioning BAY would make "
+                                                   "a room %s, which rooms.csv already has" % half)
+
+    def test_a_room_named_like_a_half_of_a_room_left_whole(self):
+        d, reg = self.read_rooms("BAY N", [])
+        self.assertEqual(layouts.read(d, reg).construction, [])
+
+
 class Figures(Case):
     def test_blank_figures_are_to_be_determined(self):
         lay = layouts.read(self.folder())

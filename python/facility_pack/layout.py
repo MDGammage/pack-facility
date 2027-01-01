@@ -234,6 +234,10 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
                     r.bad("clear_side", "a %s row has no clear zone, but %s is filled" % (kind, col))
         if kind == "partition":
             room = r.choice("room", tuple(sorted(rooms)))
+            # Two rooms under one id would let a move between them pass for a move within one.
+            for half in halves(room):
+                if half in rooms:
+                    r.bad("room", "partitioning %s would make a room %s, which rooms.csv already has" % (room, half))
             line = ((r.num("x1"), r.num("y1")), (r.num("x2"), r.num("y2")))
             if line[0][1] != line[1][1]:
                 r.bad("y2", "a partition must run east-west (y1 = y2)")
@@ -256,6 +260,9 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
         num = r.text("number")
         if not num.isdigit() or int(num) not in numbers:
             r.bad("number", "no item #%s in equipment.csv" % num)
+        # The state moves the first item of a number and the door path measures the last.
+        if sum(e.number == int(num) for e in reg.equipment) > 1:
+            r.bad("number", "equipment.csv gives #%d more than once, so the item meant is not known" % int(num))
         phase, action = r.phase(phases), r.choice("action", ACTIONS)
         to_room, x, y, rot, position = "", None, None, None, None
         if action == "move":

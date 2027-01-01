@@ -51,6 +51,17 @@ The reader SHALL refuse a malformed row of the moves, construction or authority-
 - **WHEN** a built item is classified
 - **THEN** the classification is given the kind `fixed` and the item's label
 
+### Requirement: Ambiguous names are refused
+The layout reader SHALL refuse, naming the file, row and column, a move of a number that the register gives to more than one item, and a partition that would make a room id the register already has.
+
+#### Scenario: A move of a shared number
+- **WHEN** a move, into a room or out, names a number that two items of the register share
+- **THEN** the read fails at that cell
+
+#### Scenario: A half that is already a room
+- **WHEN** a partition's north or south half would have the id of a room of the register
+- **THEN** the read fails at that cell
+
 ### Requirement: A phase state is the register with that phase's changes applied
 The state after a phase SHALL be the register with every move and construction item of the first phase up to that one applied, an interim item only up to its last phase. Forming it MUST NOT change the register or the layout it was formed from.
 
