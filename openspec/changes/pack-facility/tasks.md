@@ -19,8 +19,8 @@
 
 ## 5. Words and proof
 
-- [ ] 5.1 Bring the module docstrings up to date and add the README rows and sections owed (`layout`, `check_layout`, `measure_list`); make the example's `needs_zone` read the label as well as the kind, and run every example as written
-- [ ] 5.2 Check that every name camdi-lab's report writers import from the gates and the measure list exists in the pack
+- [x] 5.1 Bring the module docstrings up to date and add the README rows and sections owed (`layout`, `check_layout`, `measure_list`); make the example's `needs_zone` read the label as well as the kind, and run every example as written
+- [x] 5.2 Check that every name camdi-lab's report writers import from the gates and the measure list exists in the pack
 - [ ] 5.3 Run the parity comparison and the mutation pass of design D4; record pass or fail and counts for the PR body
 - [ ] 5.4 Have fresh agents try to falsify each spec, README and moved-docstring sentence; fix what they break
 - [ ] 5.5 Scan the branch's diff, commit messages and PR body for site facts; run `bash tools/generate.sh` and `openspec validate pack-facility --strict`

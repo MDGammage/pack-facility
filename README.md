@@ -199,8 +199,9 @@ Two things the reader does not check:
 `facility_pack.check_layout.phases(reg, lay)` runs every gate on every phase and gives a `PhaseReport` for each. The
 gates can also be called one at a time on a state from `layout.state(reg, lay, phase)`. A report's `failures` fail the
 phase, `waiting` waits on an open question, `reported` holds conflicts between bodies the layout has not placed, and
-`undetermined` what only a panel's unconfirmed working-space width decides. An empty `failures` is not a clean report:
-read all four.
+`undetermined` what only a panel's unconfirmed working-space width decides. The four are not the whole report: a
+`report` finding of the egress, doorway, sprinkler or installation-space gate is in none of them. Read `egress`,
+`doorway`, `door_paths`, `sprinkler` and `clearance` too.
 
 `facility_pack.measure_list` works from the same register and layout:
 
@@ -307,9 +308,11 @@ lists further gaps that are known. Among them:
 
 - A fixed item of the register is not checked against the sprinkler heads, and a blank head height puts the heads at
   the ceiling.
-- An installation space is tried against the room's outline only, not against what stands in the room.
+- An installation space passes if a rectangle of that size fits anywhere in the room's outline. Where the item stands
+  and what else stands in the room are not considered.
 - No clear zone is tested against its room's walls.
-- A station is known by `shower` or `eyewash` in its kind or label. One written `eye wash` is not listed, and in the
-  last phase a machine on top of it is reported, not failed.
-- The readers accept some rows that hide a body or make the gates raise: for example, a construction id that begins
-  with `#`, or two partitions of one room.
+- A station is known by `shower` or `eyewash` in its kind or label. A fixed item of the register written `eye wash` is
+  not listed and gets no station rule: in the last phase a machine the layout has not placed, on top of it, is only
+  reported when it stands on the floor, and when it is mounted no overlap with it is reported for any machine.
+- The readers accept some rows that hide a body or make the gates raise: for example, a fixed item whose id begins with
+  `#`, or two partitions of one room.

@@ -22,8 +22,8 @@ are the pack's own.
   room and judged against the authority's figure, and a room keeps a way out past what stands in its openings;
 - sprinkler: equipment and built fixed items whose top is too close under their room's sprinkler heads, a fixed item
   of the register not being checked;
-- installation space: an item's installation rectangle lies inside its room's outline, what stands in the room not
-  being considered.
+- installation space: a rectangle of the item's installation size, either way round, fits somewhere inside its room's
+  outline; where the item stands and what else stands in the room are not considered.
 The station lists give the equipment nearest each shower and eyewash, and the rooms that lack one. They set no figure
 and gate nothing.
 

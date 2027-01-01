@@ -16,7 +16,7 @@ The sprinkler gate SHALL report each item of equipment and built fixed item whos
 - **THEN** the sprinkler gate does not report it
 
 ### Requirement: An installation space that does not fit its room is reported
-For each item with an installation space, the gate SHALL test whether that rectangle, axis-aligned either way round, lies inside the outline of the item's room, by the fit check's inside test and its tolerance. One that does not is `wait` when the item is undecided, otherwise `fail` when the layout placed it, otherwise `report`. Nothing standing in the room is considered.
+For each item with an installation space, the gate SHALL test whether that rectangle, axis-aligned either way round, fits anywhere inside the outline of the item's room, by the fit check's inside test and its tolerance. One that does not is `wait` when the item is undecided, otherwise `fail` when the layout placed it, otherwise `report`. Nothing standing in the room is considered.
 
 #### Scenario: Too large for the room
 - **WHEN** an installation space fits the room neither way round and the layout placed the item, which is not undecided
