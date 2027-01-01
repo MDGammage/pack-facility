@@ -132,7 +132,7 @@ Undecided is told by id alone, so the gate SHALL take a partition with the id `#
 - **THEN** the body is not seen and the side is still `wait`
 
 ### Requirement: A side is measured to its own room's outline
-The gate SHALL measure each side's depth to its own room's outline, and to any partition or counted body in front of the opening that overlaps its span by more than 0.01 ft, wherever it is recorded. At the same distance in front of the opening's line, the room's wall is taken before a partition, and a partition listed earlier in `construction.csv` before a later one. Another room's outline drawn in front of the opening is not seen.
+The gate SHALL measure each side's depth to its own room's outline, and to any partition or counted body in front of the opening that overlaps its span by more than 0.01 ft, wherever it is recorded. At the same distance in front of the opening's line, the room's wall is taken before a partition, and a partition listed earlier in `construction.csv` before a later one. Float rounding can decide a tie either way. Another room's outline drawn in front of the opening is not seen.
 
 #### Scenario: An overlapping outline
 - **WHEN** another room's outline lies in front of an opening
