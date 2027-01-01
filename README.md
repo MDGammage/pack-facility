@@ -9,7 +9,7 @@ The pack needs only Python's standard library. Put its `python/` folder on the i
 | `facility_pack.register` | reads a register's CSV files and refuses a malformed row |
 | `facility_pack.zones` | the plan geometry of clear zones |
 | `facility_pack.check_fit` | equipment outside its room, overlaps and clear-zone encroachments, as records |
-| `facility_pack.check_register` | whether a cited source is a manufacturer's document or a building drawing |
+| `facility_pack.check_register` | whether a cited source will do for a manufacturer's document, a building drawing or a measured value |
 
 The pack holds no site's data. A product passes these to `read_register`, and none has a default:
 
@@ -90,7 +90,7 @@ that could never match.
 | `record_name` | the name of the record a citation may point back to |
 | `drawing_authority` | who a building drawing must come from |
 | `non_sheet_ids` | pattern of ids that are no sheet number. It is tried on an id read after a word such as "drawing" or "sheet"; the same id in a file name, or written some other ways, can still count |
-| `own_acronyms` | the product's own names, in upper case, which are no observer (no check reads them yet) |
+| `own_acronyms` | the product's own names, in upper case. One written alone is no observer of a measured value, except `NE`, `NW`, `SE` or `SW` after `observer:`. Give a `set` or a `frozenset`: the measured check raises `TypeError` on a tuple or a list |
 
 Every name and number in this example is invented. Run it the same way:
 
@@ -114,4 +114,51 @@ None
 missing retrievable document locator (file name, document/part/catalog/serial ID, revision, or URL)
 None
 cites the ±7 % scaled intake floor-plan excerpt (sketch-plan.png) rather than a Estates Office drawing
+```
+
+## Measured values
+
+`facility_pack.check_register` also gives three functions for the basis of a value.
+
+| Function | What it gives |
+|---|---|
+| `check_measured_source(source, rules)` | `None`, or a short reason why the source is not worded as carrying the date of the measurement and who made it |
+| `check_dim_evidence(dim, subject_kind, label, rules)` | for a `measured` value the check above, and for a `spec` value the document check (`equipment`) or the drawing check (`opening`, `building`, `fixed`, `placement`). It returns `None`, or a message that begins with `label` |
+| `iter_register_dims(reg, lay=None)` | a `(key, label, subject_kind, dim)` for each value a register holds with a basis, and each a layout holds. The safety authority's figures are left out |
+
+The pack runs no evidence check over a register by itself, and no gate reads these rules: a product walks the values
+and decides what to do with each message.
+
+The measured check reads words and their places, not facts. It passes sources it should not, for example a
+capitalised word it does not list in the observer's place, or a later field that takes the claim back, and it refuses
+some good ones, for example a date written `2031/04/02`.
+
+This example reuses `rules` from the one above. The names and dates are invented.
+
+```python
+from facility_pack.check_register import check_dim_evidence, check_measured_source
+from facility_pack.register import Dim
+
+print(check_measured_source("tape, Dana, 2031-04-02", rules))
+print(check_measured_source("tape, 2031-04-02", rules))
+print(check_dim_evidence(Dim(4.5, "measured", "tape, QRV, 2031-04-02"), "opening", "opening D1 height", rules))
+```
+
+It prints:
+
+```
+None
+missing observer (person name or initials)
+opening D1 height: a measured value must carry a calendar date and its observer (missing observer (person name or initials)), not 'tape, QRV, 2031-04-02'
+```
+
+To walk a register read as in the first example, and hold each value to its basis:
+
+```python
+from facility_pack.check_register import iter_register_dims
+
+for key, label, subject_kind, dim in iter_register_dims(register):
+    problem = check_dim_evidence(dim, subject_kind, label, rules)
+    if problem:
+        print(problem)
 ```

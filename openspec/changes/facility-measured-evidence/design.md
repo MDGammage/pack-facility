@@ -44,6 +44,8 @@ The measured check reads words and their places, not facts. Found by running the
 - **So can words the lists do not hold, and a capitalised bracket:** `no laser, Dana, 2031-04-02`, `estimated from tape, Dana, 2031-04-02`, `rule of thumb, Dana, 2031-04-02` and `tape, Dana, 2031-04-02 (estimate)` pass. `(Due)` or `(Not)` after the date is read as an observer and taken out before the words are checked. `(Assumed) 2031-04-02` passes with no method at all.
 - **A date in a file name or URL can count:** `(Dana) measured 2031-04-02.Pdf`, `(Dana) tape 2031-04-02 (2).pdf` and `(Dana) http://example.test/scan,2031-04-02` pass.
 - **An impossible date written another way is not read:** `tape, Dana, 2031-04-02, 30 February, 2031` passes, as does `February 30th, 2031` in its place. `2031-4-2` is read as a date.
+- **The module's own date tag, written in a source, counts as a date:** `tape <DATE_0>, Dana, due 2031-04-02` passes.
+- **A month spelled with a long s raises `KeyError`:** `tape, Dana, 2 Auguſt 2031` matches the month pattern and is not in the month table.
 - **An own acronym is matched as written:** with `QRV` listed, `tape, Qrv, 2031-04-02` passes.
 - **Some good sources are refused:** a date written `2031/04/02` or `04/02/2031`; `by Dana 2031-04-02` with no method word or comma.
 
