@@ -131,6 +131,29 @@ class Blocked(Doorways):
         self.assertEqual(self.found(r, "D2"), {"#2": ("fail", "door_blocked", 0.0)})
 
 
+    def test_a_north_south_exit(self):
+        west = lanes.door("D9", "NORTH", "exterior", (0, 24, 0, 28), exit="yes")
+        r = self.gate(openings=lanes.doors() + [west], figures=depth(3.5), moves=[lanes.move(1, "NORTH", 1, 26)])
+        self.assertEqual(self.found(r, "D9"), {"#1": ("fail", "door_blocked", 0.0)})
+
+    def test_a_small_overlap_of_the_span(self):
+        r = self.gate(figures=depth(3.5), moves=[lanes.move(1, "LAB", 49, 13.2)])       # 0.2 ft into D2's span
+        self.assertEqual(self.found(r, "D2"), {"#1": ("fail", "door_blocked", 0.0)})
+
+    def test_a_body_at_a_jamb(self):
+        # a stated limit: an overlap of 0.01 ft or less counts as beside the opening
+        r = self.gate(figures=depth(3.5), moves=[lanes.move(1, "LAB", 49, 18.995)])
+        self.assertEqual((self.found(r, "D2"), self.door(r, "D2").cls), ({}, "pass"))
+        r = self.gate(figures=depth(3.5), moves=[lanes.move(1, "LAB", 49, 18.98)])
+        self.assertEqual(self.found(r, "D2"), {"#1": ("fail", "door_blocked", 0.0)})
+
+    def test_both_blocked_doors_of_a_room_are_recorded(self):
+        r = self.gate(openings=lanes.doors() + [second_door()], moves=[IN_D3, IN_D5])
+        for opening, number in (("D3", "#1"), ("D5", "#2")):
+            self.assertEqual(self.found(r, opening), {number: ("fail", "door_blocked", 0.0)})
+            self.assertEqual(self.door(r, opening).cls, "fail")
+
+
 class Depth(Doorways):
     def test_no_depth_from_the_authority(self):
         r = self.gate()
@@ -198,6 +221,28 @@ class Depth(Doorways):
         self.assertEqual(self.found(r, "D3"), {"K-1": ("fail", "door_short", 0.7)})
         side = self.side(r, "D3", "NORTH S")
         self.assertEqual((round(side.depth, 3), side.limiter), (2.8, {"case": "partition", "key": "K-1"}))
+
+    def test_the_nearest_of_two_bodies_limits(self):
+        r = self.gate(figures=depth(10), moves=[lanes.move(1, "LAB", 35, 16), lanes.move(2, "LAB", 38.9, 16)])
+        side = self.side(r, "D2", "LAB")
+        self.assertEqual((round(side.depth, 3), side.limiter_key, side.cls), (10.1, "#2", "report"))
+
+    def test_a_partition_with_an_undecided_items_id_waits(self):
+        # a stated limit: undecided is told by the id alone
+        r = self.gate(figures=depth(3.5), construction=[dict(before_d3(23), id="#2")])
+        self.assertEqual(self.found(r, "D3"), {"#2": ("wait", "door_short", 0.7)})
+        self.assertEqual(r.findings[0].question, "keep the kiln?")
+        self.assertEqual(self.shut(r)["NORTH S"].facts["openings"][0]["waits"], ("keep the kiln?",))
+
+    def test_such_a_partition_hides_a_decided_body_behind_it(self):
+        # a stated limit: the item behind would alone make the side fail
+        behind = [lanes.move(1, "NORTH", 12, 23.6)]
+        r = self.gate(figures=depth(3), moves=behind)
+        self.assertEqual(self.found(r, "D3"), {"#1": ("fail", "door_short", 0.4)})
+        r = self.gate(figures=depth(3), moves=[lanes.move(1, "NORTH N", 12, 23.6)],
+                      construction=[dict(before_d3(21.5), id="#2")])
+        self.assertEqual(self.found(r, "D3"), {"#2": ("wait", "door_short", 1.7)})
+
 
     def test_a_wall_short_of_the_depth(self):
         r = self.gate(figures=depth(25))

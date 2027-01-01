@@ -50,5 +50,12 @@ class Exits(unittest.TestCase):
         self.assertEqual(self.exits(construction=construction, openings=lanes.doors() + [south, north]), [])
 
 
+    def test_the_halves_of_every_split_room(self):
+        west = [lanes.door("D5", "SOUTH", "outside", (0, 2, 0, 4)), lanes.door("D6", "SOUTH", "outside", (0, 8, 0, 10))]
+        construction = [lanes.partition("SOUTH", 6, 0, 30), lanes.partition("HALL", 18, 0, 30, id="K-9")]
+        self.assertEqual(self.exits(construction=construction, openings=lanes.doors() + west),
+                         [cut_off("NORTH"), half("HALL N"), half("HALL S")])
+
+
 if __name__ == "__main__":
     unittest.main()

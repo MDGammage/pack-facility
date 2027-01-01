@@ -111,6 +111,13 @@ class LowBodies(Lane):
         self.assertEqual(self.bodies(r), {"M1": ("report", "passage", 2.0)})
 
 
+    def test_a_fixed_item_just_off_the_floor_is_not_seen(self):
+        # a stated limit: anything whose top is 0.1 ft or less above the floor, raised or not
+        self.assertEqual(self.egress(fixed=[lanes.mounted(15, 16, 0.04, h=0.05)]).findings, [])
+        r = self.egress(fixed=[lanes.mounted(15, 16, 0.06, h=0.05)])
+        self.assertEqual(list(self.bodies(r)), ["M1"])
+
+
 class Width(Lane):
     def test_no_width_from_the_authority(self):
         r = self.egress()
@@ -436,6 +443,33 @@ class Facts(Lane):
         self.assertIn("#3", self.bodies(self.egress(rooms=rooms, equipment=with_crate(15, 12.6))))
         rooms = outlines(NORTH="0 20; 25 20; 25 30; 0 30", SOUTH="5 0; 30 0; 30 12; 5 12")
         self.assertEqual(self.egress(rooms=rooms).legs[0].points[:2], ((0, 16), (30, 16)))
+
+
+class EveryRow(Lane):
+    """Every row and corner counts, not the first alone."""
+
+    def test_the_second_fixed_item(self):
+        clear = lanes.mounted(45, 25, 3, room_name="LAB")
+        r = self.egress(fixed=[clear, lanes.mounted(15, 16, 3, id="M2")])
+        self.assertEqual(self.bodies(r), {"M2": ("report", "passage", 2.0)})
+
+    def test_the_second_construction_row(self):
+        r = self.egress(construction=[lanes.partition("LAB", 25, 35, 45),
+                                      lanes.partition("HALL", 18, 10, 20, id="K-9")])
+        self.assertEqual([(f.case, f.part) for f in r.failures], [("lane_partition", "K-9")])
+
+    def test_a_corner_of_a_body_beside_a_slanted_leg(self):
+        r = self.egress(openings=last(y1="4", y2="8"), fixed=[lanes.mounted(41.305, 13.11, 3, room_name="LAB")])
+        self.assertEqual(self.bodies(r), {"M1": ("report", "main", 0.2)})
+
+    def test_an_outline_listed_from_another_corner(self):
+        r = self.egress(rooms=outlines(NORTH="30 20; 30 30; 0 30; 0 20"), fixed=[lanes.mounted(5, 16, 3)])
+        self.assertEqual(self.bodies(r), {"M1": ("report", "passage", 2.0)})
+
+    def test_a_leg_inside_an_outline_reads_checked(self):
+        # a stated limit: only the edges of the rooms beside the passage are tested
+        r = self.egress(rooms=outlines(NORTH="0 13; 60 13; 60 30; 0 30", SOUTH="0 0; 30 0; 30 8; 0 8"))
+        self.assertEqual(self.checked(r), (False, True))
 
 
 if __name__ == "__main__":
