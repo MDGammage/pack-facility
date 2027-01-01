@@ -196,6 +196,11 @@ class Conflicts(Gate):
         f = self.one(self.folder([move(40.96, 8)]), 1, "#1", "#2")
         self.assertEqual(f.amount_ft, 0.04)
 
+    def test_an_item_just_taller_than_the_floor_standing_limit_is_a_body(self):
+        d = self.folder([move(38, 13)])
+        layouts.table(d, "fixed.csv", add=[layouts.fixed(id="S1", kind="plinth", x_ft="38", y_ft="13", h_ft="0.15")])
+        self.assertEqual(self.pairs(d, 1), {("overlap", "#1", "S1"): "fail"})
+
 
 class Stations(Gate):
     def station(self, moves=(), construction=(), rows=(), **cells):
@@ -336,6 +341,11 @@ class ClearZones(Gate):
     def test_an_item_that_never_moves_in_a_built_items_zone_fails(self):
         d = self.folder(construction=[layouts.built(x_ft="40", y_ft="8")])
         self.assertEqual(self.pairs(d, 1, undecided={}), {("encroachment", "#2", "K-2"): "fail"})
+
+    def test_a_small_reach_into_a_zone_is_reported(self):
+        # The board's zone starts at x = 17.5; the 2 ft drum at x = 16.54 reaches 0.04 ft into it.
+        f = self.one(self.folder([move(16.54, 13, number="2", to_room="BAY")]), 1, "#2", "B1")
+        self.assertEqual((f.kind, f.cls, f.amount_ft), ("encroachment", "wait", 0.04))
 
 
 class Partitions(Gate):

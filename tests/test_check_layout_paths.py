@@ -503,6 +503,31 @@ class Routes(Paths):
         p = self.path(d1={"clear_width_ft": "2"}, d2={"clear_width_ft": "2.5"}, d3=blank(), corridor={})
         self.assertEqual(p.measure, [("D3 door height", None, "TBD", "not measured")])
 
+    def test_a_low_door_after_the_first_rules_the_route_out(self):
+        p = self.path(d1={"clear_width_ft": "2.5"}, d3={"height_ft": "4"}, corridor={})
+        self.assertEqual((self.result(p), self.steps(p)), (NO_FIT, ["D2", "corridor", "D3"]))
+
+    def test_a_door_a_little_lower_than_the_item_fails(self):
+        self.assertEqual(self.result(self.path(d1={"height_ft": "4.95"})), NO_FIT)
+
+    def test_a_door_a_little_narrower_than_the_item_fails(self):
+        self.assertEqual(self.result(self.path(d1={"clear_width_ft": "2.95"})), NO_FIT)
+
+    def test_a_blank_height_on_an_earlier_door_of_the_route(self):
+        p = self.path(d1={"clear_width_ft": "2.5"}, d2=blank(), d3={}, corridor={})
+        self.assertEqual((self.steps(p), self.result(p)), (["D2", "corridor", "D3"], FITS_REPORT))
+        self.assertEqual(p.rests_on, [{"case": "blank_door_height", "door": "D2"}])
+
+    def test_the_width_margin_uses_the_callers_uncertainty(self):
+        rules = layout.GateRules(**dict(layouts.RULES, scale=0.25))
+        p = self.only(self.folder(d1=est("3.5")), rules=rules)
+        self.assertEqual(self.result(p), FITS_REPORT)
+
+    def test_the_height_margin_uses_the_callers_uncertainty(self):
+        rules = layout.GateRules(**dict(layouts.RULES, scale=0.25))
+        p = self.only(self.folder(d1=dict(ESTIMATED_HEIGHT, height_ft="6")), rules=rules)
+        self.assertEqual(self.result(p), FITS_REPORT)
+
 
 class Data(Paths):
     def test_the_gates_print_nothing(self):

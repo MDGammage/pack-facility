@@ -19,7 +19,7 @@ Module and definition names are kept, so that later pieces and `pin-facility` ch
 | `layout.py` | everything else: the constants, `LayoutError`, `Move`, `Construction`, `GateRules`, `Layout`, `Conflict`, `State`, `_Row`, `_rows`, `halves`, `read_layout`, `read_ehs_figures`, `area`, `_clip`, `_reaches_wall`, `_span`, `state` | `PHASES`, `read`, `read_ehs`, the imports of lab data |
 | `check_layout.py` | `FLOOR_STANDING_FT`, `Finding`, `placed`, `_fixed_name`, `_names`, `placement`, `_wall`, `conflicts`; the corridor, exterior and verdict constants, `Step`, `DoorPath`, `graph`, `_routes`, `Gap`, `_gaps`, `_bottleneck`, `_steps`, `_from_room`, `_ft`, `_gap_name`, `door_paths`; `STATION_WORDS`, `_serves` | every other definition, the path insert and the lab imports |
 
-The moved definitions of `check_layout.py` name no other definition of that file that stays (checked by a syntax-tree walk at `cc6bdb1`). `_names` and `area` are called by no moved definition; camdi-lab's report writer and its tests call them, so they move with their modules.
+The moved definitions of `check_layout.py` name no other definition of that file that stays (checked by a syntax-tree walk at `cc6bdb1`). `_names`, `_ft` and `area` are called by no moved definition; camdi-lab's report writer and its tests call them, so they move with their modules.
 
 Allowed differences from the source, and no others:
 - imports become relative imports within `facility_pack`, and only those the moved definitions use;
@@ -48,7 +48,7 @@ Two things the guards cannot check are stated in the reader's docstring, and are
 - a built item reaches `needs_zone` with the kind `fixed`, so the classification must know a panel by its label. One that reads only the kind accepts a built panel with no zone;
 - `reg` must be read from the same folder, with the same authority. The conflict gate takes the panel's working width from `reg`, so a register read before that figure was entered does not use it.
 
-`GateRules` enters the pack in this piece and has one entry, so all its fields are guarded now, as camdi-lab's loader guards them, though this piece's gates read only `scale`. The figures the lab passes meet every guard. Whether a named room or door exists is left to the gate that looks it up, as in camdi-lab.
+`GateRules` enters the pack in this piece and has one entry, so all its fields are guarded now (the table above), though this piece's gates read only `scale`. The figures the lab passes meet every guard. Whether a named room or door exists is not checked here. camdi-lab's loader also checks the lane and passage rooms against its room list; that check stays in camdi-lab and is not one of the pack's guards. Whether a door exists is left to the later gate that looks it up.
 
 The guards sit at the reader. A caller that builds a `Layout` by hand bypasses them, as camdi-lab's own tests do.
 
@@ -69,7 +69,7 @@ Found in the apply, each reproduced on made-up rooms:
 - a construction or moves row with more cells than the header is accepted. An unquoted comma in `por_ref` of a construction row moves the next text into `until_phase`, and a digit there takes the built item out of later phases;
 - cells that a row's kind or action does not use are ignored. A built item mistyped as a utility, or a move mistyped as `out`, leaves the gates with nothing to check;
 - a repeated equipment number, which the register reader accepts, makes the door path measure the last row while the state moves the first, so a misfit can read as a fit;
-- a move number in other digit characters, and a file that is not UTF-8, stop the read with an error that names no row.
+- a move number in digit characters that `isdigit` accepts and `int` refuses (a superscript), and a file that is not UTF-8, stop the read with an error that names no row; other decimal digit characters are read as their value.
 
 One more is left to the caller: the layout keeps the phases, undecided items and figures it was given, not copies, so a caller that changes one after the read is past the guards of D2.
 
