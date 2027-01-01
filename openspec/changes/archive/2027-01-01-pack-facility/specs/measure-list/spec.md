@@ -4,7 +4,7 @@
 The pack SHALL give, by id and dimension, the estimated or unmeasured values that the phase reports list behind a result (keyed as the next requirement says), and a blank head height behind a sprinkler result, with those results. For fit-check results, marked as today's, it gives estimated footprints, positions, outlines and clear zone depths, found by id as "Today's values are looked up by id" says.
 
 #### Scenario: An item past an estimated wall
-- **WHEN** the bounding rectangle of an item of equipment whose id `#<number>` no other equipment or fixed row has, at the estimated position the register gives it, reaches more than 0.01 ft past the estimated outline of its room (a fixed item is judged only if its id starts with `#`, and a move's position is not today's)
+- **WHEN** the fit check's outside test (`outside_by` above 0) finds the bounding rectangle of an item of equipment whose id `#<number>` no other equipment or fixed row has, at the estimated position the register gives it, outside the estimated outline of its room (a fixed item is judged only if its id starts with `#`, and a move's position is not today's)
 - **THEN** its position and the room's outline are collected, each with a placement result marked as today's
 
 #### Scenario: Blank heads
@@ -12,14 +12,14 @@ The pack SHALL give, by id and dimension, the estimated or unmeasured values tha
 - **THEN** that room's head height is collected as unmeasured
 
 ### Requirement: Today's values are looked up by id
-For results marked as today's, the pack SHALL take an id's values from one table: each equipment row as `#<number>`, then each fixed row, a later row replacing an earlier one of the same id. A placement result is made for each of the table's rows whose id starts with `#` and whose bounding rectangle reaches more than 0.01 ft past their room's outline. These need not be the fit check's failures where an id repeats or a fixed id starts with `#`.
+For results marked as today's, the pack SHALL take an id's values from one table: each equipment row as `#<number>`, then each fixed row, a later row replacing an earlier one of the same id. A placement result is made for each of the table's rows whose id starts with `#` and for whose bounding rectangle the fit check's `outside_by` is above 0 against their room's outline. These need not be the fit check's failures where an id repeats or a fixed id starts with `#`.
 
 #### Scenario: A fixed item with an item's number
-- **WHEN** item `#1`, at an estimated position, reaches past its room's estimated outline, and a fixed item of id `#1` that the doorway gate does not count stands inside that room
-- **THEN** no placement result of `#1` is collected, for its position or the outline, though the fit check fails the item
+- **WHEN** the fit check's outside test finds item `#1`, at an estimated position, outside its room's estimated outline, and the only fixed item of id `#1`, one that the doorway gate does not count, stands inside that room
+- **THEN** no today's placement result of `#1` is collected, for its position or the outline, though the fit check fails the item
 
 #### Scenario: A fixed item whose id starts with the number sign
-- **WHEN** a mounted fixed item of id `#cabinet` that the doorway gate does not count, at an estimated position, reaches past its room's outline
+- **WHEN** the fit check's outside test finds the only fixed item of id `#cabinet`, a mounted one that the doorway gate does not count, at an estimated position, outside its room's outline
 - **THEN** its position is collected with a placement result marked as today's, though the fit check does not fail it
 
 ### Requirement: What is not collected, and how a key is formed
