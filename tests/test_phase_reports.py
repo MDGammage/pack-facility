@@ -331,7 +331,7 @@ class Heights(Behind):
         self.assertEqual([(m.what, m.value) for m in r.measure], [("M1 height", "9 ft to its top")])
 
     def test_a_clear_zone_depth_behind_an_encroachment(self):
-        panel = lanes.mounted(5, 5, 0, room_name="SOUTH", clear_side="N", clear_depth_ft="3",
+        panel = lanes.mounted(5, 5, 0, room_name="SOUTH", clear_side="N", clear_depth_ft="3.5",
                               clear_basis="estimated", clear_source="guess")
         r = self.gated(conflicts=[finding("encroachment", "#5", "M1")], fixed=[panel])
         self.assertEqual(self.behind(r, "encroachment"), ["M1 clear zone depth"])
@@ -361,7 +361,7 @@ class Heights(Behind):
         self.assertEqual({m.what: m.value for m in r.measure}["E1 height"], "3 to 7 ft")
 
     def test_an_encroachment_on_a_mounted_station_lists_no_height(self):
-        wash = lanes.mounted(10, 4, 3, room_name="SOUTH", id="E1", kind="eyewash", clear_side="N", clear_depth_ft="3",
+        wash = lanes.mounted(10, 4, 3, room_name="SOUTH", id="E1", kind="eyewash", clear_side="N", clear_depth_ft="3.5",
                              clear_basis="spec", clear_source="maker")
         r = self.gated(conflicts=[finding("encroachment", "#5", "E1")],
                        equipment=[item(5, "lathe", "SOUTH", 10, 4, estimated=("height",))], fixed=[wash])
@@ -443,7 +443,7 @@ class Order(Behind):
         self.assertLess(got.index("#29 position"), got.index("#3 position"))
 
     def test_results_that_differ_in_the_check_alone_are_two(self):
-        panel = lanes.mounted(5, 5, 0, room_name="SOUTH", clear_side="N", clear_depth_ft="3", clear_basis="spec",
+        panel = lanes.mounted(5, 5, 0, room_name="SOUTH", clear_side="N", clear_depth_ft="3.5", clear_basis="spec",
                               clear_source="maker")
         r = self.gated(conflicts=[finding("overlap", "#29", "M1"), finding("encroachment", "#29", "M1"),
                                   finding("overlap", "#3", "M1")], fixed=[panel])
