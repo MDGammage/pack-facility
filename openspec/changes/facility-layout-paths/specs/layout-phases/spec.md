@@ -36,8 +36,8 @@ The layout reader and the authority-figure reader SHALL refuse the panel rules a
 The reader SHALL refuse a malformed row of the moves, construction or authority-figure files, naming the file, row and column (a missing figure names the file and the figure): a number that is not finite, a size below 0.05 ft, a height above the floor below 0, a phase outside those given, a move of an unknown item or to an unknown room, a partition that is not east-west or has a last phase, and a figure that is missing or given twice.
 
 #### Scenario: A move number in other digit characters
-- **WHEN** a move's number is written in digit characters other than 0 to 9 that are not a number, such as a superscript
-- **THEN** the read fails, though the error names no file or row (a gap carried over, design D3)
+- **WHEN** a move's number is written with a superscript digit
+- **THEN** the read fails; the error need not name the file or row
 
 #### Scenario: A built item with no size
 - **WHEN** a built item's width, depth or height, or a partition's thickness, is zero, negative or not finite

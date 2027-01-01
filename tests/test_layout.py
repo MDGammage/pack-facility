@@ -143,6 +143,12 @@ class Reading(Case):
             with self.subTest(col=col, row=row):
                 self.refused(self.folder(moves=[row], construction=[layouts.built()]), "moves.csv row 2 column " + col)
 
+    def test_a_move_number_in_other_digit_characters(self):
+        d = self.folder(moves=[layouts.move(number="\u00b2")], construction=[layouts.built()])
+        reg = layouts.read_register(d)
+        with self.assertRaises(ValueError):
+            layouts.read(d, reg)
+
     def test_a_missing_column(self):
         for name in ("moves.csv", "construction.csv"):
             with self.subTest(name=name):
