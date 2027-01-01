@@ -364,6 +364,17 @@ class Selection(Lanes):
             with self.subTest(priorities=priorities), self.assertRaises(ValueError):
                 measure_list.select_first([], {}, priorities)
 
+    def test_an_asked_value_that_is_not_a_pair_is_refused(self):
+        bad = (["#1 position"], ("#1", "position"), {"#1": "position"}, [("#1", "")], [("#1", "position", "x")],
+               [["#1", "position"]])
+        for asked in bad:
+            with self.subTest(asked=asked), self.assertRaises(ValueError):
+                measure_list.select_first(asked, {}, {})
+
+    def test_asked_values_may_come_from_a_generator(self):
+        pair = ("#1", "position")
+        self.assertEqual(measure_list.select_first(iter([pair]), {}, {pair: "to order"}), [(pair, "to order")])
+
 
 class Walls(unittest.TestCase):
     ROOM = ((0, 0), (20, 0), (20, 10), (0, 10))

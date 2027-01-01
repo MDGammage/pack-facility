@@ -146,14 +146,19 @@ def rank_key(what, results, blank):
 def select_first(asked, found, priorities):
     """What to measure first: [((key, what), reason or None)] for each value of `asked` that decides a result under
     that same key in `found` (collect() splits some ids with a space) or that `priorities` names. `asked` holds the
-    (key, what) values the product still asks for, `found` is what collect() gave, and `priorities` is the product's
+    (key, what) values the product still asks for, each a tuple of two non-blank strings (anything else raises
+    ValueError, so that a name in place of a pair does not read as nothing to measure), `found` is what collect() gave, and `priorities` is the product's
     {(key, what): reason}. Values that decide a result come first, ranked by rank_key; the named ones that decide none
     follow, by name. Names that tie keep the order of `asked`.
 
     A priority for a value not asked for is ignored, since a value leaves the asked list once it is measured. A
     misspelt key looks the same: to catch one, compare set(priorities) with what the product asks."""
+    asked = list(asked)
+    for value in asked:
+        if not _pair(value):
+            raise ValueError("a value asked for is a (key, what) pair, not %r" % (value,))
     for value, reason in priorities.items():
-        if not (isinstance(value, tuple) and len(value) == 2 and all(_text(part) for part in value)):
+        if not _pair(value):
             raise ValueError("a priority is for a (key, what) pair, not %r" % (value,))
         if not _text(reason):
             raise ValueError("the priority for %s %s gives no reason" % value)
@@ -166,6 +171,10 @@ def select_first(asked, found, priorities):
 
     picked = [v for v in asked if v in priorities or (v in found and found[v].results)]
     return [(v, priorities.get(v)) for v in sorted(picked, key=rank)]
+
+
+def _pair(x):
+    return isinstance(x, tuple) and len(x) == 2 and all(_text(part) for part in x)
 
 
 def _text(x):

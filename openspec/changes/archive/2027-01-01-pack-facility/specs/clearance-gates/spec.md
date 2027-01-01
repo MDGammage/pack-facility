@@ -15,6 +15,10 @@ The sprinkler gate SHALL report each item of equipment and built fixed item whos
 - **WHEN** a fixed item of the register, sharing its id with no construction item, reaches the ceiling
 - **THEN** the sprinkler gate does not report it
 
+#### Scenario: An estimated height that just clears
+- **WHEN** a body's top is no more than 0.01 ft inside the clearance as computed, and its height or the height of the heads is `estimated`
+- **THEN** the gate reports nothing: it makes no allowance for an estimate's uncertainty
+
 ### Requirement: An installation space that does not fit its room is reported
 For each item with an installation space, the gate SHALL test whether that rectangle, axis-aligned either way round, lies inside the outline of the item's room at a place the search tries, by the fit check's inside test and its tolerance. One that does not is `wait` when the item is undecided, otherwise `fail` when the layout placed it, otherwise `report`. Nothing standing in the room is considered.
 
@@ -48,6 +52,10 @@ When a space fits an outline whose basis is `estimated` and not that outline shr
 #### Scenario: A tight fit on an estimated outline
 - **WHEN** a space fits an estimated outline and does not fit that outline shrunk by the scale uncertainty
 - **THEN** the finding is `report`
+
+#### Scenario: A half whose partition is estimated
+- **WHEN** a space fits a half of a split room, the parent room's outline is not `estimated` and the partition's position is
+- **THEN** the gate reports nothing, even if the space fits only by where the partition is drawn: this test reads the outline's basis and never the partition's
 
 ### Requirement: Machines with no installation space are listed, not judged
 The pack SHALL list the numbers of the equipment with no installation space. The gate MUST NOT pass or fail them.
