@@ -1,0 +1,55 @@
+## ADDED Requirements
+
+### Requirement: Bodies too close under the sprinkler heads are reported
+The sprinkler gate SHALL report each item of equipment and built fixed item whose top is less than the given clearance below its room's sprinkler heads, by more than 0.01 ft as computed: `wait` when undecided, otherwise `fail` when the layout placed it, otherwise `report`. A room with no head height has its heads at its ceiling. A fixed item of the register is not checked; but while a construction item of its id stands, it is checked and classed as placed.
+
+#### Scenario: A placed item under the heads
+- **WHEN** an item the layout places, not undecided, has its top more than 0.01 ft inside the clearance
+- **THEN** the finding is `fail`, with the shortfall and the heights that decide it
+
+#### Scenario: No head height
+- **WHEN** a room's head height is blank and a body there is too close under its ceiling
+- **THEN** the clearance is measured from its ceiling height, and the finding's facts say no head height was used
+
+#### Scenario: An existing fixed item
+- **WHEN** a fixed item of the register, sharing its id with no construction item, reaches the ceiling
+- **THEN** the sprinkler gate does not report it
+
+### Requirement: An installation space that does not fit its room is reported
+For each item with an installation space, the gate SHALL test whether that rectangle, axis-aligned either way round, lies inside the outline of the item's room, by the fit check's inside test and its tolerance. One that does not is `wait` when the item is undecided, otherwise `fail` when the layout placed it, otherwise `report`. The tolerance is not shared between opposite walls. Nothing standing in the room is considered.
+
+#### Scenario: Too large for the room
+- **WHEN** an installation space fits the room neither way round and the layout placed the item, which is not undecided
+- **THEN** the finding is `fail`, with the space and the room's overall size
+
+#### Scenario: A space full of other things
+- **WHEN** the space fits an outline that is not `estimated` and another body fills the room
+- **THEN** the gate reports nothing for it
+
+### Requirement: A space that only fits a drawn outline is reported
+When a space fits an outline whose basis is `estimated` and not that outline shrunk about the centre of its bounding box by the given scale uncertainty, the gate SHALL give a `report`, whoever placed the item.
+
+#### Scenario: A tight fit on an estimated outline
+- **WHEN** a space fits an estimated outline and does not fit that outline shrunk by the scale uncertainty
+- **THEN** the finding is `report`
+
+### Requirement: Machines with no installation space are listed, not judged
+The pack SHALL list the numbers of the equipment with no installation space. The gate MUST NOT pass or fail them.
+
+#### Scenario: A blank space
+- **WHEN** an item has no installation space in the register
+- **THEN** its number is listed and no clearance finding names it
+
+### Requirement: Stations and their neighbours are listed
+A fixed item whose kind or label holds `shower` or `eyewash`, in any letter case, SHALL be listed as a station with the equipment of its own room nearest it in plan, three unless the caller asks otherwise, and their distances in inches. The list sets no figure and does not gate.
+
+#### Scenario: Another spelling
+- **WHEN** a fixed item's kind is `eye wash`, with a space, and its label names neither word
+- **THEN** it is not listed as a station
+
+### Requirement: Rooms without a station of their own are listed
+For each room with no shower or no eyewash recorded in it, the pack SHALL list what it lacks and, where a route through the openings, not through the exterior, reaches one, the station chosen for each: a route that does not use the corridor first, then fewest openings, then shortest plan distance. The list sets no figure and does not gate.
+
+#### Scenario: No station anywhere
+- **WHEN** the register holds no shower and no eyewash
+- **THEN** every room is listed as lacking both, with none serving it

@@ -1,0 +1,61 @@
+## Context
+
+The source is camdi-lab at `cc6bdb1`, whose seam changes left every definition the pack copies free of lab values: the gates read `lay.rules` and the register. The pack already holds `GateRules` with `sprinkler_clear_ft` and `scale`, so the two new gates need no new argument.
+
+## Goals / Non-Goals
+
+**Goals:** copy the last definitions unchanged; add the one selection the scope asks for; finish the owed README sections.
+
+**Non-Goals:** no repair of a gap carried over (D5); no report writer, wording, command or CSV; no new figure.
+
+## Decisions
+
+### D1. What is copied
+
+| From `model/` | To | Definitions |
+|---|---|---|
+| `check_layout.py` | `check_layout.py` | `sprinkler`, `_bbox`, `_space_fits`, `_diagonal`, `_box_inside`, `_scaled`, `clearance`, `no_installation_space`, `STATION_NEAREST`, `Station`, `_gap`, `stations`, `Cover`, `coverage`, `SEVERITY`, `Result`, `Measure`, `PhaseReport`, `_est`, `_body_estimates`, `_height_estimates`, `_span_estimates`, `_at_station`, `_opening_estimates`, `_outline_estimates`, `_closer_estimates`, `_natural`, `_changes`, `_finding_result`, `_ranked_results`, `phase_report`, `phases` |
+| `measure_list.py` | `measure_list.py` | `WALL`, `_walls`, `_phases`, `TODAY`, `Deciding`, `collect`, `rank_key`, `_base_room` |
+
+`_parent`, `_serves` and `STATION_WORDS` are in the pack already. Names, code and messages are unchanged. A comment or docstring that names a lab file, or says more than the code does, is reworded.
+
+What stays in camdi-lab: `check`, both `main`s, `decided`, `_today`, and every writer of sentences, Markdown or the visit sheet, with its priorities and exceptions.
+
+`STATION_NEAREST` (3) is the length of a list that gates nothing, not a safety figure, so it stays with its default. The words that recognise a station stay in the gates, as camdi-lab's gate seams decided.
+
+### D2. The corridor and exterior ids
+
+`phases` calls `layout.state`, and `layout.py` imports `CORRIDOR` and `EXTERIOR` from `check_layout.py`: adding the reverse import makes a cycle. The two ids are the register's own (`openings.csv`), so they move to `register.py`; `check_layout` and `layout` import them from there.
+
+Alternatives not taken: an import inside `phases` (the copied function would differ from its source, and the cycle would stay hidden); an import placed below the constants (it works only while the order of lines holds).
+
+### D3. The selection by priorities
+
+camdi-lab keeps a priority per `(row, field)` with a reason. Its full list's writer puts a line under "Measure first" when it decides a result, always for a room's tape, and also for a priority on an item's footprint, height or position or an opening's clear width or door height; the visit sheet reads no priority, and no priority changes a rank. The selection applies a priority to any value asked for; which values to name stays the product's. The design of 2026-12-19 (J1.7) leaves the priorities with the product. So:
+
+`select_first(asked, found, priorities)` takes the `(key, what)` values the product still asks for, as a sequence whose order settles ties, what `collect` found, and the product's `{(key, what): reason}`. It returns `[((key, what), reason or None)]` for each asked value that decides a result or is named, ordered by `rank_key("<key> <what>", results, blank)`; named values that decide nothing come after those that decide, by name only, since whether one is blank is not known (`rank_key` with `blank` false for all of them). Names that tie keep the asked order.
+
+- `priorities` has no default. A key that is not a pair of non-blank strings, or a reason that is not a non-blank string, raises `ValueError`.
+- A priority for a value not asked is ignored: a value leaves the asked list once it is measured, while the product's priority stays. A misspelt key looks the same, so a product that wants to catch one compares `set(priorities)` with what it asks; the docstring says so.
+
+This is new code, so the syntax-tree comparison does not cover it. Alternative not taken: the pack deciding what is still to measure, from the register. That is the writer's choice of lines, which stays with the product.
+
+### D4. Tests and proof
+
+- New tests on made-up rooms, on `tests/lanes.py` and `tests/rooms.py`. No camdi-lab test or fixture is copied.
+- Parity, run by hand: a syntax-tree comparison of each copied definition (docstrings apart), and camdi-lab's registers and layouts giving the same phase reports and `collect` results through the pack. The PR body reports pass or fail and counts only.
+- A mutation pass on the copied definitions.
+- A local scan of the diff, commit messages and PR body for camdi-lab's ids, names and figures. The list of words is not committed.
+
+### D5. Gaps that exist today are carried over
+
+The specs state the limits of the new requirements. In short: existing fixed items are not checked against the sprinkler heads (one that shares its id with a construction item is, which the readers do not refuse); the installation-space search gives the fit check's tolerance to one wall of a pair, not both; a half of a split room runs to the partition's centre line, so a space may fit into half its thickness; a blank head height puts the heads at the ceiling, which is the most favourable place; installation space is tried against the room's outline only, not against what stands in the room; a machine with no installation space is listed and not judged; the station lists set no figure and gate nothing, and know a station by two words in its kind or label; an overlap that is not with a station lists no height, so a mounted item's `fail` can rest on an estimated height that is not asked for; the measure list holds no position of a built item or partition; a room id with a space is split at it in the measure list's keys, and the name order drops the first character of an id that is one character then digits.
+
+## Risks / Trade-offs
+
+- [A reader takes a clean phase report for a safe layout] → the module docstring, the specs and the README say what is not looked at.
+- [Moved docstrings claim more than the code does] → each new sentence is probed against the code before review.
+
+## Open Questions
+
+- Gaps recorded in `SIDE_QUESTS.md` and in suggestions S-002 to S-010 are marked to be settled before v0.1.0, among them two false passes at a partition and those of the egress and doorway gates. Which get a rule or a refusal, and in which change, is the owner's to decide before `jig ship` makes the tag. It does not hold this change, which changes no result camdi-lab gives.
