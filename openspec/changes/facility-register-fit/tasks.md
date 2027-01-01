@@ -1,9 +1,9 @@
 ## 1. The reader
 
-- [ ] 1.1 Add `pack.toml` (`[pack] name = "facility"`), `.gitignore`, `python/facility_pack/__init__.py` and `tests/` with its path setup; verify `python3 -m unittest discover -s tests -t .` runs
-- [ ] 1.2 Write failing tests on made-up rooms, with room coordinates and panel limits that differ from camdi-lab's, for `read_register`: a valid register; every argument required; the scenarios of `facility-register`, with the F3 and F4 probes, and for the exit-depth source rule of `_Row.ehs_figure`, which no read reaches until the layout piece; verify they fail for lack of the module
-- [ ] 1.3 Copy `register.py` as design D1 lists it; verify every test of 1.2 passes but the guards of D3
-- [ ] 1.4 Add the guards of design D3; verify all of 1.2 passes
+- [x] 1.1 Add `pack.toml` (`[pack] name = "facility"`), `.gitignore`, `python/facility_pack/__init__.py` and `tests/` with its path setup; verify `python3 -m unittest discover -s tests -t .` runs
+- [x] 1.2 Write failing tests on made-up rooms, with room coordinates and panel limits that differ from camdi-lab's, for `read_register`: a valid register; every argument required; the scenarios of `facility-register`, with the F3 and F4 probes, and for the exit-depth source rule of `_Row.ehs_figure`, which no read reaches until the layout piece; verify they fail for lack of the module
+- [x] 1.3 Copy `register.py` as design D1 lists it; verify every test of 1.2 passes but the guards of D3
+- [x] 1.4 Add the guards of design D3; verify all of 1.2 passes
 
 ## 2. Geometry and fit check
 
