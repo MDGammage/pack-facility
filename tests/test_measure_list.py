@@ -270,12 +270,12 @@ class Selection(Lanes):
 
     def test_two_products_differ_only_in_what_they_name(self):
         found = self.found()
-        casting = {("#4", "height"): "the mezzanine goes over it", ("#3", "footprint"): "ordered first"}
-        printing = {("#5", "height"): "the racking stands above it"}
-        self.assertEqual(measure_list.select_first(self.ASKED, found, casting),
+        first_product = {("#4", "height"): "the mezzanine goes over it", ("#3", "footprint"): "ordered first"}
+        second_product = {("#5", "height"): "the racking stands above it"}
+        self.assertEqual(measure_list.select_first(self.ASKED, found, first_product),
                          [(("#1", "position"), None), (("#3", "footprint"), "ordered first"),
                           (("#4", "height"), "the mezzanine goes over it")])
-        self.assertEqual(measure_list.select_first(self.ASKED, found, printing),
+        self.assertEqual(measure_list.select_first(self.ASKED, found, second_product),
                          [(("#1", "position"), None), (("#3", "footprint"), None),
                           (("#5", "height"), "the racking stands above it")])
 
