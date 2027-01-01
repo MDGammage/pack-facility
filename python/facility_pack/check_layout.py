@@ -8,11 +8,14 @@ are the pack's own.
 - placement: an item the layout places lies inside its new room, including either half of a split room;
 - conflicts: overlaps, clear-zone encroachments and partition conflicts, each classed by its cause: "fail" when the
   layout placed one of the bodies, "wait" when an undecided item takes part (it waits on that item's open question),
-  and "report" when only items that never move take part. Whoever placed it, what meets a panel's zone only at the
-  stated width, which the authority has not confirmed, is "undetermined". An overlap with an emergency shower or
-  eyewash is looked for against every body, mounted or not, and in the last phase it fails whoever placed either one;
-- door paths: each move between rooms is routed through the openings by the route whose narrowest opening is
-  widest, and compared with the item's narrowest plan dimension and its height;
+  and "report" when the layout has placed none of the bodies by that phase and no undecided item takes part. Whoever
+  placed it, what meets a panel's zone only at the stated width, which the authority has not confirmed, is
+  "undetermined". An overlap with an emergency shower or eyewash is looked for against every item of equipment, every
+  station and every fixed item whose top is more than 0.1 ft above the floor, mounted or not, where their heights
+  overlap; in the last phase it fails whoever placed either;
+- door paths: each move between rooms is routed through the openings and compared with the item's narrowest plan
+  dimension and its height. Of the routes that admit it (failing those, those not ruled out by measured or spec
+  figures; failing those, all), the one whose narrowest clear width is widest is taken;
 - egress: the lane, one leg for each of the two rooms it crosses (the passage room to its first door, then from that
   door to its last), is checked for bodies with any part below the headroom, a fixed item flush with the floor
   excepted, at the authority's width or, until it is given, the narrowest exit door on the route as a stand-in;
@@ -20,12 +23,13 @@ are the pack's own.
   told apart by id alone;
 - doorways: nothing stands in an exit or an only way out, the free depth there is measured on each side that is a
   room and judged against the authority's figure, and a room keeps a way out past what stands in its openings;
-- sprinkler: equipment and built fixed items whose top is too close under their room's sprinkler heads, a fixed item
-  of the register not being checked;
-- installation space: a rectangle of the item's installation size, either way round, fits somewhere inside its room's
-  outline; where the item stands and what else stands in the room are not considered.
-The station lists give the equipment nearest each shower and eyewash, and the rooms that lack one. They set no figure
-and gate nothing.
+- sprinkler: equipment and built fixed items whose top is too close under their room's sprinkler heads; a fixed item
+  of the register is checked only while a construction item of its id stands;
+- installation space: a rectangle of the item's installation size, its sides along the x and y axes (either way
+  round), fits somewhere inside its room's outline to within 0.01 ft; where the item stands and what else stands in
+  the room are not considered.
+The station lists give, for each shower and eyewash, up to three items of equipment nearest it in its own room (or
+half of a split room), and the rooms that lack a shower or an eyewash. They set no figure and gate nothing.
 
 A clean result is not proof that a layout is safe: the specs in openspec/specs state what the gates do not look at.
 """
@@ -1029,11 +1033,12 @@ def doorways(state, lay):
 
 
 def sprinkler(state, lay):
-    """Each body whose top is less than the sprinkler clearance below its room's sprinkler heads, as a Finding of kind
-    "sprinkler": an undecided item waits on its open question; otherwise a body the layout placed by this phase fails
-    and any other item is reported. A fixed item of the register is not checked, unless a construction item of its id
-    stands: then it is checked and classed as placed. Each result's facts hold the heights that decide it, and the
-    bases of the top and of the height above it."""
+    """Each item of equipment or built fixed item whose top falls short of the sprinkler clearance below its room's
+    sprinkler heads by more than 0.01 ft, as a Finding of kind "sprinkler": an undecided item waits on its open
+    question; otherwise a body the layout placed by this phase fails and any other item is reported. A fixed item of
+    the register is not checked, unless a construction item of its id stands: then it is checked and classed as
+    placed. Each result's facts hold the heights that decide it, and the bases of the top and of the height above
+    it."""
     reg = state.register
     rooms = {r.room: r for r in reg.rooms}
     mine = placed(state, lay)
@@ -1070,8 +1075,9 @@ def _bbox(poly):
 
 
 def _space_fits(w, d, poly):
-    """Whether an axis-aligned w x d ft rectangle, either way round, lies inside the outline `poly`. Its edges are
-    tried against every vertex coordinate (the largest empty rectangle of a rectilinear room touches the walls)."""
+    """Whether a w x d ft rectangle with its sides along the x and y axes, either way round, lies inside the outline
+    `poly` to within 0.01 ft, at a place the search tries. Its edges are tried against every vertex coordinate (the
+    largest empty rectangle of a rectilinear room touches the walls)."""
     xs = sorted({v[0] for v in poly})
     ys = sorted({v[1] for v in poly})
     for rw, rd in ((w, d), (d, w)):
@@ -1263,8 +1269,8 @@ def _est(dim):
 
 # -- one report per phase
 
-# The list to measure is ranked by the number of results each estimate decides (spec layout-checks); a tie goes to
-# the gravest result it decides: a failure, a door path at the estimates, a wait on an open question, an undetermined
+# The list to measure is ranked by the number of results each estimate decides (spec phase-reports); a tie goes to
+# the gravest result it decides: a failure, any other non-passing door path, a wait on an open question, an undetermined
 # result, then a report.
 SEVERITY = ("fail", "estimates", "wait", "undetermined", "report")
 
@@ -1273,18 +1279,18 @@ SEVERITY = ("fail", "estimates", "wait", "undetermined", "report")
 class Result:
     """One result a value decides. One result is one (check, items, phase); a writer words its label from its check,
     items, class and case."""
-    check: str               # a Finding's kind, "placement", "door path" or "exit"
-    items: tuple             # the item, pair or room the result is about, by id
+    check: str               # a Finding's kind, "placement", "door path", "exit", "way out" or "doorway unchecked"
+    items: tuple             # ids of the item, pair, room, partition or openings; an unchecked egress leg's name
     phase: object            # a phase of lay.phases, or measure_list.TODAY for the fit check of today
     cls: str                 # one of SEVERITY
     case: str = ""           # what the label tells apart beyond those: a door path's verdict, "leg_not_checked"
-    amount: float = None     # today's fit findings only: the overlap in ft or the encroachment in inches
+    amount: float = None     # today's fit findings only: past the wall or overlap in ft, encroachment in inches
 
 
 @dataclass
 class Measure:
     what: str                # what to measure: an id or a room, and the dimension
-    value: str               # with its unit; "TBD" when unmeasured
+    value: str               # with its unit, or "as drawn" for an outline; "TBD" when unmeasured
     basis: str
     source: str
     results: list            # the Results it decides
@@ -1303,8 +1309,8 @@ class PhaseReport:
     exits: list              # room-exit records, of a case and a room (also in `failures`)
     sprinkler: list          # Findings
     sprinkler_required: float  # the clear depth below the heads in ft that the sprinkler gate judged with
-    clearance: list          # Findings: an installation space that does not fit its room
-    fits: list               # records: an installation space that fits its room
+    clearance: list          # Findings: a space that does not fit, or fits an estimated outline only within scale
+    fits: list               # records: an installation space that fits its room and gives no Finding
     no_space: list           # numbers of the equipment with no installation space in the register
     stations: list
     coverage: list           # Covers: rooms with no shower or eyewash of their own
@@ -1315,8 +1321,8 @@ class PhaseReport:
 
 
 def _body_estimates(state, key):
-    """The estimated dimensions of a body (an item, fixed item, construction or opening id): (what, value, basis,
-    source)."""
+    """The estimated plan dimensions of a body (an item, fixed item, construction or opening id): footprint, position,
+    or an opening's clear width and position, as (what, value, basis, source). Heights are not included."""
     reg = state.register
     out = []
     e = next((x for x in reg.equipment if "#%d" % x.number == key), None)
@@ -1455,7 +1461,9 @@ def _ranked_results(results):
 
 
 def phase_report(before, state, lay):
-    """Every gate on one phase state, and the estimates that decide its results."""
+    """Every gate on one phase state, and the estimates it lists for its results. That is not every estimate a result
+    rests on: for an overlap, heights are listed only at a shower or eyewash, and a "report" conflict lists nothing
+    unless it is such an overlap."""
     reg = state.register
     measure = {}
 
@@ -1481,8 +1489,8 @@ def phase_report(before, state, lay):
         station = _at_station(state, f)
         if f.cls == "report":
             reported.append(f)
-            # the fit report lists what its own pairs rest on, and it never looks at a mounted item: a station's
-            # overlap lists its estimates here
+            # the fit report lists what its own pairs rest on, and it takes no mounted item into an overlap (it does
+            # test a mounted item's clear zone): a station's overlap lists its estimates here
             if not station:
                 continue
         elif f.cls == "fail":

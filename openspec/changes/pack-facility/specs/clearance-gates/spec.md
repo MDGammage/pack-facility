@@ -16,19 +16,27 @@ The sprinkler gate SHALL report each item of equipment and built fixed item whos
 - **THEN** the sprinkler gate does not report it
 
 ### Requirement: An installation space that does not fit its room is reported
-For each item with an installation space, the gate SHALL test whether that rectangle, axis-aligned either way round, fits anywhere inside the outline of the item's room, by the fit check's inside test and its tolerance. One that does not is `wait` when the item is undecided, otherwise `fail` when the layout placed it, otherwise `report`. Nothing standing in the room is considered.
+For each item with an installation space, the gate SHALL test whether that rectangle, axis-aligned either way round, lies inside the outline of the item's room at a place the search tries, by the fit check's inside test and its tolerance. One that does not is `wait` when the item is undecided, otherwise `fail` when the layout placed it, otherwise `report`. Nothing standing in the room is considered.
 
 #### Scenario: Too large for the room
 - **WHEN** an installation space fits the room neither way round and the layout placed the item, which is not undecided
 - **THEN** the finding is `fail`, with the space and the room's overall size
 
 #### Scenario: Between two plain walls
-- **WHEN** a space is longer than the distance between two opposite walls by more than 0.01 ft but less than 0.02 ft, the outline has no diagonal wall, and no other vertex of the outline lies near either wall's coordinate
+- **WHEN** wherever in the outline and whichever way round a space is put it must lie between two opposite walls, it is longer than the distance between them by more than 0.01 ft but less than 0.02 ft, the outline has no diagonal wall, and no other vertex of the outline lies within 0.01 ft of either wall's coordinate
 - **THEN** it does not fit: the tolerance is given to one wall, not split between the two
 
 #### Scenario: A stepped outline
 - **WHEN** the outline has a diagonal wall, or another vertex lies within 0.01 ft of a wall's coordinate
 - **THEN** the search may split the excess between the two walls, and such a space can pass
+
+#### Scenario: The places tried
+- **WHEN** a space is tested
+- **THEN** its sides are put on vertex coordinates and, where the outline has a diagonal wall, its corners also on diagonal walls, so a space that fits only by using the tolerance at several walls at once can be reported as not fitting
+
+#### Scenario: A half of a split room
+- **WHEN** the item's room is a half of a split room
+- **THEN** the outline tried runs to the partition's centre line, so a space that reaches up to half the partition's thickness into it can pass
 
 #### Scenario: A space full of other things
 - **WHEN** the space fits an outline that is not `estimated` and another body fills the room
@@ -60,8 +68,8 @@ A fixed item whose kind or label holds `shower` or `eyewash`, in any letter case
 - **THEN** it is not listed as a station
 
 ### Requirement: Rooms without a station of their own are listed
-For each room with no shower or no eyewash recorded in it, the pack SHALL list what it lacks and, where a route through the openings, not through the exterior, reaches one, the station chosen for each: a route that does not use the corridor first, then fewest openings, then shortest plan distance. The list sets no figure and does not gate.
+For each room with no shower or no eyewash recorded in it, the pack SHALL list what it lacks and, where a route through the openings, not through the exterior, reaches one, the station chosen for each: a route that does not use the corridor first, then fewest openings, then shortest straight-line length from its first opening through each opening to the station. The list sets no figure and does not gate.
 
 #### Scenario: No station anywhere
-- **WHEN** the register holds no shower and no eyewash
+- **WHEN** the phase state holds no shower and no eyewash, neither one of the register nor one built and then standing
 - **THEN** every room is listed as lacking both, with none serving it

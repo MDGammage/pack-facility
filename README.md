@@ -185,34 +185,39 @@ A product passes these, and none has a default:
 | `lane_doors` | the egress lane's two door ids, in route order |
 | `passage_room`, `lane_room` | the rooms of the lane's first and second legs |
 | `passage_walls` | the rooms north and south of the passage |
-| `headroom_ft` | a body with any part below it can stand in a way out |
+| `headroom_ft` | a body with any part below it can stand in a way out (a fixed item no more than 0.1 ft high on the floor cannot) |
 | `scale` | the uncertainty of a dimension scaled from a drawing, as a fraction |
 | `sprinkler_clear_ft` | the clear depth below the sprinkler heads |
 
-Two things the reader does not check:
+Among the things the reader does not check, these need care:
 
 - A built item reaches `needs_zone` with the kind `fixed`, so the function must know a panel by its label. One that
   reads only the kind accepts a built panel with no clear zone. The first example's reads both.
+- Two construction rows may share an id. A body that shares its id with a built panel is not tested against that
+  panel's clear zone.
 - `reg` must be read from the same folder, with the same authority: the conflict gate takes the panel's working-space
   width from it.
 
 `facility_pack.check_layout.phases(reg, lay)` runs every gate on every phase and gives a `PhaseReport` for each. The
 gates can also be called one at a time on a state from `layout.state(reg, lay, phase)`. A report's `failures` fail the
 phase, `waiting` waits on an open question, `reported` holds conflicts between bodies the layout has not placed, and
-`undetermined` what only a panel's unconfirmed working-space width decides. The four are not the whole report: a
-`report` finding of the egress, doorway, sprinkler or installation-space gate is in none of them. Read `egress`,
-`doorway`, `door_paths`, `sprinkler` and `clearance` too.
+`undetermined` what only a panel's unconfirmed working-space width decides. The four are not the whole report. In none
+of them are a `report` finding of the egress, doorway, sprinkler or installation-space gate, a door path classed
+`report`, a door's verdict that waits on the authority's depth, or a machine with no installation space. Read `egress`,
+`doorway`, `door_paths`, `sprinkler`, `clearance` and `no_space` too.
 
 `facility_pack.measure_list` works from the same register and layout:
 
-- `collect(reg, lay)` gives the estimated and unmeasured values that stand behind results, by `(id, dimension)`.
+- `collect(reg, lay)` gives, by `(id, dimension)`, the estimated and unmeasured values that the reports list behind
+  results, today's fit findings included. Not every value behind a result is listed: for one, no height behind an
+  egress finding or behind an overlap that is not with a station.
 - `select_first(asked, found, priorities)` picks, from the values the product still asks for, those that decide a
   result, then those its priorities name. `priorities` is the product's `{(id, dimension): reason}` and has no default.
   A priority for a value not asked for is ignored, so a misspelt key is too: compare `set(priorities)` with what you
   ask to catch one.
 
 A value the list does not name is not thereby right. The list holds no position of a built item or partition unless
-its id is also in the register, and a room id with a space is split at it in some keys.
+its id is also in the register or has a space in it, and an id with a space is split at it in some keys.
 
 This example goes on from the first one, in the same Python session. Every name and number in it is invented.
 
@@ -308,11 +313,12 @@ lists further gaps that are known. Among them:
 
 - A fixed item of the register is not checked against the sprinkler heads, and a blank head height puts the heads at
   the ceiling.
-- An installation space passes if a rectangle of that size fits anywhere in the room's outline. Where the item stands
-  and what else stands in the room are not considered.
-- No clear zone is tested against its room's walls.
+- An installation space does not fail if a rectangle of that size, square to the plan and either way round, fits
+  somewhere in the room's outline. Where the item stands and what else stands in the room are not considered.
+- No clear zone is tested against the walls of its room's outline.
 - A station is known by `shower` or `eyewash` in its kind or label. A fixed item of the register written `eye wash` is
-  not listed and gets no station rule: in the last phase a machine the layout has not placed, on top of it, is only
-  reported when it stands on the floor, and when it is mounted no overlap with it is reported for any machine.
+  not listed and gets no station rule: in the last phase a machine the layout has not placed, on top of it, does not
+  fail. Where the `eye wash` stands on the floor with its top more than 0.1 ft up, the overlap is only reported (or
+  waits, for an undecided machine); where it is mounted or lies flush with the floor, no overlap with it is found.
 - The readers accept some rows that hide a body or make the gates raise: for example, a fixed item whose id begins with
   `#`, or two partitions of one room.

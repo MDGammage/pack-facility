@@ -1,10 +1,11 @@
 """The values of a site that decide a result, their ranking and what to measure first.
 
-collect() gives the estimated and unmeasured values behind the results of the fit check and of the phase reports, and
-rank_key() orders them. select_first() picks, from the values a product asks for, those that decide a result and those
-the product's own priorities name. _walls() gives a plan rectangle's distance from the walls it faces.
-The list holds no position of a built item or partition whose id the register does not also hold, and a value it does
-not name is not thereby right: a gate asks only for what it says its result rests on.
+collect() gives the estimated and unmeasured values the fit check and the phase reports list behind their results, and
+blank head heights; rank_key() orders them. select_first() picks, from the values a product asks for, those that
+decide a result and those the product's own priorities name. _walls() gives a plan rectangle's distance from the
+nearer west or east and the nearer south or north wall it faces, slanted walls not counted. The list holds no position
+of a built item or partition whose id has no space and is not also in the register (an id with a space is split, and
+its position is then listed). A value it does not name is not thereby right.
 """
 from dataclasses import dataclass
 
@@ -14,8 +15,10 @@ WALL = {"W": "west", "E": "east", "S": "south", "N": "north"}
 
 
 def _walls(poly, box):
-    """The distances from a plan box (x0, y0, x1, y1) to the nearest wall each way: {side: ft} for the nearer of
-    west and east and the nearer of south and north, measured square to a wall segment the box faces."""
+    """The distances from a plan box (x0, y0, x1, y1) inside a room: {side: ft} for the nearer of the west and east
+    walls measured to, and of the south and north, each square to a north-south or east-west wall segment the box
+    faces. A slanted wall, or one the box crosses by more than 0.01 ft, is not measured to, so the side given may not
+    be the nearest wall."""
     x0, y0, x1, y1 = box
     segs = list(zip(poly, poly[1:] + poly[:1]))
     gaps = {}
@@ -55,10 +58,12 @@ class Deciding:
 
 
 def collect(reg, lay):
-    """{(key, what): Deciding} for the values behind today's and the phases' results. key is an item's, fixed item's,
-    opening's or construction item's id, a room, or "corridor" (a room id with a space is split at it in the values
-    taken from a phase report); what is the dimension as the gates name it (footprint, position, height, clear width,
-    clear zone depth, outline, ceiling height, ...). A product words these records itself."""
+    """{(key, what): Deciding} for the values of today's fit findings, those the phase reports list behind their
+    results, and blank head heights. A report does not list every estimate a result turns on. key is an item's, fixed
+    item's, opening's or construction item's id, a room, or "corridor"; what is the dimension as the gates name it
+    (footprint, position, height, clear width, clear zone depth, outline, ceiling height, ...). In the values taken
+    from a phase report, an id with a space is split at its first space (what then begins with the rest of the id),
+    and an id beginning "the " is taken for the corridor clear width. A product words these records itself."""
     out = {}
 
     def add(key, what, result, blank=False):
@@ -94,8 +99,8 @@ def collect(reg, lay):
         result = check_layout.Result("overlap", (o["a"], o["b"]), TODAY, "report", amount=o["overlap_ft"])
         body(o["a"], result)
         body(o["b"], result)
-    # an undetermined result is the same check as an encroachment and rests on the same estimates: only its class,
-    # and so its words and its rank, differ
+    # an undetermined result is the same check as an encroachment and is given the same estimates: the stated width
+    # it also rests on, which may be an estimate, is never given
     for found, cls in (("encroachments", "report"), ("undetermined", "undetermined")):
         for x in rep[found]:
             result = check_layout.Result("encroachment", (x["item"], x["fixed"]), TODAY, cls, amount=x["inches"])
@@ -134,10 +139,11 @@ def rank_key(what, results, blank):
 
 
 def select_first(asked, found, priorities):
-    """What to measure first: [((key, what), reason or None)] for each value of `asked` that decides a result or that
-    `priorities` names. `asked` holds the (key, what) values the product still asks for, `found` is what collect()
-    gave, and `priorities` is the product's {(key, what): reason}. Values that decide a result come first, ranked by
-    rank_key; the named ones that decide none follow, by name. Names that tie keep the order of `asked`.
+    """What to measure first: [((key, what), reason or None)] for each value of `asked` that decides a result under
+    that same key in `found` (collect() splits some ids with a space) or that `priorities` names. `asked` holds the
+    (key, what) values the product still asks for, `found` is what collect() gave, and `priorities` is the product's
+    {(key, what): reason}. Values that decide a result come first, ranked by rank_key; the named ones that decide none
+    follow, by name. Names that tie keep the order of `asked`.
 
     A priority for a value not asked for is ignored, since a value leaves the asked list once it is measured. A
     misspelt key looks the same: to catch one, compare set(priorities) with what the product asks."""
