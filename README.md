@@ -277,7 +277,7 @@ with tempfile.TemporaryDirectory() as folder:
     register = read_register(folder, rooms=("NORTH", "HALL", "SOUTH", "SHOP"), panel=panel, needs_zone=needs_zone,
                              authority=authority, head_rule="the example head rule")
     rules = GateRules(lane_doors=("D1", "D2"), passage_room="HALL", lane_room="SHOP",
-                      passage_walls=("NORTH", "SOUTH"), headroom_ft=6.5, scale=0.08, sprinkler_clear_ft=1.5)
+                      passage_walls=("NORTH", "SOUTH"), headroom_ft=6.25, scale=0.08, sprinkler_clear_ft=1.25)
     layout = read_layout(folder, register, (0, 1), {}, rules, panel, needs_zone, authority)
 
 for report in phases(register, layout):
