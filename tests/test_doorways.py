@@ -102,6 +102,11 @@ class Blocked(Doorways):
             self.assertEqual(r.findings[0].question, "")
 
     def test_a_partition_in_the_exit(self):
+        r = self.gate(construction=[lanes.partition("LAB", 16, 45, 50)])     # it ends in D2
+        self.assertEqual(self.found(r, "D2"), {"K-1": ("fail", "door_blocked", 0.0)})
+        self.assertEqual(r.findings[0].facts, {"what": {"case": "partition", "key": "K-1"}, "why": {"case": "exit"}})
+
+    def test_a_partition_in_an_only_way_out(self):
         r = self.gate(construction=[before_d3(20.1)])
         self.assertEqual(self.found(r, "D3"), {"K-1": ("fail", "door_blocked", 0.0)})
         self.assertEqual(r.findings[0].facts["what"], {"case": "partition", "key": "K-1"})
