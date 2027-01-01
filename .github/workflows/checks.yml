@@ -17,3 +17,5 @@ jobs:
       - run: bash tools/generate.sh
       - name: Nothing generated changed
         run: git diff --exit-code --stat
+      - name: Tests
+        run: python3 -m unittest discover -s tests -t . -v
