@@ -562,11 +562,11 @@ def _standing(reg, headroom_ft):
 
 
 def egress(state, lay):
-    """The egress lane of a phase state, leg by leg, with the bodies it finds in it, each a Finding classed as a conflict is:
-    an item the layout places in the lane fails, an undecided one waits on its open question, and one that never moves
-    is reported. A lane without its exit, or a leg that cannot be checked, is a failure of its own: each leg needs
-    its doors to open from the room it crosses, and the lane's doors to join the passage room, the lane room and the
-    exterior."""
+    """The egress lane of a phase state, leg by leg, with the bodies it finds in it, each a Finding classed as a
+    conflict is: an item the layout places in the lane fails, an undecided one waits on its open question, and one
+    that never moves is reported. A lane without its exit, or a leg that cannot be checked, is a failure of its own:
+    each leg needs its doors to open from the room it crosses, and the lane's doors to join the passage room, the
+    lane room and the exterior."""
     reg = state.register
     openings = {o.id: o for o in reg.openings}
     rules = lay.rules
