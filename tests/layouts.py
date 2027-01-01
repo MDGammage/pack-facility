@@ -84,3 +84,30 @@ def arguments(**changed):
 
 def read(d, reg=None, **changed):
     return layout.read_layout(d, reg if reg is not None else read_register(d), **arguments(**changed))
+
+
+def table(d, name, changes=None, add=()):
+    """Write the register's table `name` with the cells of `changes` (row number -> cells) and the rows `add`."""
+    rows = [dict(r) for r in made_up.TABLES[name]]
+    for n, cells in (changes or {}).items():
+        rows[n].update(cells)
+    made_up.write(d, name, rows + [dict(dict.fromkeys(rows[0], ""), **r) for r in add])
+
+
+def door(**cells):
+    """A second door of STORE, to the corridor."""
+    return dict({"id": "D3", "room_a": "STORE", "room_b": "outside", "x1": "44", "y1": "6", "x2": "44", "y2": "10",
+                 "clear_width_ft": "4", "kind": "door", "exit": "yes", "basis": "measured", "source": "tape",
+                 "height_ft": "8", "height_basis": "measured", "height_source": "tape"}, **cells)
+
+
+def high(**cells):
+    """Cells that fill a door's height."""
+    return dict({"height_ft": "8", "height_basis": "measured", "height_source": "tape"}, **cells)
+
+
+def fixed(**cells):
+    """A row of fixed.csv: an eyewash on STORE's floor, changed by `cells`."""
+    return dict({"id": "E1", "kind": "eyewash", "room": "STORE", "shape": "box", "x_ft": "37", "y_ft": "8",
+                 "w_ft": "1", "d_ft": "1", "h_ft": "4", "z_ft": "0", "position_basis": "measured",
+                 "position_source": "tape"}, **cells)

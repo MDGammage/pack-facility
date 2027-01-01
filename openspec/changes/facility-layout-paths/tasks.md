@@ -7,8 +7,8 @@
 
 ## 2. The gates
 
-- [ ] 2.1 Write failing tests for the scenarios of `layout-gates`, with the F11 probes on placement (a moved item, a built item, a half of a split room) and an undecided item through the conflict gate; verify they fail for lack of the module
-- [ ] 2.2 Copy the definitions of `check_layout.py` as design D1 lists them; verify the tests pass and that importing the pack's modules loads only the standard library and the pack
+- [x] 2.1 Write failing tests for the scenarios of `layout-gates`, with the F11 probes on placement (a moved item, a built item, a half of a split room) and an undecided item through the conflict gate; verify they fail for lack of the module
+- [x] 2.2 Copy the definitions of `check_layout.py` as design D1 lists them; verify the tests pass and that importing the pack's modules loads only the standard library and the pack
 
 ## 3. Proof
 

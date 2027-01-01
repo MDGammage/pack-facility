@@ -61,7 +61,8 @@ A move must not change results. These were found while proposing; camdi-lab's co
 - two partitions in one room are accepted, and forming the state then fails with no file or row; a partition outside its room is accepted;
 - a built item in a room partitioned in a later phase stops the state, under either name;
 - the reader does not compare `reg`'s panel width with the one it reads (D2);
-- a body inside a station's clear zone, but not overlapping the station, is classed by the other causes in the last phase.
+- a body inside a station's clear zone, but not overlapping the station, is classed by the other causes in the last phase;
+- an existing fixed item inside another item's clear zone is not reported: the gate checks equipment, built fixed items and partitions against zones.
 
 The apply adds any further one it finds.
 

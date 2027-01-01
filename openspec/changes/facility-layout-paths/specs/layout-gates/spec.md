@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A placed item lies inside its room
-The placement gate SHALL report each moved or built item that reaches past its room's outline, including past a notch of a room that is not a rectangle, with its id, name, room and how far it reaches.
+The placement gate SHALL report each moved item and built fixed item that reaches past its room's outline, including past a notch of a room that is not a rectangle, with its id, name, room and how far it reaches. Partitions and utilities are not checked.
 
 #### Scenario: A moved item across a notch
 - **WHEN** a moved item's corners are inside its room but its body crosses a notch
@@ -16,10 +16,21 @@ The placement gate SHALL report each moved or built item that reaches past its r
 - **THEN** the placement gate does not report it
 
 ### Requirement: Conflicts are classed by their cause
-The conflict gate SHALL report overlaps in plan and height, clear-zone encroachments, and partition and opening conflicts. Existing mounted items that are not emergency showers or eyewashes are left out of the overlaps.
+The conflict gate SHALL report overlaps in plan and height, encroachments on a clear zone, and partition and opening conflicts.
 
 #### Scenario: Apart in height
 - **WHEN** two bodies overlap in plan but not in height
+- **THEN** no overlap is reported
+
+### Requirement: Only some bodies are checked for conflicts
+The gate SHALL look for an overlap between two items that stand on the floor or are built by the layout, where at least one is equipment or built, and between an emergency shower or eyewash and every other body that is not flush with the floor. It SHALL check equipment, built fixed items and partitions against clear zones, and not existing fixed items.
+
+#### Scenario: A mounted item at a station
+- **WHEN** an existing mounted item that is not a station overlaps an eyewash in plan and height
+- **THEN** the overlap is reported
+
+#### Scenario: Two existing fixed items
+- **WHEN** two existing fixed items overlap and neither is a station
 - **THEN** no overlap is reported
 
 ### Requirement: Each conflict has one class
@@ -38,7 +49,7 @@ Each conflict finding SHALL be `undetermined` when only a panel's unconfirmed wi
 - **THEN** the finding is `undetermined`
 
 ### Requirement: Every move between rooms has a door path
-The door-path gate SHALL give each move between rooms of a phase a route through the openings, and compare it with the item's narrowest plan dimension and its height.
+The door-path gate SHALL give each move between rooms of a phase a route through the openings that does not pass through the exterior, and compare it with the item's narrowest plan dimension and its height.
 
 #### Scenario: No route
 - **WHEN** no openings join the two rooms
@@ -59,11 +70,11 @@ A misfit SHALL be `fail` only when every route is ruled out by measured or speci
 - **THEN** the result is `report` and lists what to measure
 
 #### Scenario: A tight fit on an estimate
-- **WHEN** an item fits by less than the scale uncertainty, and the route's narrowest opening or the item's footprint is estimated
+- **WHEN** an item fits by less than the scale uncertainty, and the narrowest clear width (an opening's or the corridor's) on any of the equally wide widest routes, or the item's footprint, is estimated
 - **THEN** the result is `report`, not `pass`
 
 ### Requirement: Door heights are compared with the item
-The door-path gate SHALL treat a route with a door lower than the item as not admitting it, and MUST NOT rule that route out on height unless both heights are measured or specified. A blank or barely sufficient door height SHALL keep a fit from a clean pass.
+The door-path gate SHALL treat a route with a door lower than the item as not admitting it, and MUST NOT rule that route out on height unless both heights are measured or specified. A blank door height on the route shown, or a barely sufficient one where the door's height or the item's is estimated, SHALL keep a fit from a clean pass.
 
 #### Scenario: A blank door height
 - **WHEN** an item fits but a door on the route shown has no height
@@ -82,7 +93,7 @@ The door-path gate SHALL treat a route with a door lower than the item as not ad
 - **THEN** the route is not ruled out on height, and a misfit resting only on that height stays at the estimates
 
 ### Requirement: The corridor is named, not assumed
-A route through the corridor SHALL show it as a step of its own. While the corridor's width is unmeasured the result MUST rest on it as to be determined.
+A route through the corridor SHALL show it as a step of its own. While the corridor's width is unmeasured the result MUST rest on it as to be determined, and while it is estimated a route through the corridor MUST NOT be a clean pass.
 
 #### Scenario: An unmeasured corridor
 - **WHEN** a move's route uses the corridor and its width is blank
