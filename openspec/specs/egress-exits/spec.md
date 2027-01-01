@@ -1,0 +1,127 @@
+# egress-exits Specification
+
+## Purpose
+Checks that a phase state's ways out stay clear: the egress lane, a way out of every room, and the doorways. The results are data for the product to word. A clean result is not proof that a way out is clear: each requirement states what it does not look at.
+
+## Requirements
+
+### Requirement: The egress lane has a leg for each room it crosses
+The egress gate SHALL check two legs: the passage leg, along the middle of the passage between the two rooms named as its walls and on to the lane's first door, and the lane room's leg, the straight line between the centres of the lane's two doors. It assumes an east-west passage with its walls named north first, and it does not check that those rooms border the passage room. Passage floor away from that leg is not searched.
+
+#### Scenario: A blocked passage
+- **WHEN** a body the layout places stands in the passage leg
+- **THEN** the finding is `fail` and names the passage leg
+
+#### Scenario: Passage floor away from the leg
+- **WHEN** a body stands more than half the checked width from the line that runs from the north room's west edge to the south room's east edge and on to the first door
+- **THEN** it is not listed in the passage leg
+
+### Requirement: Every low body of a leg's room counts against the lane
+A body with any part below the given headroom, that is not a fixed item lying flush with the floor, SHALL be reported when it reaches into a leg's width: `wait` when undecided, otherwise `fail` when the layout placed it, otherwise `report`. Only bodies recorded in the leg's room, or a half of it, are looked at. Any headroom above 0 is taken, and a small one drops raised items.
+
+#### Scenario: A mounted item narrows the lane
+- **WHEN** a mounted item with its underside below the headroom reaches into the lane
+- **THEN** it is reported
+
+#### Scenario: An item above the headroom
+- **WHEN** a mounted item's underside is at or above the headroom
+- **THEN** it is not reported
+
+### Requirement: A passage leg that is not checked lists nothing in it
+For a passage leg that is not checked, the gate SHALL report the lane failure and MUST NOT list a body or a partition in it. The lane room's leg lists them even when it runs into a wall.
+
+#### Scenario: A passage that runs into a wall
+- **WHEN** the passage leg runs into a wall and a body stands in it
+- **THEN** the lane failure is reported and that body is not listed
+
+### Requirement: The lane's doors are taken where they are drawn
+The gate SHALL draw each leg to a door's drawn position and does not check that the door lies on a wall of its rooms. A door drawn inside a room shortens or bends a leg that still reads as checked.
+
+#### Scenario: A door drawn inside the lane room
+- **WHEN** the last door is drawn inside the lane room, short of its wall
+- **THEN** the lane room's leg ends there, and what stands more than half the checked width beyond it is not listed
+
+### Requirement: The lane's width is the authority's, or a stated stand-in
+The gate SHALL check the lane at the authority's width. While it is blank and the last door is a usable exit, it MUST use as a stand-in the narrower exit of the last door and, if it joins the two legs' rooms, the first, and name it. With no usable last exit there is no stand-in and no body is listed. The stand-in has no minimum, no door is compared with the authority's width, and that width's attribution is not checked.
+
+#### Scenario: No width from the authority
+- **WHEN** the authority's width is blank and the lane ends at an exit
+- **THEN** the result names the door whose width stands in
+
+### Requirement: A lane with a missing or misjoined door is a failure
+The gate SHALL report a lane failure when the last door is missing, is not an exit or does not join the lane room to the exterior; when the first door is missing or does not open from the lane room; and when the doors do not join the two legs. It compares no door's height with the headroom, and two doors at one place give a leg with no length that reads as checked.
+
+#### Scenario: A lane with no exit
+- **WHEN** the lane's last door is not marked as an exit
+- **THEN** a lane failure is reported
+
+### Requirement: A leg that cannot be drawn or runs into a wall is a failure
+The gate SHALL report a lane failure when a room beside the passage has no outline, when no passage lies between them, when a leg runs into the outline of a room beside the passage, and when a partition of a leg's own room stands in that leg. It does not test a leg against the outline of the lane room or passage room, and does not see a partition recorded in any room but the leg's own.
+
+#### Scenario: A leg through a wall
+- **WHEN** a leg at the checked width runs into a room beside the passage
+- **THEN** a lane failure is reported and the leg is not marked checked
+
+### Requirement: Every room keeps a way out
+Every room of a phase state SHALL reach `outside` or `exterior` through the openings, and each half of a split room MUST have its own opening to one of them. Any opening to `outside` or `exterior` counts, marked as an exit or not. Rooms are told apart by id alone, and neither a door's width nor what stands in it is looked at by this check.
+
+#### Scenario: A room cut off
+- **WHEN** no chain of openings joins a room to the corridor or the exterior
+- **THEN** it is reported
+
+### Requirement: Nothing stands in an exit or an only way out
+For each exit, and each opening whose closing would take a room's last way out, the doorway gate SHALL fail a body or partition that leaves no free depth in the opening's drawn span, whoever placed it. Bodies are those the lane counts (below the headroom, not flush with the floor), taken by where they are. It looks only between the opening's two ends, which are not compared with its clear width.
+
+#### Scenario: A blocked exit door
+- **WHEN** an existing item stands in an exit
+- **THEN** the finding is `fail`
+
+#### Scenario: A blocked only door of a split half
+- **WHEN** a body stands in the only opening of a half of a split room
+- **THEN** the finding is `fail`
+
+### Requirement: An only way out is told by the blocked openings alone
+The gate SHALL judge whether an opening is an only way out with every other opening open, and again with only the blocked ones closed. A short or unmeasurable opening does not count as closed, so the door beside one may go unchecked: it gets no depth and no report, and a short side of an unchecked opening raises no finding of its own. No door's height is looked at.
+
+#### Scenario: The other door is short of the depth
+- **WHEN** one of a room's two doors is short of the authority's depth, the other is not blocked, and neither is an exit or any room's only way out by this rule
+- **THEN** neither is checked for depth
+
+### Requirement: The free depth is judged only against the authority's figure
+The gate SHALL give the free depth on each side of a checked opening that is a room. While the authority's depth is blank such a side MUST NOT pass. Once it is given, a side short of it SHALL be `fail`, or `wait` when only undecided items make it short, and a side with less than the scale uncertainty to spare SHALL be `report`. Only the bodies the doorway requirement counts are measured, not those beside the opening's strip, and no side in `outside` or `exterior`.
+
+#### Scenario: No depth from the authority
+- **WHEN** the authority's depth is blank, and a checked opening can be measured and is not blocked
+- **THEN** its result is `undetermined`
+
+#### Scenario: A short side
+- **WHEN** a body the layout places, and that is not undecided, leaves less than the authority's depth at a checked opening
+- **THEN** the finding is `fail`
+
+### Requirement: A side is measured to its own room's outline
+The gate SHALL measure each side's depth to its own room's outline, and to any partition or counted body in front of the opening, wherever it is recorded. Another room's outline drawn in front of the opening is not seen.
+
+#### Scenario: An overlapping outline
+- **WHEN** another room's outline lies in front of an opening
+- **THEN** the depth does not stop at it
+
+### Requirement: An opening that cannot be measured fails
+An opening with no length, one that runs neither east-west nor north-south, and one that does not lie on the outline of a side that is a room SHALL be reported as not checked, whether or not it is an exit.
+
+#### Scenario: A slanted opening
+- **WHEN** an opening runs neither east-west nor north-south
+- **THEN** a failure names it as not checked
+
+### Requirement: A room keeps a way out past what stands in its openings
+A room that has a way out, and none once the blocked openings (and, with the authority's depth, the short or unmeasured ones) are closed, SHALL be a failure naming the room and the openings. An opening into `outside` or `exterior` is not tested against other rooms' walls. It follows openings only: the floor between a room's places and its openings is not searched, so bodies or a partition beyond the depth that cut part of a room off from its door are not seen.
+
+#### Scenario: Both doors blocked
+- **WHEN** each of a room's two doors has a body in it
+- **THEN** the room is reported as shut
+
+### Requirement: The three gates return findings as data and need no CAD application
+They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only. A fixed item the gates count, whose id begins with `#` (the mark of equipment), is accepted by the readers, and the doorway gate then raises an error instead of returning records.
+
+#### Scenario: A machine with no CAD installed
+- **WHEN** the gates are imported and run
+- **THEN** they work and no CAD package is loaded
