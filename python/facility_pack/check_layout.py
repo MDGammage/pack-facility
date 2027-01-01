@@ -1014,7 +1014,226 @@ def doorways(state, lay):
                     spare, given.source if given else "")
 
 
+# -- sprinkler clearance
+
+# The clear depth below every sprinkler head is lay.rules.sprinkler_clear_ft.
+# A room with no head height in the register has its heads taken at its ceiling height.
+
+
+def sprinkler(state, lay):
+    """Each body whose top is less than the sprinkler clearance below its room's sprinkler heads, as a Finding of kind
+    "sprinkler": an undecided item waits on its open question; otherwise a body the layout placed by this phase fails
+    and any other item is reported. A fixed item of the register is not checked, unless a construction item of its id
+    stands: then it is checked and classed as placed. Each result's facts hold the heights that decide it, and the
+    bases of the top and of the height above it."""
+    reg = state.register
+    rooms = {r.room: r for r in reg.rooms}
+    mine = placed(state, lay)
+    undecided = {"#%d" % n: q for n, q in lay.undecided.items()}
+    cons = {c.id for c in state.construction}
+    bodies = [("#%d" % e.number, e.room, e.h, e.height.basis, None)
+              for e in sorted(reg.equipment, key=lambda e: e.number)]
+    bodies += [(f.id, f.room, f.z + f.h, f.position.basis, f.z) for f in reg.fixed if f.id in cons]
+    found = []
+    for name, room, top, basis, z in bodies:
+        heads = rooms[room].head_height
+        ceiling = rooms[room].height
+        clear = (heads or ceiling).value - top
+        short = lay.rules.sprinkler_clear_ft - clear
+        if short <= check_fit.TOL:
+            continue
+        if name in undecided:
+            cls, question = "wait", undecided[name]
+        else:
+            cls, question = ("fail" if name in mine else "report"), ""
+        under = heads or ceiling
+        found.append(Finding(cls, "sprinkler", name, room, round(short, 3), question=question, case="sprinkler_short",
+                             facts={"top_ft": top, "top_basis": basis, "raised": bool(z), "heads": bool(heads),
+                                    "under_ft": under.value, "under_basis": under.basis, "clear_ft": clear,
+                                    "required_ft": lay.rules.sprinkler_clear_ft}))
+    return found
+
+
+# -- installation space
+
+def _bbox(poly):
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _space_fits(w, d, poly):
+    """Whether an axis-aligned w x d ft rectangle, either way round, lies inside the outline `poly`. Its edges are
+    tried against every vertex coordinate (the largest empty rectangle of a rectilinear room touches the walls)."""
+    xs = sorted({v[0] for v in poly})
+    ys = sorted({v[1] for v in poly})
+    for rw, rd in ((w, d), (d, w)):
+        for x in {c for v in xs for c in (v, v - rw)}:
+            for y in {c for v in ys for c in (v, v - rd)}:
+                if _box_inside(x, y, rw, rd, poly):
+                    return True
+    if _diagonal(poly):
+        # A diagonal wall pushes the best place off every vertex coordinate. The places a box can rest are the
+        # crossings of two constraint lines in (x, y): a side on a vertex coordinate, or a corner on a diagonal wall.
+        for rw, rd in ((w, d), (d, w)):
+            lines = [(1.0, 0.0, c) for v in xs for c in (v, v - rw)] + [(0.0, 1.0, c) for v in ys for c in (v, v - rd)]
+            for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+                if ax != bx and ay != by:
+                    na, nb = by - ay, ax - bx
+                    k = na * ax + nb * ay
+                    lines += [(na, nb, k - na * cx - nb * cy) for cx in (0, rw) for cy in (0, rd)]
+            for i, (a1, b1, c1) in enumerate(lines):
+                for a2, b2, c2 in lines[i + 1:]:
+                    det = a1 * b2 - a2 * b1
+                    if abs(det) < 1e-9:
+                        continue
+                    x, y = (c1 * b2 - c2 * b1) / det, (a1 * c2 - a2 * c1) / det
+                    if _box_inside(x, y, rw, rd, poly):
+                        return True
+    return False
+
+
+def _diagonal(poly):
+    return any(a[0] != b[0] and a[1] != b[1] for a, b in zip(poly, poly[1:] + poly[:1]))
+
+
+def _box_inside(x, y, rw, rd, poly):
+    """Whether the box at (x, y), rw x rd ft, lies inside `poly` (check_fit.inside)."""
+    return check_fit.inside((x, y, x + rw, y + rd), poly)
+
+
+def _scaled(poly, k):
+    x0, y0, x1, y1 = _bbox(poly)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    return [(cx + (x - cx) * k, cy + (y - cy) * k) for x, y in poly]
+
+
+def clearance(state, lay, fits_out=None):
+    """Each machine whose installation space does not fit its room's outline, as a Finding of kind "clearance" classed
+    as the sprinkler gate classes its results. Only the outline is tried: nothing standing in the room is considered.
+    A space that fits an estimated outline but not that outline scaled down by the scale uncertainty is reported,
+    whoever placed the machine. Each result's facts hold the space and the room's overall size, with the bases of the
+    space and the outline. A list given as `fits_out` is filled with a record for each machine whose space fits and
+    gives no finding."""
+    reg = state.register
+    rooms = {r.room: r for r in reg.rooms}
+    mine = placed(state, lay)
+    undecided = {"#%d" % n: q for n, q in lay.undecided.items()}
+    found = []
+    for e in sorted(reg.equipment, key=lambda e: e.number):
+        if e.install is None:
+            continue
+        name, room = "#%d" % e.number, rooms[e.room]
+        (w, d), size = e.install.value, _bbox(room.outline)
+        fits = _space_fits(w, d, room.outline)
+        tight = fits and _est(room.outline_dim) and not _space_fits(w, d, _scaled(room.outline, 1 - lay.rules.scale))
+        facts = {"w_ft": w, "d_ft": d, "basis": e.install.basis, "room_w_ft": size[2] - size[0],
+                 "room_d_ft": size[3] - size[1], "outline_basis": room.outline_dim.basis}
+        if fits and not tight:
+            if fits_out is not None:
+                fits_out.append({"case": "install_fits", "key": name, "room": e.room, **facts})
+            continue
+        if tight:
+            cls, question, case = "report", "", "install_tight"
+            facts["parent"] = _parent(state, e.room)
+        else:
+            case = "install_no_fit"
+            if name in undecided:
+                cls, question = "wait", undecided[name]
+            else:
+                cls, question = ("fail" if name in mine else "report"), ""
+        found.append(Finding(cls, "clearance", name, e.room, 0.0, question=question, case=case, facts=facts))
+    return found
+
+
+def no_installation_space(state):
+    """The numbers of the equipment with no installation space in the register: listed, neither passed nor failed."""
+    return sorted(e.number for e in state.register.equipment if e.install is None)
+
+
+# -- the shower and eyewash lists: no figure is set and they gate nothing (conflicts() fails an overlap with a
+# station in the last phase)
+
 STATION_WORDS = ("shower", "eyewash")
+STATION_NEAREST = 3
+
+
+@dataclass
+class Station:
+    id: str
+    name: str
+    room: str
+    nearest: list            # [(item, distance in in.)], nearest first
+
+
+def _gap(a, b):
+    """The plan distance (ft) between two rectangles (x0, y0, x1, y1); 0 when they touch or overlap."""
+    dx = max(0.0, a[0] - b[2], b[0] - a[2])
+    dy = max(0.0, a[1] - b[3], b[1] - a[3])
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def stations(state, n=STATION_NEAREST):
+    """Each fixed item of a phase state, existing or built by the layout, whose kind or label holds a word of
+    STATION_WORDS, with the `n` items of equipment in its own room nearest it in plan and their distance in inches.
+    It is a list for a person to look at: it sets no figure and does not gate."""
+    reg = state.register
+    out = []
+    for f in sorted(reg.fixed, key=lambda f: f.id):
+        if not any(w in ("%s %s" % (f.kind, f.label)).lower() for w in STATION_WORDS):
+            continue
+        box = check_fit.footprint(f)
+        near = sorted((round(_gap(box, check_fit.footprint(e)) * 12, 3), "#%d %s" % (e.number, e.name))
+                      for e in reg.equipment if e.room == f.room)[:n]
+        nearest = [(name, d) for d, name in near]
+        out.append(Station(f.id, _fixed_name(f), f.room, nearest))
+    return out
+
+
+@dataclass
+class Cover:
+    room: str
+    lacks: list              # "shower", "eyewash": what the room has no station of its own for
+    served: list             # [(kinds, station id, its room, route step ids)]: the station chosen for each lack reached
+
+
+def coverage(state):
+    """Each room of a phase state with no shower or no eyewash of its own, with, for each lack that a route through
+    the openings reaches, one station and that route's step ids. A route that does not use the corridor (a step of
+    its own) comes first, then the fewest openings, then the shortest plan distance. Like stations(), a list for a
+    person to look at: it sets no figure and does not gate."""
+    reg = state.register
+    g = graph(reg)
+    fixed = sorted(reg.fixed, key=lambda f: f.id)
+    out = []
+    for room in (r.room for r in reg.rooms):
+        have = {k for f in fixed if f.room == room for k in _serves(f)}
+        lacks = [k for k in STATION_WORDS if k not in have]
+        if not lacks:
+            continue
+        best = {}
+        for k in lacks:
+            options = []
+            for f in (f for f in fixed if k in _serves(f)):
+                for r in _routes(g, room, f.room):
+                    ids = [s.id for s in _steps(r, reg.corridor_width)]
+                    # a route that does not use the corridor first, then the fewest openings, then the shortest plan
+                    # distance from the first door through the doors to the station
+                    pts = [_centre(o) for o, _, _ in r] + [(f.x, f.y)]
+                    length = sum(((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 for a, b in zip(pts, pts[1:]))
+                    options.append(("corridor" in ids, len(r), round(length, 3), ids, f.id, f.room))
+            if options:
+                *_, ids, fid, froom = min(options)
+                best[k] = (fid, froom, ids)
+        served = []
+        for k in lacks:
+            if k not in best:
+                continue
+            same = [j for j in lacks if best.get(j) == best[k]]
+            if same[0] != k:
+                continue
+            served.append((same, *best[k]))
+        out.append(Cover(room, lacks, served))
+    return out
 
 
 def _serves(f):
@@ -1026,3 +1245,7 @@ def _serves(f):
 def _parent(state, room):
     """The room a half of a split room was cut from; any other room is itself."""
     return next((r for r, pair in state.split.items() if room in pair), room)
+
+
+def _est(dim):
+    return dim is not None and dim.basis == "estimated"

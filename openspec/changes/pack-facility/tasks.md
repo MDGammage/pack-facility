@@ -4,8 +4,8 @@
 
 ## 2. The sprinkler and installation-space gates and the station lists
 
-- [ ] 2.1 Write failing tests for the `clearance-gates` scenarios; verify they fail for lack of the functions
-- [ ] 2.2 Copy the gate and station definitions of design D1, and `_est`, which `clearance` reads; verify the tests pass
+- [x] 2.1 Write failing tests for the `clearance-gates` scenarios; verify they fail for lack of the functions
+- [x] 2.2 Copy the gate and station definitions of design D1, and `_est`, which `clearance` reads; verify the tests pass
 
 ## 3. The phase reports
 
