@@ -23,7 +23,7 @@ class EvidenceRules:
     record_name: str           # the name of the record a citation may point back to
     drawing_authority: str     # who a building drawing must come from
     non_sheet_ids: str         # pattern of the ids that follow "drawing" or "sheet" and are no sheet number
-    own_acronyms: frozenset    # the caller's own names, in upper case, which are no observer
+    own_acronyms: frozenset    # the caller's own names, in upper case; one standing by itself is no observer
 
     def __post_init__(self):
         """Refuse what would silently turn a check off or never match. An empty list is the caller's explicit

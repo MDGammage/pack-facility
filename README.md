@@ -10,6 +10,9 @@ The pack needs only Python's standard library. Put its `python/` folder on the i
 | `facility_pack.zones` | the plan geometry of clear zones |
 | `facility_pack.check_fit` | equipment outside its room, overlaps and clear-zone encroachments, as records |
 | `facility_pack.check_register` | whether a cited source will do for a manufacturer's document, a building drawing or a measured value |
+| `facility_pack.layout` | reads a layout's moves, construction items and authority figures, and forms the register as each phase leaves it |
+| `facility_pack.check_layout` | the layout gates on a phase state, the shower and eyewash lists, and a report for each phase |
+| `facility_pack.measure_list` | the values of a site that decide a result, their ranking, and which to measure first |
 
 The pack holds no site's data. A product passes these to `read_register`, and none has a default:
 
@@ -56,7 +59,7 @@ with tempfile.TemporaryDirectory() as folder:
             writer.writeheader()
             writer.writerows(table)
     register = read_register(folder, rooms=("SHOP",), panel=Panel(5.0, 4.0, "the example rule"),
-                             needs_zone=lambda kind, label: kind == "panel",
+                             needs_zone=lambda kind, label: kind == "panel" or label.startswith("PB-"),
                              authority=Authority("Safety Team", "Safety Team memo 2031-04-02", "Code 00-000"),
                              head_rule="the example head rule")
 
@@ -162,3 +165,151 @@ for key, label, subject_kind, dim in iter_register_dims(register):
     if problem:
         print(problem)
 ```
+
+## Layouts
+
+`read_layout` of `facility_pack.layout` reads `moves.csv`, `construction.csv` and `ehs.csv` from the register's folder.
+A product passes these, and none has a default:
+
+| Argument | What it is |
+|---|---|
+| `folder` | the folder that holds the CSV files |
+| `reg` | the register, read from the same folder with the same authority |
+| `phases` | the phases a row may name, as `(0, 1, 2)` |
+| `undecided` | item number to the open question it waits on; `{}` when there is none |
+| `rules` | a `GateRules`, below |
+| `panel`, `needs_zone`, `authority` | as for `read_register` |
+
+| `GateRules` field | What it is |
+|---|---|
+| `lane_doors` | the egress lane's two door ids, in route order |
+| `passage_room`, `lane_room` | the rooms of the lane's first and second legs |
+| `passage_walls` | the rooms north and south of the passage |
+| `headroom_ft` | a body with any part below it can stand in a way out |
+| `scale` | the uncertainty of a dimension scaled from a drawing, as a fraction |
+| `sprinkler_clear_ft` | the clear depth below the sprinkler heads |
+
+Two things the reader does not check:
+
+- A built item reaches `needs_zone` with the kind `fixed`, so the function must know a panel by its label. One that
+  reads only the kind accepts a built panel with no clear zone. The first example's reads both.
+- `reg` must be read from the same folder, with the same authority: the conflict gate takes the panel's working-space
+  width from it.
+
+`facility_pack.check_layout.phases(reg, lay)` runs every gate on every phase and gives a `PhaseReport` for each. The
+gates can also be called one at a time on a state from `layout.state(reg, lay, phase)`. A report's `failures` fail the
+phase, `waiting` waits on an open question, `reported` holds conflicts between bodies the layout has not placed, and
+`undetermined` what only a panel's unconfirmed working-space width decides. An empty `failures` is not a clean report:
+read all four.
+
+`facility_pack.measure_list` works from the same register and layout:
+
+- `collect(reg, lay)` gives the estimated and unmeasured values that stand behind results, by `(id, dimension)`.
+- `select_first(asked, found, priorities)` picks, from the values the product still asks for, those that decide a
+  result, then those its priorities name. `priorities` is the product's `{(id, dimension): reason}` and has no default.
+  A priority for a value not asked for is ignored, so a misspelt key is too: compare `set(priorities)` with what you
+  ask to catch one.
+
+A value the list does not name is not thereby right. The list holds no position of a built item or partition unless
+its id is also in the register, and a room id with a space is split at it in some keys.
+
+This example goes on from the first one, in the same Python session. Every name and number in it is invented.
+
+```python
+from facility_pack.check_layout import phases
+from facility_pack.layout import COLUMNS as LAYOUT_COLUMNS
+from facility_pack.layout import GateRules, read_layout
+from facility_pack.measure_list import collect, select_first
+
+
+def room(name, outline):
+    return {"room": name, "outline": outline, "outline_basis": "measured", "outline_source": "tape", "height_ft": "13",
+            "height_basis": "measured", "height_source": "tape", "ceiling": "open"}
+
+
+def door(name, room_a, room_b, x1, y1, x2, y2, exit="no"):
+    return {"id": name, "room_a": room_a, "room_b": room_b, "x1": x1, "y1": y1, "x2": x2, "y2": y2,
+            "clear_width_ft": "4", "kind": "door", "exit": exit, "basis": "measured", "source": "tape",
+            "height_ft": "8", "height_basis": "measured", "height_source": "tape"}
+
+
+press = dict(saw, number="1", name="press", room="NORTH", x_ft="5", y_ft="24", w_ft="3.8", footprint_basis="estimated",
+             footprint_source="sketch")
+rack = dict(saw, number="2", name="rack", room="SHOP", x_ft="36", y_ft="5", h_ft="12", height_basis="estimated",
+            height_source="sketch")
+rows = {
+    "rooms.csv": [room("NORTH", "0 17; 23 17; 23 29; 0 29"), room("HALL", "0 11; 23 11; 23 17; 0 17"),
+                  room("SOUTH", "0 0; 23 0; 23 11; 0 11"), room("SHOP", "23 0; 41 0; 41 29; 23 29")],
+    "openings.csv": [door("D1", "HALL", "SHOP", "23", "12", "23", "16"),
+                     door("D2", "SHOP", "exterior", "41", "12", "41", "16", exit="yes"),
+                     door("D3", "NORTH", "HALL", "8", "17", "12", "17"),
+                     door("D4", "SOUTH", "HALL", "8", "11", "12", "11")],
+    "equipment.csv": [press, rack],
+    "fixed.csv": [],
+    "moves.csv": [{"number": "1", "phase": "1", "action": "move", "to_room": "SHOP", "x_ft": "32", "y_ft": "23",
+                   "rot_deg": "0", "position_basis": "estimated", "position_source": "sketch", "por_ref": "plan 1"}],
+    "construction.csv": [{"id": "K1", "kind": "fixed", "label": "PB-2", "phase": "1", "room": "SHOP", "x_ft": "40.75",
+                          "y_ft": "22", "w_ft": "0.5", "d_ft": "3", "h_ft": "5", "z_ft": "0",
+                          "position_basis": "estimated", "position_source": "sketch", "clear_side": "W",
+                          "clear_depth_ft": "5", "clear_basis": "spec", "clear_source": "maker", "por_ref": "plan 2",
+                          "clear_width_ft": "4", "clear_width_basis": "spec", "clear_width_source": "maker"}],
+    "ehs.csv": [{"figure": figure} for figure in ("egress_lane_width", "panel_working_width", "exit_front_depth")],
+}
+
+panel = Panel(5.0, 4.0, "the example rule")
+authority = Authority("Safety Team", "Safety Team memo 2031-04-02", "Code 00-000")
+
+
+def needs_zone(kind, label):
+    return kind == "panel" or label.startswith("PB-")
+
+
+with tempfile.TemporaryDirectory() as folder:
+    for name, table in rows.items():
+        with open(os.path.join(folder, name), "w", newline="", encoding="utf-8") as f:
+            columns = LAYOUT_COLUMNS[name] if name in LAYOUT_COLUMNS else COLUMNS[name]
+            if name == "openings.csv":      # the door heights are optional columns, so COLUMNS leaves them out
+                columns = columns + ["height_ft", "height_basis", "height_source"]
+            writer = csv.DictWriter(f, columns)
+            writer.writeheader()
+            writer.writerows(table)
+    register = read_register(folder, rooms=("NORTH", "HALL", "SOUTH", "SHOP"), panel=panel, needs_zone=needs_zone,
+                             authority=authority, head_rule="the example head rule")
+    rules = GateRules(lane_doors=("D1", "D2"), passage_room="HALL", lane_room="SHOP",
+                      passage_walls=("NORTH", "SOUTH"), headroom_ft=6.5, scale=0.08, sprinkler_clear_ft=1.5)
+    layout = read_layout(folder, register, (0, 1), {}, rules, panel, needs_zone, authority)
+
+for report in phases(register, layout):
+    print(report.phase, len(report.failures), [(f.cls, f.a) for f in report.sprinkler],
+          [m.what for m in report.measure])
+
+asked = [("#1", "footprint"), ("#2", "height"), ("SHOP", "head height"), ("NORTH", "outline")]
+priorities = {("NORTH", "outline"): "the example reason"}
+for value, reason in select_first(asked, collect(register, layout), priorities):
+    print(value, reason)
+```
+
+It prints, for each phase, the number of failures, the sprinkler findings and what to measure, then the values picked.
+Nothing fails; the rack is reported for standing too close under the ceiling, in a room with no head height.
+
+```
+0 0 [('report', '#2')] ['#2 height']
+1 0 [('report', '#2')] ['#2 height']
+('#2', 'height') None
+('SHOP', 'head height') None
+('NORTH', 'outline') the example reason
+```
+
+### What a clean result does not prove
+
+The gates pass some unsafe layouts. Each spec in `openspec/specs` states the limits of its gates, and `SIDE_QUESTS.md`
+lists further gaps that are known. Among them:
+
+- A fixed item of the register is not checked against the sprinkler heads, and a blank head height puts the heads at
+  the ceiling.
+- An installation space is tried against the room's outline only, not against what stands in the room.
+- No clear zone is tested against its room's walls.
+- A station is known by `shower` or `eyewash` in its kind or label. One written `eye wash` is not listed, and in the
+  last phase a machine on top of it is reported, not failed.
+- The readers accept some rows that hide a body or make the gates raise: for example, a construction id that begins
+  with `#`, or two partitions of one room.

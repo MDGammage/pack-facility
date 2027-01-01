@@ -3,8 +3,8 @@
 collect() gives the estimated and unmeasured values behind the results of the fit check and of the phase reports, and
 rank_key() orders them. select_first() picks, from the values a product asks for, those that decide a result and those
 the product's own priorities name. _walls() gives a plan rectangle's distance from the walls it faces.
-It holds no position of a built item or partition whose id the register does not also hold, and a value it does not name is not thereby right: a gate
-asks only for what it says its result rests on.
+The list holds no position of a built item or partition whose id the register does not also hold, and a value it does
+not name is not thereby right: a gate asks only for what it says its result rests on.
 """
 from dataclasses import dataclass
 

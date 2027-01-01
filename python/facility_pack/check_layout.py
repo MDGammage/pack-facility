@@ -1,8 +1,10 @@
-"""The placement, conflict, door-path, egress, room-exit and doorway gates, run on a phase state of a layout (layout.state).
+"""The layout gates, run on a phase state of a layout (layout.state), the shower and eyewash lists and the report of
+each phase.
 
-Each gate takes a phase state and the layout it was formed from, and returns what it found; it builds no report. The
-figures a gate judges with are the layout's (lay.rules) and the authority's, which reach the gates through the
-register and the layout.
+A gate returns what it found and builds no report; phases() runs every gate and both lists on every phase and gives a
+PhaseReport for each, with the estimates that decide its results, ranked. The site figures a gate judges with are the
+caller's (lay.rules) and the authority's, which reach the gates through the register and the layout; the tolerances
+are the pack's own.
 - placement: an item the layout places lies inside its new room, including either half of a split room;
 - conflicts: overlaps, clear-zone encroachments and partition conflicts, each classed by its cause: "fail" when the
   layout placed one of the bodies, "wait" when an undecided item takes part (it waits on that item's open question),
@@ -17,9 +19,15 @@ register and the layout.
 - exits: every room reaches the corridor or the exterior, and each half of a split room has its own door. Rooms are
   told apart by id alone;
 - doorways: nothing stands in an exit or an only way out, the free depth there is measured on each side that is a
-  room and judged against the authority's figure, and a room keeps a way out past what stands in its openings.
-A clean result of the last three is not proof that a way out is clear: the spec egress-exits states what each does not
-look at.
+  room and judged against the authority's figure, and a room keeps a way out past what stands in its openings;
+- sprinkler: equipment and built fixed items whose top is too close under their room's sprinkler heads, a fixed item
+  of the register not being checked;
+- installation space: an item's installation rectangle lies inside its room's outline, what stands in the room not
+  being considered.
+The station lists give the equipment nearest each shower and eyewash, and the rooms that lack one. They set no figure
+and gate nothing.
+
+A clean result is not proof that a layout is safe: the specs in openspec/specs state what the gates do not look at.
 """
 from dataclasses import dataclass
 

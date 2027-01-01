@@ -37,7 +37,7 @@ None. No requirement of an existing spec changes.
 
 ## Impact
 
-- Edited: `python/facility_pack/check_layout.py`, `register.py` and `layout.py` (the two ids), `README.md`, `tests/test_package.py`.
+- Edited: `python/facility_pack/check_layout.py`, `register.py` and `layout.py` (the two ids), `check_register.py` (one comment), `README.md`, `SIDE_QUESTS.md`, `tests/test_package.py`.
 - New: `python/facility_pack/measure_list.py` and tests under `tests/`.
 - camdi-lab is not touched; it pins the pack later (`pin-facility`). The v0.1.0 tag is the owner's, by `jig ship`.
 - No card number is taken.
