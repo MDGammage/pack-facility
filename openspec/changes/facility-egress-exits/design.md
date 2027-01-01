@@ -84,4 +84,4 @@ The register reader still accepts such a row (`facility-register` is not changed
 
 ## Open Questions
 
-- Which of the gaps of D4 get a rule or a refusal before v0.1.0 is tagged, and in which change? Each new rule is a departure from "move the code as it is" (card D-001 A). It does not hold this change, which changes no result camdi-lab gives. Filed as a suggestion for Michael.
+- Which of the gaps of D4 get a rule or a refusal before v0.1.0 is tagged, and in which change? Each new rule is a departure from "move the code as it is" (card D-001 A). It does not hold this change, which changes no result camdi-lab gives. Recorded in `SIDE_QUESTS.md`: the seat's suggestion limit was full.
