@@ -11,7 +11,7 @@ import sys
 sys.path.insert(0, sys.argv[1])
 before = set(sys.modules)
 import facility_pack.check_fit, facility_pack.check_layout, facility_pack.layout, facility_pack.register
-import facility_pack.zones
+import facility_pack.check_register, facility_pack.measure_list, facility_pack.zones
 loaded = {name.split(".")[0] for name in set(sys.modules) - before}
 print(sorted(loaded - set(sys.stdlib_module_names) - {"facility_pack"}))
 """

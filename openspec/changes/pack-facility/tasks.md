@@ -14,8 +14,8 @@
 
 ## 4. The measure list
 
-- [ ] 4.1 Write failing tests for the `measure-list` scenarios, with two made-up products that set different priorities on one register
-- [ ] 4.2 Create `measure_list.py` with the copied definitions and `select_first` (design D3); add it to `tests/test_package.py`; verify the tests pass
+- [x] 4.1 Write failing tests for the `measure-list` scenarios, with two made-up products that set different priorities on one register
+- [x] 4.2 Create `measure_list.py` with the copied definitions and `select_first` (design D3); add it to `tests/test_package.py`; verify the tests pass
 
 ## 5. Words and proof
 

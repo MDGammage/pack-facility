@@ -1,18 +1,25 @@
 ## ADDED Requirements
 
 ### Requirement: The values of the site that decide a result are collected
-The pack SHALL give, by id and dimension, the estimated or unmeasured values that the fit check and phase reports list behind a result, with those results; for a built item or partition, never its position. A panel's working-space width is never given. A gate's reported conflict adds no result except a shower or eyewash overlap. The fit check's results are marked as today's. A position that a move proposes MUST NOT be collected. A room id with a space is split at it.
+The pack SHALL give, by id and dimension, the estimated or unmeasured values that the phase reports list behind a result, and a blank head height behind a sprinkler result, with those results. For fit-check results, marked as today's, it gives the estimated footprint, position, outline and clear zone depth behind them.
 
-#### Scenario: A moved item's place
-- **WHEN** an item's estimated position decides a result only after a move places it
-- **THEN** its position is not collected for that result
+#### Scenario: An item past an estimated wall
+- **WHEN** an item of estimated position reaches past the estimated outline of its room
+- **THEN** its position and the room's outline are collected, each with a placement result marked as today's
 
 #### Scenario: Blank heads
 - **WHEN** a sprinkler result rests on a room whose head height is blank
 - **THEN** that room's head height is collected as unmeasured
 
+### Requirement: What is not collected, and how a key is formed
+A built item's or partition's position MUST NOT be given unless its id is also registered, nor a position a move proposes. A panel's working-space width is never given. A gate's reported conflict adds no result except a shower or eyewash overlap. A room id with a space is split at it in values taken from a phase report's list to measure.
+
+#### Scenario: A moved item's place
+- **WHEN** an item's estimated position decides a result only after a move places it
+- **THEN** its position is not collected for that result
+
 ### Requirement: Values are ranked by what they decide
-The ranking SHALL put first the value with more results, a result being one check, item or pair, and phase; then the gravest; then an estimate before an unmeasured value; then the name, where one character then digits sorts first, by the digits (item numbers so run in order). A value that decides nothing comes last.
+The ranking SHALL put first the value with more results, a result being one check, item or pair, and phase; then the gravest; then an estimate before an unmeasured value; then the name, where one character then decimal digits sorts first, by the digits (item numbers so run in order). A value that decides nothing comes last.
 
 #### Scenario: One check over two phases
 - **WHEN** one value decides one check in two phases and another decides one check in one phase
