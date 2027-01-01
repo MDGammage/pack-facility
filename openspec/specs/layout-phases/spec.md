@@ -112,3 +112,14 @@ From its phase on, a partitioned room SHALL be a north and a south room, cut at 
 #### Scenario: A built item in a room partitioned later
 - **WHEN** a built item is placed in a room in a phase before that room's partition and still stands in the partition's phase, and that phase is formed
 - **THEN** forming the state fails, naming the item and the room
+
+### Requirement: Inputs that leave a way out unchecked are refused
+The layout reader SHALL refuse, before reading any layout file, gate figures whose passage room is also the lane room, and a register with an opening that has the same room on both its sides.
+
+#### Scenario: One room for both legs
+- **WHEN** the passage room and the lane room are the same
+- **THEN** the read fails
+
+#### Scenario: A door from a room to itself
+- **WHEN** an opening names one room on both sides
+- **THEN** the read fails and names the opening
