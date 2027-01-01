@@ -87,7 +87,7 @@ The gate SHALL judge whether an opening is an only way out with every other open
 - **THEN** neither is checked for depth
 
 ### Requirement: The free depth is judged only against the authority's figure
-The gate SHALL give the free depth on each side of a checked opening that is a room. While the authority's depth is blank such a side MUST NOT pass. Once it is given, a side short of it SHALL be `fail`, or `wait` when nothing stands in it and only undecided items make it short, and a side with less than the scale uncertainty to spare SHALL be `report`. Only bodies the doorway requirement counts are measured, none beside the opening's strip, and no side in `outside` or `exterior`.
+The gate SHALL give the free depth on each side of a checked opening that is a room. While the authority's depth is blank such a side MUST NOT pass. Once it is given, a side short of it SHALL be `fail`, or `wait` when the opening is empty and only undecided items make it short, and a side with less than the scale uncertainty to spare SHALL be `report`. Only bodies the doorway requirement counts are measured, none beside the opening's strip, and no side in `outside` or `exterior`.
 
 #### Scenario: No depth from the authority
 - **WHEN** the authority's depth is blank, and a checked opening can be measured and is not blocked
