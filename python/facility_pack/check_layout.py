@@ -1,29 +1,43 @@
-"""The placement, conflict, door-path, egress, room-exit and doorway gates, run on a phase state of a layout (layout.state).
+"""The layout gates, run on a phase state of a layout (layout.state), the shower and eyewash lists and the report of
+each phase.
 
-Each gate takes a phase state and the layout it was formed from, and returns what it found; it builds no report. The
-figures a gate judges with are the layout's (lay.rules) and the authority's, which reach the gates through the
-register and the layout.
+A gate returns what it found and builds no report; phases() runs every gate and both lists on every phase and gives a
+PhaseReport for each, with the estimates it lists for its results (not every estimate a result rests on), ranked. The
+site figures a gate judges with are the caller's (lay.rules) and the authority's, which reach the gates through the
+register and the layout; the tolerances are the pack's own.
 - placement: an item the layout places lies inside its new room, including either half of a split room;
 - conflicts: overlaps, clear-zone encroachments and partition conflicts, each classed by its cause: "fail" when the
   layout placed one of the bodies, "wait" when an undecided item takes part (it waits on that item's open question),
-  and "report" when only items that never move take part. Whoever placed it, what meets a panel's zone only at the
-  stated width, which the authority has not confirmed, is "undetermined". An overlap with an emergency shower or
-  eyewash is looked for against every body, mounted or not, and in the last phase it fails whoever placed either one;
-- door paths: each move between rooms is routed through the openings by the route whose narrowest opening is
-  widest, and compared with the item's narrowest plan dimension and its height;
+  and "report" when the layout has placed none of the bodies by that phase and no undecided item takes part. Whoever
+  placed it, what meets a panel's zone only at the stated width, which the authority has not confirmed, is
+  "undetermined". An overlap with an emergency shower or eyewash is looked for against every item of equipment, every
+  station and every fixed item whose top is more than 0.1 ft above the floor, mounted or not, where their heights
+  overlap; in the last phase it fails whoever placed either;
+- door paths: each move between rooms is routed through the openings and compared with the item's narrowest plan
+  dimension and its height. Of the routes that admit it (failing those, those not ruled out by measured or spec
+  figures; failing those, all), the one whose narrowest clear width is widest is taken;
 - egress: the lane, one leg for each of the two rooms it crosses (the passage room to its first door, then from that
   door to its last), is checked for bodies with any part below the headroom, a fixed item flush with the floor
   excepted, at the authority's width or, until it is given, the narrowest exit door on the route as a stand-in;
 - exits: every room reaches the corridor or the exterior, and each half of a split room has its own door. Rooms are
   told apart by id alone;
 - doorways: nothing stands in an exit or an only way out, the free depth there is measured on each side that is a
-  room and judged against the authority's figure, and a room keeps a way out past what stands in its openings.
-A clean result of the last three is not proof that a way out is clear: the spec egress-exits states what each does not
-look at.
+  room and judged against the authority's figure, and a room keeps a way out past what stands in its openings;
+- sprinkler: equipment and built fixed items whose top is too close under their room's sprinkler heads; a fixed item
+  of the register is checked only while a construction item of its id stands;
+- installation space: a rectangle of the item's installation size, its sides along the x and y axes (either way
+  round), lies inside its room's outline to within 0.01 ft at a place the search tries; where the item stands and what
+  else stands in the room are not considered.
+The station lists give, for each shower and eyewash, up to three items of equipment of its own room (or half of a split
+room), nearest first by their rounded distances, and the rooms that lack a shower or an eyewash. They set no figure and
+gate nothing.
+
+A clean result is not proof that a layout is safe: the specs in openspec/specs state what the gates do not look at.
 """
 from dataclasses import dataclass
 
-from . import check_fit, register, zones
+from . import check_fit, layout, register, zones
+from .register import CORRIDOR, EXTERIOR
 
 FLOOR_STANDING_FT = 0.1      # as check_fit: a wall drop or a floor drain does not block a footprint
 
@@ -158,7 +172,6 @@ def conflicts(state, lay):
     return found
 
 
-CORRIDOR, EXTERIOR = "outside", "exterior"
 FITS, AT_ESTIMATES, NO_FIT = "fits", "does not fit at the estimates (measure)", "does not fit"
 
 
@@ -1014,7 +1027,232 @@ def doorways(state, lay):
                     spare, given.source if given else "")
 
 
+# -- sprinkler clearance
+
+# The clear depth below every sprinkler head is lay.rules.sprinkler_clear_ft.
+# A room with no head height in the register has its heads taken at its ceiling height.
+
+
+def sprinkler(state, lay):
+    """Each item of equipment or built fixed item whose top falls short of the sprinkler clearance below its room's
+    sprinkler heads by more than 0.01 ft, as a Finding of kind "sprinkler": an undecided item waits on its open
+    question; otherwise a body the layout placed by this phase fails and any other item is reported. A fixed item of
+    the register is not checked, unless a construction item of its id stands: then it is checked and classed as
+    placed. Each result's facts hold the heights that decide it, and the bases of the top and of the height above
+    it."""
+    reg = state.register
+    rooms = {r.room: r for r in reg.rooms}
+    mine = placed(state, lay)
+    undecided = {"#%d" % n: q for n, q in lay.undecided.items()}
+    cons = {c.id for c in state.construction}
+    bodies = [("#%d" % e.number, e.room, e.h, e.height.basis, None)
+              for e in sorted(reg.equipment, key=lambda e: e.number)]
+    bodies += [(f.id, f.room, f.z + f.h, f.position.basis, f.z) for f in reg.fixed if f.id in cons]
+    found = []
+    for name, room, top, basis, z in bodies:
+        heads = rooms[room].head_height
+        ceiling = rooms[room].height
+        clear = (heads or ceiling).value - top
+        short = lay.rules.sprinkler_clear_ft - clear
+        if short <= check_fit.TOL:
+            continue
+        if name in undecided:
+            cls, question = "wait", undecided[name]
+        else:
+            cls, question = ("fail" if name in mine else "report"), ""
+        under = heads or ceiling
+        found.append(Finding(cls, "sprinkler", name, room, round(short, 3), question=question, case="sprinkler_short",
+                             facts={"top_ft": top, "top_basis": basis, "raised": bool(z), "heads": bool(heads),
+                                    "under_ft": under.value, "under_basis": under.basis, "clear_ft": clear,
+                                    "required_ft": lay.rules.sprinkler_clear_ft}))
+    return found
+
+
+# -- installation space
+
+def _bbox(poly):
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _space_fits(w, d, poly):
+    """Whether a w x d ft rectangle with its sides along the x and y axes, either way round, lies inside the outline
+    `poly` to within 0.01 ft, at a place the search tries. Its edges are tried against every vertex coordinate (the
+    largest empty rectangle of a rectilinear room touches the walls)."""
+    xs = sorted({v[0] for v in poly})
+    ys = sorted({v[1] for v in poly})
+    for rw, rd in ((w, d), (d, w)):
+        for x in {c for v in xs for c in (v, v - rw)}:
+            for y in {c for v in ys for c in (v, v - rd)}:
+                if _box_inside(x, y, rw, rd, poly):
+                    return True
+    if _diagonal(poly):
+        # A diagonal wall pushes the best place off every vertex coordinate. The places a box can rest are the
+        # crossings of two constraint lines in (x, y): a side on a vertex coordinate, or a corner on a diagonal wall.
+        for rw, rd in ((w, d), (d, w)):
+            lines = [(1.0, 0.0, c) for v in xs for c in (v, v - rw)] + [(0.0, 1.0, c) for v in ys for c in (v, v - rd)]
+            for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+                if ax != bx and ay != by:
+                    na, nb = by - ay, ax - bx
+                    k = na * ax + nb * ay
+                    lines += [(na, nb, k - na * cx - nb * cy) for cx in (0, rw) for cy in (0, rd)]
+            for i, (a1, b1, c1) in enumerate(lines):
+                for a2, b2, c2 in lines[i + 1:]:
+                    det = a1 * b2 - a2 * b1
+                    if abs(det) < 1e-9:
+                        continue
+                    x, y = (c1 * b2 - c2 * b1) / det, (a1 * c2 - a2 * c1) / det
+                    if _box_inside(x, y, rw, rd, poly):
+                        return True
+    return False
+
+
+def _diagonal(poly):
+    return any(a[0] != b[0] and a[1] != b[1] for a, b in zip(poly, poly[1:] + poly[:1]))
+
+
+def _box_inside(x, y, rw, rd, poly):
+    """Whether the box at (x, y), rw x rd ft, lies inside `poly` (check_fit.inside)."""
+    return check_fit.inside((x, y, x + rw, y + rd), poly)
+
+
+def _scaled(poly, k):
+    x0, y0, x1, y1 = _bbox(poly)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    return [(cx + (x - cx) * k, cy + (y - cy) * k) for x, y in poly]
+
+
+def clearance(state, lay, fits_out=None):
+    """Each machine whose installation space does not fit its room's outline, as a Finding of kind "clearance" classed
+    as the sprinkler gate classes its results. Only the outline is tried: nothing standing in the room is considered.
+    A space that fits an estimated outline but not that outline scaled down by the scale uncertainty is reported,
+    whoever placed the machine. Each result's facts hold the space and the room's overall size, with the bases of the
+    space and the outline. A list given as `fits_out` is filled with a record for each machine whose space fits and
+    gives no finding."""
+    reg = state.register
+    rooms = {r.room: r for r in reg.rooms}
+    mine = placed(state, lay)
+    undecided = {"#%d" % n: q for n, q in lay.undecided.items()}
+    found = []
+    for e in sorted(reg.equipment, key=lambda e: e.number):
+        if e.install is None:
+            continue
+        name, room = "#%d" % e.number, rooms[e.room]
+        (w, d), size = e.install.value, _bbox(room.outline)
+        fits = _space_fits(w, d, room.outline)
+        tight = fits and _est(room.outline_dim) and not _space_fits(w, d, _scaled(room.outline, 1 - lay.rules.scale))
+        facts = {"w_ft": w, "d_ft": d, "basis": e.install.basis, "room_w_ft": size[2] - size[0],
+                 "room_d_ft": size[3] - size[1], "outline_basis": room.outline_dim.basis}
+        if fits and not tight:
+            if fits_out is not None:
+                fits_out.append({"case": "install_fits", "key": name, "room": e.room, **facts})
+            continue
+        if tight:
+            cls, question, case = "report", "", "install_tight"
+            facts["parent"] = _parent(state, e.room)
+        else:
+            case = "install_no_fit"
+            if name in undecided:
+                cls, question = "wait", undecided[name]
+            else:
+                cls, question = ("fail" if name in mine else "report"), ""
+        found.append(Finding(cls, "clearance", name, e.room, 0.0, question=question, case=case, facts=facts))
+    return found
+
+
+def no_installation_space(state):
+    """The numbers of the equipment with no installation space in the register: listed, neither passed nor failed."""
+    return sorted(e.number for e in state.register.equipment if e.install is None)
+
+
+# -- the shower and eyewash lists: no figure is set and they gate nothing (conflicts() fails an overlap with a
+# station in the last phase)
+
 STATION_WORDS = ("shower", "eyewash")
+STATION_NEAREST = 3
+
+
+@dataclass
+class Station:
+    id: str
+    name: str
+    room: str
+    nearest: list            # [(item, distance in in.)], by the rounded distance, then the item's text
+
+
+def _gap(a, b):
+    """The plan distance (ft) between two rectangles (x0, y0, x1, y1); 0 when they touch or overlap."""
+    dx = max(0.0, a[0] - b[2], b[0] - a[2])
+    dy = max(0.0, a[1] - b[3], b[1] - a[3])
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def stations(state, n=STATION_NEAREST):
+    """Each fixed item of a phase state, existing or built by the layout, whose kind or label holds a word of
+    STATION_WORDS, with the `n` items of equipment in its own room nearest it in plan and their distance in inches,
+    measured between bounding rectangles: a round body is taken by its width and depth, so its distance can be
+    understated and the order can differ from the true one. Distances are rounded to 3 places before they are ordered,
+    and a tie goes by "#<number> <name>" as text, which also decides which items are listed. It is a list for a
+    person to look at: it sets no figure and does not gate."""
+    reg = state.register
+    out = []
+    for f in sorted(reg.fixed, key=lambda f: f.id):
+        if not any(w in ("%s %s" % (f.kind, f.label)).lower() for w in STATION_WORDS):
+            continue
+        box = check_fit.footprint(f)
+        near = sorted((round(_gap(box, check_fit.footprint(e)) * 12, 3), "#%d %s" % (e.number, e.name))
+                      for e in reg.equipment if e.room == f.room)[:n]
+        nearest = [(name, d) for d, name in near]
+        out.append(Station(f.id, _fixed_name(f), f.room, nearest))
+    return out
+
+
+@dataclass
+class Cover:
+    room: str
+    lacks: list              # "shower", "eyewash": what the room has no station of its own for
+    served: list             # [(kinds, station id, its room, route step ids)]: the station chosen for each lack reached
+
+
+def coverage(state):
+    """Each room of a phase state with no shower or no eyewash of its own, with, for each lack that a route through
+    the openings reaches, one station and that route's step ids. A route that does not use the corridor (a step of
+    its own) comes first, then the fewest openings, then the shortest plan distance rounded to 3 places; a tie goes by
+    the step ids, then the station's id, as text. Like stations(), a list for a
+    person to look at: it sets no figure and does not gate."""
+    reg = state.register
+    g = graph(reg)
+    fixed = sorted(reg.fixed, key=lambda f: f.id)
+    out = []
+    for room in (r.room for r in reg.rooms):
+        have = {k for f in fixed if f.room == room for k in _serves(f)}
+        lacks = [k for k in STATION_WORDS if k not in have]
+        if not lacks:
+            continue
+        best = {}
+        for k in lacks:
+            options = []
+            for f in (f for f in fixed if k in _serves(f)):
+                for r in _routes(g, room, f.room):
+                    ids = [s.id for s in _steps(r, reg.corridor_width)]
+                    # a route that does not use the corridor first, then the fewest openings, then the shortest plan
+                    # distance, rounded, from the first door through the doors to the station; ties go by ids
+                    pts = [_centre(o) for o, _, _ in r] + [(f.x, f.y)]
+                    length = sum(((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 for a, b in zip(pts, pts[1:]))
+                    options.append(("corridor" in ids, len(r), round(length, 3), ids, f.id, f.room))
+            if options:
+                *_, ids, fid, froom = min(options)
+                best[k] = (fid, froom, ids)
+        served = []
+        for k in lacks:
+            if k not in best:
+                continue
+            same = [j for j in lacks if best.get(j) == best[k]]
+            if same[0] != k:
+                continue
+            served.append((same, *best[k]))
+        out.append(Cover(room, lacks, served))
+    return out
 
 
 def _serves(f):
@@ -1026,3 +1264,374 @@ def _serves(f):
 def _parent(state, room):
     """The room a half of a split room was cut from; any other room is itself."""
     return next((r for r, pair in state.split.items() if room in pair), room)
+
+
+def _est(dim):
+    return dim is not None and dim.basis == "estimated"
+
+
+# -- one report per phase
+
+# The list to measure is ranked by the number of results each estimate decides (spec phase-reports); a tie goes to
+# the gravest result it decides: a failure, any other non-passing door path, a wait on an open question, an undetermined
+# result, then a report.
+SEVERITY = ("fail", "estimates", "wait", "undetermined", "report")
+
+
+@dataclass(frozen=True)
+class Result:
+    """One result a value decides. One result is one (check, items, phase); a writer words its label from its check,
+    items, class and case."""
+    check: str               # a Finding's kind, "placement", "door path", "exit", "way out" or "doorway unchecked"
+    items: tuple             # ids (item, pair, room, partition, openings), "<room> wall" or an unchecked leg's name
+    phase: object            # a phase of lay.phases, or measure_list.TODAY for the fit check of today
+    cls: str                 # one of SEVERITY
+    case: str = ""           # what the label tells apart beyond those: a door path's verdict, "leg_not_checked"
+    amount: float = None     # today's fit findings only: past the wall or overlap in ft, encroachment in inches
+
+
+@dataclass
+class Measure:
+    what: str                # what to measure: an id or a room, and the dimension
+    value: str               # with its unit, or "as drawn" for an outline; "TBD" when unmeasured
+    basis: str
+    source: str
+    results: list            # the Results it decides
+
+
+@dataclass
+class PhaseReport:
+    phase: int
+    changes: list            # records of a case: what the phase moves, moves out, builds and takes out
+    failures: list           # in gate order: each gate's records, from placement to installation space
+    waiting: list            # Findings waiting on an open question, of any gate that gives one
+    reported: list           # Findings: conflicts between bodies the layout has not placed by this phase
+    door_paths: list
+    egress: Egress
+    doorway: DoorGate
+    exits: list              # room-exit records, of a case and a room (also in `failures`)
+    sprinkler: list          # Findings
+    sprinkler_required: float  # the clear depth below the heads in ft that the sprinkler gate judged with
+    clearance: list          # Findings: a space that does not fit, or fits an estimated outline only within scale
+    fits: list               # records: an installation space that fits its room and gives no Finding
+    no_space: list           # numbers of the equipment with no installation space in the register
+    stations: list
+    coverage: list           # Covers: rooms with no shower or eyewash of their own
+    measure: list            # Measures, most results decided first
+    undetermined: list       # Findings only a panel's unconfirmed working-space width decides
+    panel_width: object      # the authority's working-space width (a Dim), or None while TBD
+    state: object            # the phase state the gates judged, for the writer
+
+
+def _body_estimates(state, key):
+    """The estimated plan dimensions of a body (an item, fixed item, construction or opening id): footprint, position,
+    or an opening's clear width and position, as (what, value, basis, source). Heights are not included."""
+    reg = state.register
+    out = []
+    e = next((x for x in reg.equipment if "#%d" % x.number == key), None)
+    if e is not None:
+        if _est(e.footprint):
+            out.append(("%s footprint" % key, "%g × %g ft" % (e.w, e.d), e.footprint.basis, e.footprint.source))
+        if _est(e.position):
+            out.append(("%s position" % key, "(%g, %g) ft" % (e.x, e.y), e.position.basis, e.position.source))
+        return out
+    part = next((c for c in state.construction if c.id == key and c.kind == "partition"), None)
+    if part is not None:
+        if _est(part.position):
+            out.append(("%s position" % key, "y = %g ft" % part.line[0][1], part.position.basis,
+                        part.position.source))
+        return out
+    f = next((x for x in reg.fixed if x.id == key), None)
+    if f is not None:
+        if _est(f.position):
+            out.append(("%s position" % key, "(%g, %g) ft" % (f.x, f.y), f.position.basis, f.position.source))
+        return out
+    o = next((x for x in reg.openings if x.id == key), None)
+    if o is not None and _est(o.clear_width):        # one basis covers the opening's width and its place
+        out.append(("%s clear width" % key, _ft(o.clear_width.value), o.clear_width.basis, o.clear_width.source))
+        out.append(("%s position" % key, "(%g, %g) to (%g, %g) ft" % (o.p1 + o.p2), o.clear_width.basis,
+                    o.clear_width.source))
+    return out
+
+
+def _height_estimates(state, key, room):
+    reg = state.register
+    out = []
+    e = next((x for x in reg.equipment if "#%d" % x.number == key), None)
+    if e is not None and _est(e.height):
+        out.append(("%s height" % key, "%g ft" % e.h, e.height.basis, e.height.source))
+    f = next((x for x in reg.fixed if x.id == key), None)
+    if f is not None and _est(f.position):
+        out.append(("%s height" % key, "%g ft to its top" % (f.z + f.h), f.position.basis, f.position.source))
+    r = reg.room(room)
+    if r.head_height is not None:                   # the heads the gate used, in place of the ceiling
+        if _est(r.head_height):
+            out.append(("%s head height" % _parent(state, room), "%g ft" % r.head_height.value,
+                        r.head_height.basis, r.head_height.source))
+    elif _est(r.height):
+        out.append(("%s ceiling height" % _parent(state, room), "%g ft" % r.height.value, r.height.basis,
+                    r.height.source))
+    return out
+
+
+def _span_estimates(state, a, b):
+    """The estimated heights that make two bodies' spans meet where one of them is mounted: a mounted body's row
+    holds both its mounting height and its height, and the other body must reach it. Two bodies on the floor meet
+    whatever their heights, and no ceiling or sprinkler head decides an overlap."""
+    reg = state.register
+    if not any(f.id in (a, b) and f.z > 0 for f in reg.fixed):
+        return []
+    out = []
+    for key in (a, b):
+        e = next((x for x in reg.equipment if "#%d" % x.number == key), None)
+        if e is not None and _est(e.height):
+            out.append(("%s height" % key, "%g ft" % e.h, e.height.basis, e.height.source))
+        f = next((x for x in reg.fixed if x.id == key), None)
+        if f is not None and _est(f.position):
+            value = "%g to %g ft" % (f.z, f.z + f.h) if f.z else "%g ft to its top" % f.h
+            out.append(("%s height" % key, value, f.position.basis, f.position.source))
+    return out
+
+
+def _at_station(state, f):
+    """Whether a Finding is an overlap with an emergency shower or eyewash."""
+    return f.kind == "overlap" and any(x.id in (f.a, f.b) and _serves(x) for x in state.register.fixed)
+
+
+def _opening_estimates(state, rooms):
+    return [m for o in state.register.openings if {o.room_a, o.room_b} & set(rooms)
+            for m in _body_estimates(state, o.id)]
+
+
+def _outline_estimates(state, room):
+    r = state.register.room(room)
+    if not _est(r.outline_dim):
+        return []
+    return [("%s outline" % _parent(state, room), "as drawn", r.outline_dim.basis, r.outline_dim.source)]
+
+
+def _closer_estimates(state, key, openings):
+    """The estimates of what closes or shortens one of `openings` (ids): a body, a partition or "<room> wall"."""
+    if not key.endswith(" wall"):
+        return _body_estimates(state, key)
+    room = key[:-len(" wall")]
+    out = _outline_estimates(state, room)
+    parent = _parent(state, room)
+    # a half's depth north or south may end at the partition's cut line, beside the partition itself
+    axes = [_axis(o) for o in state.register.openings if o.id in openings]
+    if parent != room and any(a is not None and a[0] == 0 for a in axes):
+        out += [m for c in state.construction if c.kind == "partition" and c.room == parent
+                for m in _body_estimates(state, c.id)]
+    return out
+
+
+def _natural(what):
+    """A sort key that puts the names of items in the order of their numbers."""
+    head, _, rest = what.partition(" ")
+    return (0, int(head[1:]), rest) if head[1:].isdigit() else (1, 0, what)
+
+
+def _changes(state, lay):
+    """A record for each kind of change the phase makes, with what takes part; none for a kind it has none of."""
+    moves = [(m.number, m.to_room) for m in lay.moves if m.phase == state.phase and m.action == "move"]
+    outs = [m.number for m in lay.moves if m.phase == state.phase and m.action == "out"]
+    built = [(c.id, c.label, c.room) for c in state.construction if c.phase == state.phase]
+    out = []
+    if moves:
+        out.append({"case": "moves", "moves": moves})
+    if outs:
+        out.append({"case": "outs", "numbers": outs})
+    if built:
+        out.append({"case": "built", "items": built})
+    # an interim item leaves in the phase after its last (until_phase)
+    taken = [(c.id, c.label, c.room) for c in lay.construction
+             if c.until_phase is not None and c.until_phase + 1 == state.phase]
+    if taken:
+        out.append({"case": "taken_out", "items": taken})
+    return out
+
+
+def _finding_result(f, phase):
+    """A Finding as a Result: a conflict is about its pair; an egress, sprinkler or clearance result about its item
+    (its second body is the lane or the room)."""
+    items = (f.a,) if f.kind in ("egress", "sprinkler", "clearance") else (f.a, f.b)
+    return Result(f.kind, items, phase, f.cls)
+
+
+def _ranked_results(results):
+    """What the list to measure counts of a value's results: as many as they have labels."""
+    return {(r.check, r.items, r.cls, r.case) for r in results}
+
+
+def phase_report(before, state, lay):
+    """Every gate on one phase state, and the estimates it lists for its results. That is not every estimate a result
+    rests on: for an overlap, heights are listed only at a shower or eyewash, and a "report" conflict lists nothing
+    unless it is such an overlap."""
+    reg = state.register
+    measure = {}
+
+    def decide(estimates, result):
+        for what, value, basis, source in estimates:
+            m = measure.setdefault(what, Measure(what, value, basis, source, []))
+            if result not in m.results:
+                m.results.append(result)
+
+    failures, waiting, reported, undetermined = [], [], [], []
+    for x in placement(state, lay):
+        key = x["key"]
+        failures.append(x)
+        room = next(x for x in reg.equipment + reg.fixed
+                    if ("#%d" % x.number if hasattr(x, "number") else x.id) == key).room
+        r = reg.room(room)
+        est = _body_estimates(state, key)
+        if _est(r.outline_dim):
+            est.append(("%s outline" % _parent(state, room), "as drawn", r.outline_dim.basis, r.outline_dim.source))
+        decide(est, Result("placement", (key,), state.phase, "fail"))
+
+    for f in conflicts(state, lay):
+        station = _at_station(state, f)
+        if f.cls == "report":
+            reported.append(f)
+            # the fit report lists what its own pairs rest on, and it takes no mounted item into an overlap (it does
+            # test a mounted item's clear zone): a station's overlap lists its estimates here
+            if not station:
+                continue
+        elif f.cls == "fail":
+            failures.append(f)
+        elif f.cls == "wait":
+            waiting.append(f)
+        else:
+            undetermined.append(f)
+        est = _body_estimates(state, f.a) + _body_estimates(state, f.b)
+        if station:
+            est += _span_estimates(state, f.a, f.b)
+        if f.kind == "encroachment":
+            owner = next(x for x in reg.fixed if x.id == f.b)
+            if _est(owner.clear_depth):
+                est.append(("%s clear zone depth" % f.b, "%g ft" % owner.clear_depth.value, owner.clear_depth.basis,
+                            owner.clear_depth.source))
+        decide(est, _finding_result(f, state.phase))
+
+    paths = door_paths(before, state, lay)
+    for d in paths:
+        if d.cls == "fail":
+            failures.append(d)
+        if d.cls != "pass":
+            decide([(w, "TBD" if v is None else _ft(v), b, s) for w, v, b, s in d.measure],
+                   Result("door path", ("#%d" % d.number,), state.phase, "fail" if d.cls == "fail" else "estimates",
+                          d.verdict))
+
+    lane = egress(state, lay)
+    door = next((o for o in reg.openings if o.id == lane.stand_in), None)
+    door_width = []
+    if door is not None and _est(door.clear_width):
+        door_width = [("%s clear width" % door.id, _ft(door.clear_width.value), door.clear_width.basis,
+                       door.clear_width.source)]
+    # the outlines that set the passage leg's line
+    outlines = [("%s outline" % n, "as drawn", r.outline_dim.basis, r.outline_dim.source)
+                for n in lay.rules.passage_walls for r in _beside(reg, n, state.split)[:1] if _est(r.outline_dim)]
+    # the doors that set each leg's line: the passage leg ends at the first, the lane room's runs from it to the last
+    first_door, last_door = ([m for m in _body_estimates(state, i) if m[0].endswith(" position")]
+                             for i in lay.rules.lane_doors)
+    passage_line, main_line = outlines + first_door, first_door + last_door
+    passage_rooms = lane.legs[0].rooms
+    in_passage = {"#%d" % e.number for e in reg.equipment if e.room in passage_rooms}
+    in_passage |= {x.id for x in reg.fixed if x.room in passage_rooms}
+    in_passage_walls = {c.id for c in state.construction if c.kind == "partition" and c.room == lay.rules.passage_room}
+    for x in lane.failures:
+        failures.append(x)
+        if x.about == "passage" and x.estimated:
+            decide(passage_line + door_width,
+                   Result("egress", ("the passage leg",), state.phase, "fail", "leg_not_checked"))
+        elif x.about == lay.rules.lane_room and x.estimated:
+            walls = [m for m in outlines if m[0] in {"%s outline" % n for n in x.walls}]
+            decide(main_line + walls + door_width,
+                   Result("egress", ("the %s leg" % lay.rules.lane_room,), state.phase, "fail", "leg_not_checked"))
+        elif x.about == "partition":
+            line = passage_line if x.part in in_passage_walls else main_line
+            decide(_body_estimates(state, x.part) + line + door_width,
+                   Result("egress", (x.part,), state.phase, "fail"))
+    for f in lane.findings:
+        if f.cls == "fail":
+            failures.append(f)
+        elif f.cls == "wait":
+            waiting.append(f)
+        est = _body_estimates(state, f.a) + door_width + (passage_line if f.a in in_passage else main_line)
+        decide(est, _finding_result(f, state.phase))
+
+    exit_failures = []
+    for x in exits(state):
+        failures.append(x)
+        exit_failures.append(x)
+        room = x["room"]
+        parent = _parent(state, room)
+        rooms = state.split.get(parent, (room,))
+        est = _opening_estimates(state, rooms)
+        part = next((c for c in state.construction if c.kind == "partition" and c.room == parent), None)
+        if part is not None:
+            est = _body_estimates(state, part.id) + est
+        decide(est, Result("exit", (room,), state.phase, "fail"))
+
+    gate = doorways(state, lay)
+    for f in gate.findings:
+        if f.cls == "fail":
+            failures.append(f)
+        elif f.cls == "wait":
+            waiting.append(f)
+        decide(_closer_estimates(state, f.a, (f.b,)) + _body_estimates(state, f.b), _finding_result(f, state.phase))
+    # no estimate is listed for a verdict that waits only on the authority: no tape reading gives the depth
+    to_correct = {i for x in gate.failures if x.about == "unchecked" and not x.tapeable for i in x.openings}
+    for x in gate.failures:
+        failures.append(x)
+        if x.about == "room":
+            est = [m for key in x.bodies for m in _closer_estimates(state, key, x.openings)]
+            est += [m for i in x.openings if i not in to_correct for m in _body_estimates(state, i)]
+            decide(est, Result("way out", (x.room,), state.phase, "fail"))
+        elif x.tapeable:
+            est = [m for i in x.openings for m in _body_estimates(state, i)]
+            est += [m for room in x.rooms for m in _outline_estimates(state, room)]
+            decide(est, Result("doorway unchecked", x.openings, state.phase, "fail"))
+
+    sprinkled = sprinkler(state, lay)
+    for f in sprinkled:
+        if f.cls == "fail":
+            failures.append(f)
+        elif f.cls == "wait":
+            waiting.append(f)
+        decide(_height_estimates(state, f.a, f.b), _finding_result(f, state.phase))
+
+    fitting = []
+    spaced = clearance(state, lay, fitting)
+    for f in spaced:
+        if f.cls == "fail":
+            failures.append(f)
+        elif f.cls == "wait":
+            waiting.append(f)
+        room = reg.room(f.b)
+        est = []
+        if _est(room.outline_dim):
+            est.append(("%s outline" % _parent(state, f.b), "as drawn", room.outline_dim.basis, room.outline_dim.source))
+        e = next(x for x in reg.equipment if "#%d" % x.number == f.a)
+        if _est(e.install):
+            est.append(("%s installation space" % f.a, "%g × %g ft" % e.install.value, e.install.basis,
+                        e.install.source))
+        decide(est, _finding_result(f, state.phase))
+
+    ranked = sorted(measure.values(), key=lambda m: (
+        -len(_ranked_results(m.results)), min(SEVERITY.index(r.cls) for r in m.results), m.value == "TBD",
+        _natural(m.what)))
+    return PhaseReport(state.phase, _changes(state, lay), failures, waiting, reported, paths, lane, gate, exit_failures,
+                       sprinkled, lay.rules.sprinkler_clear_ft, spaced, fitting, no_installation_space(state), stations(state), coverage(state),
+                       ranked, undetermined, reg.panel_working_width,
+                       state)
+
+
+def phases(reg, lay):
+    """The PhaseReport of each phase of the layout."""
+    out = []
+    before = layout.state(reg, lay, -1)
+    for n in lay.phases:
+        state = layout.state(reg, lay, n)
+        out.append(phase_report(before, state, lay))
+        before = state
+    return out

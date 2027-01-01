@@ -11,6 +11,8 @@ panel rules ask, and the safety authority's width is read from ehs.csv.
 
 The rooms, the panel rules, the test of which items need a clear zone, the authority and the head-height check's
 citation are the caller's: `read_register` takes them, and none has a default.
+
+CORRIDOR and EXTERIOR are the ids openings.csv gives the corridor and the exterior.
 """
 import csv
 import datetime
@@ -23,6 +25,7 @@ from dataclasses import dataclass, field
 BASES = ("measured", "spec", "estimated")
 SHAPES = ("box", "round")
 SIDES = ("N", "S", "E", "W", "")
+CORRIDOR, EXTERIOR = "outside", "exterior"    # the ids openings.csv gives the corridor and the exterior
 COLUMNS = {
     "rooms.csv": ["room", "outline", "outline_basis", "outline_source", "height_ft", "height_basis",
                   "height_source", "ceiling"],
