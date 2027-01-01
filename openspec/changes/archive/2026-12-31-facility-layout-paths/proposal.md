@@ -12,7 +12,7 @@ It is in a critical area (`python/`): it needs the approval and the safety secon
 - `python/facility_pack/check_layout.py`: the placement, conflict and door-path gates, with the station test the conflict gate calls, returning findings as data. The other gates, the per-phase results, the commands and the report writers stay for later pieces or in camdi-lab.
 - The layout reader refuses caller arguments that would switch a check off: the list of phases, the gates' figures, the undecided items, the panel rules and the authority's name (design D2).
 - Tests on made-up rooms, with the probes of findings F3 and F4 on the layout reader and F11 on placement.
-- A README section, after the open change that holds `README.md` merges.
+- No README section here: the open change #7 holds `README.md`. The section is owed with the next piece (design, Risks). The reader's docstring states the two things its guards cannot check.
 
 **What does not change:** any rule, criterion, tolerance or result, and any message on an invalid layout file. No command goes under `bin/`.
 
@@ -33,7 +33,7 @@ None.
 
 ## Impact
 
-- New: `python/facility_pack/layout.py`, `check_layout.py`, and their tests. Edited later: `README.md`.
+- New: `python/facility_pack/layout.py`, `check_layout.py`, and their tests. `README.md` is not edited here.
 - No existing module of the pack is edited.
 - camdi-lab is not touched; it pins the pack later (`pin-facility`).
 - No card number is taken.

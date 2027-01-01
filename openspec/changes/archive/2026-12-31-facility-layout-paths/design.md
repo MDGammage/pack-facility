@@ -44,7 +44,7 @@ camdi-lab's loader refuses a bad phase list and bad gate figures before the read
 
 A number is an `int` or `float`, not a boolean. `read_ehs_figures` can be called alone, so it calls the authority's guard too. `needs_zone`'s answer is already checked where a zone is read.
 
-Two things the guards cannot check are stated in the reader's docstring and the README:
+Two things the guards cannot check are stated in the reader's docstring, and are owed to the README (Risks):
 - a built item reaches `needs_zone` with the kind `fixed`, so the classification must know a panel by its label. One that reads only the kind accepts a built panel with no zone;
 - `reg` must be read from the same folder, with the same authority. The conflict gate takes the panel's working width from `reg`, so a register read before that figure was entered does not use it.
 
@@ -93,4 +93,4 @@ The action and kind words, the station words, the 0.1 ft floor-standing limit, `
 
 - A copied comment keeps a site fact → the local scan, and both reviews read the whole diff.
 - A guard refuses something camdi-lab passes today → the parity run reads camdi-lab's files with its own values through the guards.
-- `README.md` is held by another open change → the README task waits for it; if it has not merged at close, the owner says so in the PR and takes the section with the next piece.
+- `README.md` is held by another open change (#7), which had not merged at close → the PR says so, and the section is taken with the next piece, with the label-reading classification in the existing example. Until then the README does not name the layout modules.
