@@ -1,0 +1,411 @@
+"""The proposed layout: moves and construction items, read from moves.csv and construction.csv, and the facility after
+each phase formed from them. ehs.csv holds the figures only the authority can give; each is blank (TBD) until it
+gives it.
+
+A phase state is the existing register with every move and construction item of the first phase up to phase N
+applied. It holds no number of its own: footprints, heights and the rooms' outlines come from the existing register,
+so a measurement made there reaches every phase. A move changes only where an item is.
+
+From the phase its partition comes in, the partitioned room is two rooms, "<room> N" and "<room> S", cut at the
+partition's centre line. Items, fixed items and openings of the room go to the half holding their centre; one
+whose footprint (or door span) reaches into the wall is also listed as a conflict with the partition. A move made
+in a phase before the partition's may name the room by its unsplit name; the item then goes to its half in the
+same way.
+
+The phases, the undecided items, the gates' figures, the panel rules, the test of which items need a clear zone and
+the authority are the caller's: `read_layout` takes them, and none has a default.
+"""
+import copy
+import csv
+import os
+import sys
+from dataclasses import dataclass, field
+
+from . import register
+from .check_layout import CORRIDOR, EXTERIOR
+from .register import Dim, RegisterError
+
+ACTIONS = ("move", "out")
+KINDS = ("partition", "fixed", "utility")
+COLUMNS = {
+    "moves.csv": ["number", "phase", "action", "to_room", "x_ft", "y_ft", "rot_deg", "position_basis",
+                  "position_source", "por_ref", "note"],
+    "construction.csv": ["id", "kind", "label", "phase", "room", "x1", "y1", "x2", "y2", "thickness_ft", "x_ft",
+                         "y_ft", "w_ft", "d_ft", "h_ft", "z_ft", "position_basis", "position_source", "clear_side",
+                         "clear_depth_ft", "clear_basis", "clear_source", "por_ref", "until_phase", "clear_width_ft",
+                         "clear_width_basis", "clear_width_source"],
+    "ehs.csv": register.EHS_COLUMNS,
+}
+# The figures the authority gives, one row each in ehs.csv. A blank value is TBD and the gate that uses it runs on
+# its stated stand-in; a value given needs its source (who said it, when, where).
+EHS_FIGURES = register.EHS_FIGURES
+
+
+class LayoutError(RegisterError):
+    pass
+
+
+@dataclass
+class Move:
+    number: int
+    phase: int
+    action: str
+    to_room: str
+    x: float
+    y: float
+    rot: int
+    position: Dim          # None for an item leaving the suite
+    por_ref: str
+    note: str
+
+
+@dataclass
+class Construction:
+    id: str
+    kind: str
+    label: str
+    phase: int
+    room: str
+    line: tuple            # ((x1, y1), (x2, y2)) for a partition, else None
+    thickness: float
+    box: tuple             # (x, y, w, d, h, z) for a fixed item, else None
+    position: Dim          # None for an unplaced utility
+    clear_side: str
+    clear_depth: Dim
+    por_ref: str
+    until_phase: int = None   # the last phase an interim item stands in; None for an item that stays
+    clear_width: Dim = None   # a built panel's working-space width
+
+
+@dataclass(frozen=True)
+class GateRules:
+    """The figures the layout gates are given; none has a default."""
+    lane_doors: tuple           # the egress lane's two door ids, in route order
+    passage_room: str           # the room of the lane's first leg
+    lane_room: str              # the room of its second leg, which ends at the exit
+    passage_walls: tuple        # the rooms north and south of the passage
+    headroom_ft: float          # a body with any part below it can stand in a way out
+    scale: float                # the uncertainty of a dimension scaled from a drawing, as a fraction
+    sprinkler_clear_ft: float   # the clear depth below the sprinkler heads
+
+
+@dataclass
+class Layout:
+    phases: tuple          # the phases it was read with; the gates report on each
+    undecided: dict        # item number -> the question it waits on, as the gates say it
+    rules: GateRules
+    moves: list = field(default_factory=list)
+    construction: list = field(default_factory=list)
+    ehs: dict = field(default_factory=dict)   # figure -> Dim(value_ft, the authority, source), or None while TBD
+
+
+@dataclass
+class Conflict:
+    what: str              # an item ("#" and its number), a fixed item or an opening
+    partition: str         # the construction id
+    room: str              # the half it was given
+
+
+@dataclass
+class State:
+    phase: int
+    register: register.Register
+    construction: list     # the construction items in by this phase, in file order
+    out: list              # numbers that have left the suite by this phase
+    split: dict            # partitioned room -> (north half, south half)
+    partition_conflicts: list
+
+
+class _Row(register._Row):
+    def bad(self, col, msg):
+        raise LayoutError("%s row %d column %s: %s" % (self.fname, self.n, col, msg))
+
+    def phase(self, phases):
+        v = self.text("phase")
+        if v not in tuple(str(p) for p in phases):
+            self.bad("phase", "%r is not a phase %d-%d" % (v, phases[0], phases[-1]))
+        return int(v)
+
+    def until_phase(self, kind, phases):
+        """The last phase an interim item stands in, or None for an item that stays (blank). A partition may not
+        have one: taking the wall down would have to rejoin the room's halves."""
+        v = self.text("until_phase", required=False)
+        if not v:
+            return None
+        if v not in tuple(str(p) for p in phases):
+            self.bad("until_phase", "%r is not a phase %d-%d" % (v, phases[0], phases[-1]))
+        item, first, last = self.text("id"), self.phase(phases), int(v)
+        if kind == "partition":
+            self.bad("until_phase", "%s is a partition and stays once it is in; it cannot have a last phase "
+                                    "(Phase %d)" % (item, last))
+        if last < first:
+            self.bad("until_phase", "%s comes in in Phase %d, so its last phase cannot be Phase %d"
+                     % (item, first, last))
+        return last
+
+
+def _rows(folder, fname):
+    with open(os.path.join(folder, fname), newline="", encoding="utf-8") as f:
+        rd = csv.DictReader(f)
+        missing = [c for c in COLUMNS[fname] if c not in (rd.fieldnames or [])]
+        if missing:
+            raise LayoutError("%s: missing column %s" % (fname, missing[0]))
+        return [_Row(fname, i + 2, row) for i, row in enumerate(rd)]
+
+
+# A caller's argument that would switch a check off is a fault of the product, not of the layout's files: a plain
+# ValueError.
+def _is_number(value):
+    # no NaN, infinity or integer too large for a float
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value <= sys.float_info.max
+
+
+def _check_phases(phases):
+    # `type`, not ==: False, True and 1.0 compare equal to the integers they stand beside
+    if not (isinstance(phases, (list, tuple)) and phases
+            and all(type(p) is int and p == i for i, p in enumerate(phases))):
+        raise ValueError("phases must be a non-empty list or tuple of integers 0, 1, 2, ..., not %r" % (phases,))
+
+
+def _check_undecided(undecided):
+    if not (isinstance(undecided, dict)
+            and all(type(n) is int and register._is_name(q) for n, q in undecided.items())):
+        raise ValueError("undecided must be a dict of item numbers to non-blank questions, not %r" % (undecided,))
+
+
+def _check_rules(rules):
+    scale = getattr(rules, "scale", None)
+    if not (_is_number(scale) and scale < 1):
+        raise ValueError("rules.scale must be a finite number above 0 and below 1, not %r" % (scale,))
+    for name in ("headroom_ft", "sprinkler_clear_ft"):
+        value = getattr(rules, name, None)
+        if not _is_number(value):
+            raise ValueError("rules.%s must be a finite number above 0, not %r" % (name, value))
+    for name in ("lane_doors", "passage_walls"):
+        value = getattr(rules, name, None)
+        if not (isinstance(value, (list, tuple)) and len(value) == 2 and all(register._is_name(v) for v in value)
+                and value[0] != value[1]):
+            raise ValueError("rules.%s must be a list or tuple of two different non-blank texts, not %r"
+                             % (name, value))
+    for name in ("passage_room", "lane_room"):
+        value = getattr(rules, name, None)
+        if not register._is_name(value):
+            raise ValueError("rules.%s must be a non-blank text, not %r" % (name, value))
+
+
+def halves(room):
+    return room + " N", room + " S"
+
+
+def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, authority):
+    """Read moves.csv, construction.csv and ehs.csv beside the register in `folder`, checked against `reg`.
+
+    `phases` are the phases a row may name: 0, 1, 2 and so on, the last the one by which a layout must be done.
+    `undecided` maps an item's number to the question it waits on. `rules` are the gates' figures (GateRules).
+    The layout carries all three, as given, to the gates.
+    `panel` and `needs_zone` say which built items need a clear zone and hold it to its limits; `authority` is who
+    gives the figures of ehs.csv. An argument that would switch a check off raises ValueError, before any file is
+    read.
+
+    Two things are not checked, and are the caller's to hold:
+    - `needs_zone` is asked about a built item with the kind "fixed", so it must know a panel by its label. One that
+      reads only the kind accepts a built panel with no clear zone;
+    - `reg` must be read from the same folder, with the same authority. The conflict gate takes the panel's working
+      width from `reg`, so a register read before that figure was entered does not use it."""
+    _check_phases(phases)
+    _check_undecided(undecided)
+    _check_rules(rules)
+    register._check_panel(panel)
+    register._check_authority(authority)
+    lay = Layout(phases, undecided, rules)
+    # The door paths know a place by its id alone: two under one id would let a move between them go unjudged.
+    rooms = set()
+    for x in reg.rooms:
+        if x.room in (CORRIDOR, EXTERIOR):
+            raise LayoutError("rooms.csv: room %s has the id openings.csv gives the corridor or the exterior" % x.room)
+        if x.room in rooms:
+            raise LayoutError("rooms.csv: room %s is given twice, so the room meant is not known" % x.room)
+        rooms.add(x.room)
+    # The door paths list the corridor's width beside the openings' by id, and would take one for the other.
+    if any(o.id == "corridor" for o in reg.openings):
+        raise LayoutError("openings.csv: opening corridor has the id the door paths give the corridor")
+    crows = _rows(folder, "construction.csv")
+    split = {r.text("room") for r in crows if r.text("kind") == "partition"}
+    places = tuple(sorted(rooms | {h for s in split for h in halves(s)}))
+    for r in crows:
+        kind = r.choice("kind", KINDS)
+        line = box = position = clear = width = None
+        thickness = 0.0
+        side = ""
+        # Only a built item has a zone, and only it must have a label: the label is what says it is a panel.
+        label = r.text("label", required=kind == "fixed")
+        if kind != "fixed":
+            for col in ("clear_side",) + register.ZONE_CELLS:
+                if r.text(col, required=False):
+                    r.bad("clear_side", "a %s row has no clear zone, but %s is filled" % (kind, col))
+        if kind == "partition":
+            room = r.choice("room", tuple(sorted(rooms)))
+            # Two rooms under one id would let a move between them pass for a move within one.
+            for half in halves(room):
+                if half in rooms:
+                    r.bad("room", "partitioning %s would make a room %s, which rooms.csv already has" % (room, half))
+            line = ((r.num("x1"), r.num("y1")), (r.num("x2"), r.num("y2")))
+            if line[0][1] != line[1][1]:
+                r.bad("y2", "a partition must run east-west (y1 = y2)")
+            if round(abs(line[1][0] - line[0][0]), 6) < register.MIN_SIZE:
+                r.bad("x2", "a partition must be at least %g ft (0.6 in.) long" % register.MIN_SIZE)
+            thickness = r.size("thickness_ft")
+            position = r.dim(line, "position_basis", "position_source")
+        else:
+            room = r.choice("room", places)
+        if kind == "fixed":
+            box = (r.num("x_ft"), r.num("y_ft"), r.size("w_ft"), r.size("d_ft"), r.size("h_ft"),
+                   r.above_floor("z_ft"))
+            position = r.dim(box[:2], "position_basis", "position_source")
+            side, clear, width = r.zone(kind, label, panel, needs_zone)
+        lay.construction.append(Construction(
+            r.text("id"), kind, label, r.phase(phases), room, line, thickness, box, position,
+            side, clear, r.text("por_ref"), r.until_phase(kind, phases), width))
+    numbers = {e.number for e in reg.equipment}
+    for r in _rows(folder, "moves.csv"):
+        num = r.text("number")
+        if not num.isdigit() or int(num) not in numbers:
+            r.bad("number", "no item #%s in equipment.csv" % num)
+        # The state moves the first item of a number and the door path measures the last.
+        if sum(e.number == int(num) for e in reg.equipment) > 1:
+            r.bad("number", "equipment.csv gives #%d more than once, so the item meant is not known" % int(num))
+        phase, action = r.phase(phases), r.choice("action", ACTIONS)
+        to_room, x, y, rot, position = "", None, None, None, None
+        if action == "move":
+            to_room = r.choice("to_room", places)
+            x, y = r.num("x_ft"), r.num("y_ft")
+            rot = r.num("rot_deg")
+            if rot not in (0, 90):
+                r.bad("rot_deg", "rotation must be 0 or 90, not %g" % rot)
+            rot = int(rot)
+            position = r.dim((x, y), "position_basis", "position_source")
+        lay.moves.append(Move(int(num), phase, action, to_room, x, y, rot, position, r.text("por_ref"),
+                              r.text("note", required=False)))
+    lay.ehs = read_ehs_figures(folder, authority)
+    return lay
+
+
+def read_ehs_figures(folder, authority):
+    """The figures of ehs.csv: figure -> Dim(value in ft, the authority's name, source), or None while it is TBD."""
+    register._check_authority(authority)
+    figures = {}
+    for r in _rows(folder, "ehs.csv"):
+        name = r.choice("figure", EHS_FIGURES)
+        if name in figures:
+            r.bad("figure", "%s is given twice" % name)
+        figures[name] = r.ehs_figure(authority)
+    for name in EHS_FIGURES:
+        if name not in figures:
+            raise LayoutError("ehs.csv: no row for %s (leave its value blank while it is TBD, %s)"
+                              % (name, authority.name))
+    return figures
+
+
+def area(outline):
+    """Plan area in SF of a closed outline (shoelace)."""
+    n = len(outline)
+    return abs(sum(outline[i][0] * outline[(i + 1) % n][1] - outline[(i + 1) % n][0] * outline[i][1]
+                   for i in range(n))) / 2
+
+
+def _clip(outline, y0, keep_north):
+    """The part of `outline` north (or south) of the line y = y0 (Sutherland-Hodgman, one half-plane)."""
+    def inside(p):
+        return p[1] >= y0 if keep_north else p[1] <= y0
+
+    out = []
+    n = len(outline)
+    for i in range(n):
+        a, b = outline[i], outline[(i + 1) % n]
+        if inside(a):
+            out.append(a)
+        if inside(a) != inside(b):
+            t = (y0 - a[1]) / (b[1] - a[1])
+            out.append((round(a[0] + t * (b[0] - a[0]), 6), y0))
+    return out
+
+
+def _reaches_wall(xs, ys, part):
+    """True when the span xs x ys reaches into the partition's wall body. A door in a side wall has no extent
+    along x, so the x test includes the partition's ends."""
+    (x1, y0), (x2, _) = part.line
+    lo, hi = y0 - part.thickness / 2, y0 + part.thickness / 2
+    return xs[0] <= max(x1, x2) and xs[1] >= min(x1, x2) and ys[0] < hi and ys[1] > lo
+
+
+def _span(x, y, ex, ey):
+    return (x - ex / 2, x + ex / 2), (y - ey / 2, y + ey / 2)
+
+
+def state(reg, lay, phase):
+    """The facility after `phase`: the register with every move and construction item of phases 0 to `phase` applied.
+    An interim construction item is held only up to its last phase (`until_phase`)."""
+    reg = copy.deepcopy(reg)
+    cons = [c for c in lay.construction
+            if c.phase <= phase and (c.until_phase is None or phase <= c.until_phase)]
+    split, conflicts, opening_conflicts = {}, [], []
+
+    for part in (c for c in cons if c.kind == "partition"):
+        old = reg.room(part.room)
+        north, south = halves(part.room)
+        y0 = part.line[0][1]
+        i = reg.rooms.index(old)
+        reg.rooms[i:i + 1] = [register.Room(north, _clip(old.outline, y0, True), old.outline_dim, old.height,
+                                            old.ceiling, old.head_height),
+                              register.Room(south, _clip(old.outline, y0, False), old.outline_dim, old.height,
+                                            old.ceiling, old.head_height)]
+        split[part.room] = (north, south)
+        for o in reg.openings:
+            mid_y = (o.p1[1] + o.p2[1]) / 2
+            half = north if mid_y >= y0 else south
+            touched = False
+            if o.room_a == part.room:
+                o.room_a, touched = half, True
+            if o.room_b == part.room:
+                o.room_b, touched = half, True
+            xs = tuple(sorted((o.p1[0], o.p2[0])))
+            ys = tuple(sorted((o.p1[1], o.p2[1])))
+            if touched and _reaches_wall(xs, ys, part):
+                opening_conflicts.append(Conflict(o.id, part.id, half))
+
+    rooms = {r.room for r in reg.rooms}
+    came = {c.room: c.phase for c in cons if c.kind == "partition"}   # split room -> its partition's phase
+    out = []
+    for m in sorted((m for m in lay.moves if m.phase <= phase), key=lambda m: m.phase):
+        e = next((x for x in reg.equipment if x.number == m.number), None)
+        if e is None:
+            raise LayoutError("#%d moves in Phase %d after it has left the suite" % (m.number, m.phase))
+        if m.action == "out":
+            reg.equipment.remove(e)
+            out.append(m.number)
+            continue
+        # A move made before the split may name the room that is split later; the partition loop below halves it.
+        if m.to_room not in rooms and not (m.to_room in came and m.phase < came[m.to_room]):
+            raise LayoutError("#%d moves to %s in Phase %d, which has no room %s"
+                              % (m.number, m.to_room, m.phase, m.to_room))
+        e.room, e.x, e.y, e.rot, e.position = m.to_room, m.x, m.y, m.rot, m.position
+
+    for c in (c for c in cons if c.kind == "fixed"):
+        if c.room not in rooms:
+            raise LayoutError("%s is in %s in Phase %d, which has no room %s" % (c.id, c.room, phase, c.room))
+        x, y, w, d, h, z = c.box
+        reg.fixed.append(register.Fixed(c.id, c.kind, c.label, c.room, "box", x, y, w, d, h, z, c.position,
+                                        c.clear_side, c.clear_depth, c.clear_width))
+
+    for part in (c for c in cons if c.kind == "partition"):
+        north, south = split[part.room]
+        y0 = part.line[0][1]
+        items = [("#%d" % e.number, e, e.extent()) for e in reg.equipment]
+        items += [(f.id, f, (f.w, f.d)) for f in reg.fixed]
+        for what, item, (ex, ey) in items:
+            if item.room == part.room:
+                item.room = north if item.y >= y0 else south
+            if item.room in (north, south) and _reaches_wall(*_span(item.x, item.y, ex, ey), part):
+                conflicts.append(Conflict(what, part.id, item.room))
+
+    return State(phase, reg, cons, out, split, conflicts + opening_conflicts)
