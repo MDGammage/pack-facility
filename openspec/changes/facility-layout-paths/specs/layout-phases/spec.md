@@ -33,7 +33,7 @@ The layout reader and the authority-figure reader SHALL refuse the panel rules a
 - **THEN** the read fails
 
 ### Requirement: Layout rows are checked
-The reader SHALL refuse a malformed row of the moves, construction or authority-figure files, naming the file, row and column (a missing figure names the file and the figure): a number that is not finite, a size below 0.05 ft, a height above the floor below 0, a phase outside those given, a move of an unknown item or to an unknown room, a partition that is not east-west or has a last phase, and a figure that is missing or given twice.
+The reader SHALL refuse a malformed row of the moves, construction or authority-figure files, naming the file, row and column (a missing figure names the file and the figure): a number that is not finite, a size below 0.05 ft, a height above the floor below 0, a phase outside those given, a move of an unknown item (a number written in other digit characters stops the read without naming the row) or to an unknown room, a partition that is not east-west or has a last phase, and a figure that is missing or given twice.
 
 #### Scenario: A built item with no size
 - **WHEN** a built item's width, depth or height, or a partition's thickness, is zero, negative or not finite

@@ -64,7 +64,14 @@ A move must not change results. These were found while proposing; camdi-lab's co
 - a body inside a station's clear zone, but not overlapping the station, is classed by the other causes in the last phase;
 - an existing fixed item inside another item's clear zone is not reported: the gate checks equipment, built fixed items and partitions against zones.
 
-The apply adds any further one it finds.
+Found in the apply, each reproduced on made-up rooms:
+- a clear zone is not tested against the room's outline, so a panel whose working space lies past a wall reads clean;
+- a construction or moves row with more cells than the header is accepted. An unquoted comma in `por_ref` of a construction row moves the next text into `until_phase`, and a digit there takes the built item out of later phases;
+- cells that a row's kind or action does not use are ignored. A built item mistyped as a utility, or a move mistyped as `out`, leaves the gates with nothing to check;
+- a repeated equipment number, which the register reader accepts, makes the door path measure the last row while the state moves the first, so a misfit can read as a fit;
+- a move number in other digit characters, and a file that is not UTF-8, stop the read with an error that names no row.
+
+One more is left to the caller: the layout keeps the phases, undecided items and figures it was given, not copies, so a caller that changes one after the read is past the guards of D2.
 
 ### D4. The constants that stay in the code
 

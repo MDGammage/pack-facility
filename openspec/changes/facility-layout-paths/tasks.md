@@ -12,8 +12,8 @@
 
 ## 3. Proof
 
-- [ ] 3.1 Run the comparison of design D5 against camdi-lab `cc6bdb1`, in a temporary folder; record pass or fail and counts for the PR body
-- [ ] 3.2 Add any further gap found on the way to design D3, and record it with `jig suggest` while the seat has room for one
+- [x] 3.1 Run the comparison of design D5 against camdi-lab `cc6bdb1`, in a temporary folder; record pass or fail and counts for the PR body
+- [x] 3.2 Add any further gap found on the way to design D3, and record it with `jig suggest` while the seat has room for one
 - [ ] 3.3 After the change holding `README.md` has merged: merge `origin/main`, add the README section (what the two modules give, what a product passes in, and the two things of design D2 the guards cannot check), make the existing README example's classification read the label as well as the kind and verify its example runs as written
 - [ ] 3.4 Run the local scan of design D5 over the branch's diff, the README section included, and the PR body; verify nothing site-specific is in them
 - [ ] 3.5 Run `bash tools/generate.sh` and `openspec validate facility-layout-paths --strict`; verify both pass with nothing generated changed
