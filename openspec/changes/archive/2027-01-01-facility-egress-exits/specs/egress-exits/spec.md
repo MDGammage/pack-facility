@@ -12,11 +12,11 @@ The egress gate SHALL check two legs: the passage leg, along the middle of the p
 - **THEN** the finding is `fail` and names the passage leg
 
 #### Scenario: Passage floor away from the leg
-- **WHEN** every part of a body's plan rectangle is more than half the checked width from the line that runs from the north room's west edge to the south room's east edge and on to the first door
+- **WHEN** every part of a body's plan rectangle (a round body's too) is more than half the checked width from the line that runs from the north room's west edge to the south room's east edge and on to the first door
 - **THEN** it is not listed in the passage leg
 
 ### Requirement: Every low body of a leg's room counts against the lane
-A body with any part below the given headroom, that is not a fixed item lying flush with the floor, SHALL be reported when it reaches into a leg's width: `wait` when undecided, otherwise `fail` when the layout placed it, otherwise `report`. Only bodies recorded in the leg's room, or a half of it, are looked at. Any headroom above 0 is taken, and a small one drops raised items. A round body is taken as its bounding square.
+A body with any part below the given headroom, that is not a fixed item lying flush with the floor, SHALL be reported when it reaches into a leg's width: `wait` when undecided, otherwise `fail` when the layout placed it, otherwise `report`. Only bodies recorded in the leg's room, or a half of it, are looked at. Any headroom above 0 is taken, and a small one drops raised items. A round body is taken as the rectangle of its width and depth.
 
 #### Scenario: A mounted item narrows the lane
 - **WHEN** a mounted item that counts against the lane, recorded in a leg's room, reaches into that leg, and the leg is checked at a known width
@@ -69,7 +69,7 @@ Every room of a phase state SHALL reach `outside` or `exterior` through the open
 - **THEN** it is reported
 
 ### Requirement: Nothing stands in an exit or an only way out
-For each exit, and each opening whose closing would take a room's last way out, the doorway gate SHALL fail a body or partition that leaves no free depth in the opening's drawn span, whoever placed it. Bodies are those the lane counts (below the headroom, not flush with the floor), taken by where they are. It looks only between the opening's two ends, which are not compared with its clear width. A round body is taken as its bounding square.
+For each exit, and each opening whose closing would take a room's last way out, the doorway gate SHALL fail a body or partition that leaves no free depth in the opening's drawn span, whoever placed it. Bodies are those the lane counts (below the headroom, not flush with the floor), taken by where they are. It looks only between the opening's two ends, which are not compared with its clear width. A round body is taken as the rectangle of its width and depth.
 
 #### Scenario: A blocked exit door
 - **WHEN** an existing item of equipment stands in an exit that can be measured
@@ -119,7 +119,7 @@ A room that has a way out, and none once the blocked openings (and, with the aut
 - **THEN** the room is reported as shut
 
 ### Requirement: The three gates return findings as data and need no CAD application
-They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only. A fixed item the gates count, whose id begins with `#` (the mark of equipment), is accepted by the readers. The lane classes it by that id, so it can take the class of the equipment with that number, and the doorway gate raises an error instead of returning records.
+They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only. A fixed item the gates count, whose id begins with `#` (the mark of equipment), is accepted by the readers. The lane classes bodies by id, so such an item and the equipment with that number can take each other's class, and the doorway gate raises an error instead of returning records.
 
 #### Scenario: A machine with no CAD installed
 - **WHEN** the gates are imported and run

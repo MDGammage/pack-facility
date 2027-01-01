@@ -67,7 +67,7 @@ Room exits and doorways:
 - which openings are checked counts only the blocked ones as closed: where a room's other door is short of the depth or cannot be measured, the remaining door may get no depth and no report;
 - the floor between a room's places and its openings is not searched, so what stands beyond the depth can cut part of a room off from its door unseen;
 - a side is measured to its own room's outline: an overlapping outline of another room in front of an opening is not seen, and overlapping outlines are not refused;
-- a fixed item the gates count (below the headroom, not flush with the floor) whose id begins with `#` passes the readers; the lane classes it by its id, so it can take the class of the equipment with that number, and the doorway gate raises (`AttributeError`) instead of returning records;
+- a fixed item the gates count (below the headroom, not flush with the floor) whose id begins with `#` passes the readers; the lane classes bodies by id, so such an item and the equipment with that number can take each other's class, and the doorway gate raises (`AttributeError`) instead of returning records;
 - a body beside a door's strip is not measured, and the sides in `outside` and `exterior` are not checked.
 
 Caller's values:
