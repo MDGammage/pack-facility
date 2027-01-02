@@ -6,26 +6,15 @@ Collects estimated or unmeasured values of a site behind the results of the phas
 ## Requirements
 
 ### Requirement: The values of the site that decide a result are collected
-The pack SHALL give, by id and dimension, the estimated or unmeasured values that the phase reports list behind a result (keyed as the next requirement says), and a blank head height behind a sprinkler result, with those results. For fit-check results, marked as today's, it gives estimated footprints, positions, outlines and clear zone depths, found by id as "Today's values are looked up by id" says.
+The pack SHALL give, by id and dimension, the estimated or unmeasured values that the phase reports list behind a result (keyed as the next requirement says), and a blank head height behind a sprinkler result, with those results. For fit-check results, marked as today's, it gives estimated footprints, positions, outlines and clear zone depths, found by id as "Today's values come from ids that name one row" says.
 
 #### Scenario: An item past an estimated wall
-- **WHEN** the fit check's outside test (`outside_by` above 0) finds the bounding rectangle of an item of equipment whose id `#<number>` no other equipment or fixed row has, at the estimated position the register gives it, outside the estimated outline of its room (a fixed item is judged only if its id starts with `#`, and a move's position is not today's)
+- **WHEN** the fit check's outside test (`outside_by` above 0) finds the bounding rectangle of an item of equipment whose id is `#<number>`, at the estimated position the register gives it, outside the estimated outline of its room (a fixed item is not judged here, and a move's position is not today's)
 - **THEN** its position and the room's outline are collected, each with a placement result marked as today's
 
 #### Scenario: Blank heads
 - **WHEN** a sprinkler result rests on a room whose head height is blank
 - **THEN** that room's head height is collected as unmeasured
-
-### Requirement: Today's values are looked up by id
-For results marked as today's, the pack SHALL take an id's values from one table: each equipment row as `#<number>`, then each fixed row, a later row replacing an earlier one of the same id. A placement result is made for each of the table's rows whose id starts with `#` and for whose bounding rectangle the fit check's `outside_by` is above 0 against their room's outline. These need not be the fit check's failures where an id repeats or a fixed id starts with `#`.
-
-#### Scenario: A fixed item with an item's number
-- **WHEN** the fit check's outside test finds item `#1`, at an estimated position, outside its room's estimated outline, and the only fixed item of id `#1`, one that the doorway gate does not count, stands inside that room
-- **THEN** no today's placement result of `#1` is collected, for its position or the outline, though the fit check fails the item
-
-#### Scenario: A fixed item whose id starts with the number sign
-- **WHEN** the fit check's outside test finds the only fixed item of id `#cabinet`, a mounted one that the doorway gate does not count, at an estimated position, outside its room's outline
-- **THEN** its position is collected with a placement result marked as today's, though the fit check does not fail it
 
 ### Requirement: What is not collected, and how a key is formed
 A position a move proposes MUST NOT be given, nor a built item's or partition's if its id has no space and is not also registered. A panel's working-space width is never given. A conflict the conflict gate only reports adds no result unless a shower or eyewash overlap. In values from a phase report's list, an id with a space is split at its first space (so such a built id's position is given), and one starting "the " is taken for the corridor width.
@@ -35,7 +24,7 @@ A position a move proposes MUST NOT be given, nor a built item's or partition's 
 - **THEN** its position is not collected for that result
 
 ### Requirement: Values are ranked by what they decide
-The ranking SHALL put first the value with more results, a result being one check, item or pair, and phase; then the gravest; then an estimate before an unmeasured value; then the name, where one character then decimal digits sorts first, by the digits (item numbers so run in order; a digit that is not decimal there raises `ValueError`). A value that decides nothing comes last.
+The ranking SHALL put first the value with more results, a result being one check, item or pair, and phase; then the gravest; then an estimate before an unmeasured value; then the name, where one character then decimal digits sorts first, by the digits (item numbers so run in order; a name with a digit that is not decimal there sorts as other text does). A value that decides nothing comes last.
 
 #### Scenario: One check over two phases
 - **WHEN** one value decides one check of one item or pair in two phases and another decides one check of one item or pair in one phase
@@ -66,3 +55,10 @@ For a plan rectangle in a room, the pack SHALL give the distance to the nearer o
 #### Scenario: A rectangular room
 - **WHEN** a rectangle stands 2 ft from the west wall and 5 ft from the east wall of a rectangular room
 - **THEN** its distance west is 2 ft and none is given east
+
+### Requirement: Today's values come from ids that name one row
+For results marked as today's, the pack SHALL take an id's values from the equipment row `#<number>` or the fixed row of that id. A register in which an id names two of them is refused by the fit check, and so no value is collected from it.
+
+#### Scenario: A repeated id
+- **WHEN** a register passed to the collection has two rooms or two fixed items of one id, two items of equipment of one number, or a fixed id beginning with `#`
+- **THEN** it raises the register's error and gives no values
