@@ -231,7 +231,14 @@ Among other things, beside a damaged file and a malformed row, `read_layout` ref
 - a built item or partition with the id of an item of `fixed.csv`, and a built item's id that begins with `#`;
 - a second partition of one room;
 - a partition that does not stand in its room: no piece of its centre line longer than 0.01 ft is inside the outline
-  and more than 0.01 ft from every wall. One that overshoots a wall, or stops short of one, still reads.
+  and more than 0.01 ft from every wall;
+- a partition that would leave a side of its room in separate pieces: its centre line runs through the room in more
+  than one piece, or the floor beyond a face of the wall is in more than one. A partial wall you intend is refused too
+  where it does this. A notch beyond the end of a short wall that rises into the wall's thickness is one way.
+
+A partition is not refused for overshooting a wall or stopping short of one. Its room is split along the whole
+centre line. For openings the wall also counts as run on along that line to where the line meets the room's walls,
+and one it then reaches is listed as cut, which fails the phase.
 
 Among the things the reader does not check, these need care:
 
@@ -355,15 +362,74 @@ Nothing fails; the rack is reported for standing too close under the ceiling, in
 The gates pass some unsafe layouts. Each spec in `openspec/specs` states the limits of its gates, and `SIDE_QUESTS.md`
 lists further gaps that are known. Among them:
 
-- A fixed item of the register is not checked against the sprinkler heads, and a blank head height puts the heads at
-  the ceiling.
+Fixed items, clear zones and overlaps:
+
+- A fixed item of the register is not tested against its room's outline, against a clear zone or against the
+  sprinkler heads, unless a construction item of its id (a `utility` row) stands. A cabinet past a wall, or in a
+  panel's working space, can give nothing.
+- No clear zone is tested against the walls of its room's outline, so a panel whose working space is turned out
+  through one can read clean. A partition in a zone is an encroachment.
+- An overlap of less than 0.01 ft between two items, or an item and a clear zone, is not counted.
+
+Ways out and door paths:
+
+- The egress lane takes the bodies recorded in a leg's own rooms. One that stands in the lane but is recorded in
+  another room is not seen there. The fit check reports an item of equipment past its recorded room's walls; it does
+  not test a fixed item.
+- A leg of the lane is tested for walls against `passage_walls` only, so it can cross a notch in its own room's
+  outline and read as checked.
+- No gate compares a lane door's width with the lane.
+- A door to `outside` or `exterior` counts as a way out whether or not it is marked as an exit.
+- The wall beside a door is not measured: a body against it, clear of the door's width, gets no finding from the
+  doorway gate.
+- The floor between a room's places and its door is not measured, and no width is asked of the floor left beside a
+  wall or a notch. A rack can cut part of a room off, and a move out of that part can still read as fitting.
+- A door path tests an estimated opening width for scale error only where that opening is at the route's narrowest
+  width. A slightly wider estimated door that the item barely clears can pass with nothing to measure.
+
+Sprinkler heads and installation space:
+
+- A blank head height puts the heads at the ceiling.
+- The sprinkler gate takes an estimated height, of a body, the heads or the ceiling, as exact. With 1.25 ft required
+  under a measured 11 ft ceiling, a body estimated at 9.75 ft gets no finding and one at 9.77 ft does.
 - An installation space does not fail if a rectangle of that size, square to the plan and either way round, fits
-  somewhere in the room's outline. Where the item stands and what else stands in the room are not considered.
-- No clear zone is tested against the walls of its room's outline.
+  somewhere in the room's outline. Where in the room the item stands, and what else stands there, are not considered;
+  in a split room, where it stands decides which half is tried.
+- A half of a split room runs to the partition's centre line, so a space can fit into half the wall's thickness. The
+  installation-space gate takes an estimated partition as drawn: it adds no finding and asks for no measurement on
+  that account.
+
+Emergency showers and eyewashes:
+
 - A station is known by `shower` or `eyewash` in its kind or label. A fixed item of the register written `eye wash` is
-  not listed and gets no station rule: in the last phase a machine the layout has not placed, on top of it, does not
-  fail. Where the `eye wash` stands on the floor with its top more than 0.1 ft up, the overlap is only reported (or
-  waits, for an undecided machine); where it is mounted or lies flush with the floor, no overlap with it is found.
-- The readers accept some rows that are misread or make the gates raise. A size or coordinate written `1_5` is read as 15. A built
-  item in a doorway whose id ends in ` wall` can make `phases` raise, and a machine in `equipment.csv` at an `x_ft` of
-  `1e200` can make `collect` raise.
+  not listed and gets no station rule. Unless a construction item of its id (a `utility` row) stands, in the last
+  phase a machine the layout has not placed, on top of it, does not fail: where the `eye wash` stands on the floor with
+  its top more than 0.1 ft up, the overlap is only reported (or waits, for an undecided machine), and where it is
+  mounted or lies flush with the floor, no overlap of a machine with it is found.
+- The station lists gate nothing. A list holds up to three items of equipment of the station's own room, or half of
+  a split room, so one across a short wall's gap is left out however near. Items are ordered by rounded distance, then
+  by text, so of two that round alike the farther can come first.
+
+Partitions:
+
+- The doorway gate goes by the wall's body, so a wall that stops well short of a door is not counted as standing in
+  it.
+- An opening drawn more than 0.01 ft off its room's wall is not tied to that wall, so a cut can miss it.
+- On a side wall that slants, or steps within the wall's thickness, a door that reaches into that thickness but not
+  the centre line can be listed as cut neither by a short wall nor by a wall ending where the centre line meets that
+  side wall, though a wall drawn farther can list it.
+- An item the layout has not moved, standing across the line beyond a short wall's end, goes to the half holding its
+  centre and is listed in no conflict with the partition.
+- A recess in a side wall that lies wholly within the wall's thickness is not counted as a separate piece.
+- A door lying along the centre line, on a step of the outline, goes to the north half even when the floor is south of
+  it.
+- No door path goes through the gap beside a short wall. This is stricter than the floor.
+
+Readers and evidence rules:
+
+- The readers accept some rows that are misread or make the gates raise. A size or coordinate written `1_5` is read as
+  15. A built item in a doorway whose id ends in ` wall` can make `phases` raise, and a machine in `equipment.csv` at
+  an `x_ft` of `1e200` can make `collect` raise.
+- `check_dim_evidence` passes some sources that name no real document or measurement, for example a `spec` source
+  `data sheet pending, Acme ZX200 rev B` for equipment, and a `measured` source `tape, Dana, 2031-04-02, not verified`.
+  No gate or command in the pack runs it.
