@@ -21,7 +21,7 @@ Group 1 of card D-002. Every case below was run on made-up rooms at `514e4dd` by
 | Second move | the last row wins | `read_layout` | a second row with action `move`, the same number (as an integer) and phase |
 | Repeated room, equipment number, fixed id | last one taken by the fit check or measure list | `read_register`, and `check_fit.check` | ids compared stripped, numbers as integers |
 | Repeated construction id | conflicts lost; `TypeError` | `read_layout` | any two rows, whatever their phases |
-| Built item with a panel's id, or any fixed item's | left out of the zone check; its values drop off the measure list | `read_layout` | a `fixed` construction id equal to a `fixed.csv` id (D8) |
+| Built item with a panel's id; a built item or partition with any fixed item's | left out of the zone check; values drop off the measure list | `read_layout` | a `fixed` or `partition` construction id equal to a `fixed.csv` id (D8) |
 | `#` id | `AttributeError`; values swapped | `read_register`, `read_layout`, `check_fit.check` | a `fixed.csv` id, or a `fixed` construction id, beginning `#` |
 | Two partitions in one room | `StopIteration` | `read_layout` | a second `partition` row for a room |
 | Partition outside its room | `TypeError`, or a split with no wall | `read_layout` | D3 |
@@ -61,13 +61,17 @@ Columns the pack does not know stay ignored. This refuses some rows that read to
 
 **D7. Used alone.** `check_fit.check` refuses a repeated room, equipment number or fixed id, and a `#` fixed id, in a register built by hand; `measure_list.collect` calls it first. There is no row to name, so the message names the file and id. `read_layout` keeps its own repeated-room and shared-number refusals for such registers.
 
-**D8. A built item with a fixed item's id** makes every phase state from then hold two fixed items of one id, which is the repeated fixed id of the card: a report's lookups take the register's row, so the built item's estimated position is left off the measure list, and a panel of that id is not tested against it. It is refused whether or not the existing item is a panel. The pack's clearance-gates tests share an id this way to have an existing item checked as placed; they use a utility row instead, which still does that.
+**D8. A construction id that is a fixed item's.** The scope names a built item with a panel's id, and also says the measure list must not lose or swap a value through a repeated id. Two more collisions do that, so they are refused too:
+- a built item with any fixed item's id: a report's lookups take the register's row, so the built item's estimated position is left off, and every phase state from then holds two fixed items of one id;
+- a partition with a fixed item's id: on made-up rooms, an estimated fixed item with a machine moved onto it is on the measure list when the partition's id is `K-1`, and drops off it when the partition takes the item's id.
+
+A utility with a fixed item's id stays accepted: it changes a finding's class and was not seen to lose a value. The pack's clearance-gates tests give a built item a fixed item's id to have the existing item checked as placed; they use a utility row instead, which still does that.
 
 ## Risks / Trade-offs
 
 - A project's real file is refused at the pin → every message names the place; camdi-lab's data has not been checked.
 - What D1 cannot see: a row one blank cell short that also has one unquoted comma; a last cell cut mid-value; stray quotes around a row that was already short.
-- Not listed in group 1, left as today: a byte-order mark or non-UTF-8 bytes, a repeated header name, a self-crossing outline (not checked as such; D5 refuses one only when its net area is about zero), `_` inside a number, a move then `out` of one item in one phase, and a partition or utility id that is a fixed item's or begins with `#`.
+- Not listed in group 1, left as today: a byte-order mark or non-UTF-8 bytes, a repeated header name, a self-crossing outline (not checked as such; D5 refuses one only when its net area is about zero), `_` inside a number, a move then `out` of one item in one phase, a utility id that is a fixed item's, and a partition or utility id that begins with `#` (`egress-exits` specifies the partition case; a partition `#1` takes an item's records, as the `pack-facility` design says).
 
 ## Open Questions
 

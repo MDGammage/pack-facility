@@ -17,7 +17,7 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each refusal's 
 ## 3. The layout (D2, D3)
 
 - [ ] 3.1 Unused cells, per kind and action; one test per cell of D2's table, and the accepted neighbours (blank cells, extra columns, a utility's `until_phase`, an `out` note).
-- [ ] 3.2 Second move, repeated construction id, built item with a fixed item's id (panel or not; move the two clearance-gates tests that share an id to a utility row), `#` built id, second partition; superscript move number.
+- [ ] 3.2 Second move, repeated construction id, built item or partition with a fixed item's id (panel or not; move the two clearance-gates tests that share an id to a utility row), `#` built id, second partition; superscript move number.
 - [ ] 3.3 A partition outside its room; tests for each shape in D3 and for overshoot, notch and slanted walls reading as before. Change the two tests that draw a partition outside its room.
 - [ ] 3.4 `check_layout._natural` sorts an id with a superscript as text; test `collect` on `K²`.
 

@@ -16,7 +16,7 @@ Each refusal is a `RegisterError` or `LayoutError` that names the file, and the 
 - Damaged CSV, in every file the readers open: an unclosed quote, a quote that a later row closes, a row with fewer or more cells than the header.
 - Cells filled in that the row's kind (`construction.csv`) or action (`moves.csv`) does not use.
 - A second `move` of one item in one phase.
-- Repeated room ids, equipment numbers, fixed ids and construction ids; a built item with a panel's or another fixed item's id; a fixed or built item's id beginning with `#`.
+- Repeated room ids, equipment numbers, fixed ids and construction ids; a built item with a panel's id; a built item or partition with a fixed item's id; a fixed or built item's id beginning with `#`.
 - Two partitions in one room; a partition outside its room.
 - A filled `ehs.csv` panel working width or egress lane width whose source is not the authority's.
 - A room outline or an opening with no size; superscript digits in a number.

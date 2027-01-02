@@ -4,7 +4,7 @@
 Every file the register and layout readers open SHALL be refused for: a quote left open or followed by text; a record whose cell count is not the header's, blank extra cells included; a header cell holding a line break; and another cell holding a line break and at least as many commas as the header has columns, less one. The error is the reader's own and names the file, the row, and the column where there is one. Blank lines are skipped.
 
 #### Scenario: A quote a later row closes
-- **WHEN** an exit door's row opens a quote that the next row closes
+- **WHEN** an exit door's row opens a quote that the next row closes, both rows having as many cells as the header
 - **THEN** the read fails rather than returning fewer openings
 
 #### Scenario: A row cut short
@@ -12,7 +12,7 @@ Every file the register and layout readers open SHALL be refused for: a quote le
 - **THEN** the read fails at the first missing column
 
 #### Scenario: An unquoted comma
-- **WHEN** a built item's `por_ref` is written `P-4, 2`
+- **WHEN** a built item's `por_ref` is written `P-4, 2` in a row that otherwise has as many cells as the header
 - **THEN** the read fails rather than taking `2` as its last phase
 
 #### Scenario: A quote opened in the header
