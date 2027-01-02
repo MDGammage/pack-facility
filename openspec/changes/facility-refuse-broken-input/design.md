@@ -21,7 +21,7 @@ Group 1 of card D-002. Every case below was run on made-up rooms at `514e4dd` by
 | Second move | the last row wins | `read_layout` | a second row with action `move`, the same number (as an integer) and phase |
 | Repeated room, equipment number, fixed id | last one taken by the fit check or measure list | `read_register`, and `check_fit.check` | ids compared stripped, numbers as integers |
 | Repeated construction id | conflicts lost; `TypeError` | `read_layout` | any two rows, whatever their phases |
-| Built item with a panel's id | left out of the zone check | `read_layout` | a `fixed` construction id equal to the id of a fixed item with a working width |
+| Built item with a panel's id, or any fixed item's | left out of the zone check; its values drop off the measure list | `read_layout` | a `fixed` construction id equal to a `fixed.csv` id (D8) |
 | `#` id | `AttributeError`; values swapped | `read_register`, `read_layout`, `check_fit.check` | a `fixed.csv` id, or a `fixed` construction id, beginning `#` |
 | Two partitions in one room | `StopIteration` | `read_layout` | a second `partition` row for a room |
 | Partition outside its room | `TypeError`, or a split with no wall | `read_layout` | D3 |
@@ -32,9 +32,10 @@ Group 1 of card D-002. Every case below was run on made-up rooms at `514e4dd` by
 
 ## Decisions
 
-**D1. CSV shape.** `csv` strict mode (text after a closing quote); `csv.Error` becomes the file's error class; every non-blank record has as many cells as the header, blank extras included; and no cell holds both a line break and at least as many commas as the header has columns less one.
-- Strict mode alone misses a quote that a later row closes before a comma or line end. Where the two quotes are in different columns the merged row has the wrong cell count. Where they are in the same column the count is right, but the merged cell holds at least the columns less one commas. A check of 7,960 made-up placements of two stray quotes, with full-width rows, found none that passes strict mode, the count and this rule.
-- Rejected: refusing every line break in a cell. It would refuse an ordinary multi-line note, which reads correctly today.
+**D1. CSV shape.** `csv` strict mode (text after a closing quote); `csv.Error` becomes the file's error class; every non-blank record has as many cells as the header, blank extras included; no header cell holds a line break; and no other cell holds both a line break and at least as many commas as the header has columns less one.
+- Strict mode alone misses a quote that a later row closes before a comma or line end. Where the two quotes are in different columns the merged row has the wrong cell count. Where they are in the same column the count is right, but the merged cell holds at least the columns less one commas. A check of 7,960 made-up placements of two stray quotes in data rows, all of full width, found none that passes strict mode, the count and this rule.
+- A stray quote in the header closed in the last data row swallows every row, and the merged header sets the width, so no count sees it. Its header cell holds the line break.
+- Rejected: refusing every line break in a data cell. It would refuse an ordinary multi-line note, which reads correctly today. A quoted note with a line break and many commas (four in `ehs.csv` or `corridor.csv`) is refused; the message says to remove the line break. So is a multi-line column name.
 - Blank extra cells are not forgiven: the overflow of `P-4, 2` in a full row is one blank cell.
 - Blank lines are still skipped, row numbers are counted as today, and a trailing comma on the header and every row still reads. A row that leaves off trailing blank cells, or adds a trailing comma the header lacks, is now refused: it cannot be told from a damaged row.
 - `ehs.csv` keeps its "more cells than the header" message, and the last header column is named.
@@ -60,11 +61,13 @@ Columns the pack does not know stay ignored. This refuses some rows that read to
 
 **D7. Used alone.** `check_fit.check` refuses a repeated room, equipment number or fixed id, and a `#` fixed id, in a register built by hand; `measure_list.collect` calls it first. There is no row to name, so the message names the file and id. `read_layout` keeps its own repeated-room and shared-number refusals for such registers.
 
+**D8. A built item with a fixed item's id** makes every phase state from then hold two fixed items of one id, which is the repeated fixed id of the card: a report's lookups take the register's row, so the built item's estimated position is left off the measure list, and a panel of that id is not tested against it. It is refused whether or not the existing item is a panel. The pack's clearance-gates tests share an id this way to have an existing item checked as placed; they use a utility row instead, which still does that.
+
 ## Risks / Trade-offs
 
 - A project's real file is refused at the pin → every message names the place; camdi-lab's data has not been checked.
 - What D1 cannot see: a row one blank cell short that also has one unquoted comma; a last cell cut mid-value; stray quotes around a row that was already short.
-- Not listed in group 1, left as today: a byte-order mark or non-UTF-8 bytes, a repeated header name, a self-crossing outline, `_` inside a number, a move then `out` of one item in one phase, and a partition or utility id that is a fixed item's or begins with `#`.
+- Not listed in group 1, left as today: a byte-order mark or non-UTF-8 bytes, a repeated header name, a self-crossing outline (not checked as such; D5 refuses one only when its net area is about zero), `_` inside a number, a move then `out` of one item in one phase, and a partition or utility id that is a fixed item's or begins with `#`.
 
 ## Open Questions
 

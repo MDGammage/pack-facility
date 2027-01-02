@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A damaged CSV file is refused
-Every file the register and layout readers open SHALL be refused for: a quote left open or followed by text; a record whose cell count is not the header's, blank extra cells included; and a cell holding a line break and at least as many commas as the header has columns, less one. The error is the reader's own and names the file, the row, and the column where there is one. Blank lines are skipped.
+Every file the register and layout readers open SHALL be refused for: a quote left open or followed by text; a record whose cell count is not the header's, blank extra cells included; a header cell holding a line break; and another cell holding a line break and at least as many commas as the header has columns, less one. The error is the reader's own and names the file, the row, and the column where there is one. Blank lines are skipped.
 
 #### Scenario: A quote a later row closes
 - **WHEN** an exit door's row opens a quote that the next row closes
@@ -15,9 +15,17 @@ Every file the register and layout readers open SHALL be refused for: a quote le
 - **WHEN** a built item's `por_ref` is written `P-4, 2`
 - **THEN** the read fails rather than taking `2` as its last phase
 
+#### Scenario: A quote opened in the header
+- **WHEN** a header cell opens a quote that the last row closes
+- **THEN** the read fails rather than returning no rows
+
 #### Scenario: A note on two lines
 - **WHEN** a quoted note holds a line break and no comma
 - **THEN** it reads as today
+
+#### Scenario: A note on two lines with many commas
+- **WHEN** a quoted note holds a line break and at least as many commas as the header has columns, less one
+- **THEN** the read fails
 
 ### Requirement: Repeated rows and number-sign ids are refused
 The register reader SHALL refuse, naming the file, row and column: a second row of `rooms.csv` for one room; a second equipment row with the same number, compared as a number; a second fixed row with the same id; and a fixed item's id that begins with `#`, the mark of equipment.

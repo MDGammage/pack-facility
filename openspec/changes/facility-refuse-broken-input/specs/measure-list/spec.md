@@ -11,6 +11,13 @@ The pack SHALL give, by id and dimension, the estimated or unmeasured values tha
 - **WHEN** a sprinkler result rests on a room whose head height is blank
 - **THEN** that room's head height is collected as unmeasured
 
+### Requirement: Values are ranked by what they decide
+The ranking SHALL put first the value with more results, a result being one check, item or pair, and phase; then the gravest; then an estimate before an unmeasured value; then the name, where one character then decimal digits sorts first, by the digits (item numbers so run in order; a name with a digit that is not decimal there sorts as other text does). A value that decides nothing comes last.
+
+#### Scenario: One check over two phases
+- **WHEN** one value decides one check of one item or pair in two phases and another decides one check of one item or pair in one phase
+- **THEN** the first ranks above the second
+
 ## ADDED Requirements
 
 ### Requirement: Today's values come from ids that name one row

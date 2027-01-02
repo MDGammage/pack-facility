@@ -12,14 +12,14 @@ The layout reader SHALL refuse, naming the file, row and column, a non-blank cel
 - **THEN** the read fails at that cell
 
 ### Requirement: Colliding rows of a layout are refused
-The layout reader SHALL refuse, naming the file, row and column: a second `move` of one item in one phase; a second construction row with the same id, whatever its phases; a built item with the id of a fixed item that has a working width; a built item's id that begins with `#`; and a second partition of one room.
+The layout reader SHALL refuse, naming the file, row and column: a second `move` of one item in one phase; a second construction row with the same id, whatever its phases; a built item with the id of a fixed item of the register; a built item's id that begins with `#`; and a second partition of one room.
 
 #### Scenario: Two moves in one phase
 - **WHEN** `moves.csv` moves item 1 twice in Phase 1
 - **THEN** the read fails at the second row
 
-#### Scenario: A built item with a panel's id
-- **WHEN** a built item has the id of a panel of `fixed.csv`
+#### Scenario: A built item with a fixed item's id
+- **WHEN** a built item has the id of a panel or another item of `fixed.csv`
 - **THEN** the read fails at that cell
 
 #### Scenario: A second partition

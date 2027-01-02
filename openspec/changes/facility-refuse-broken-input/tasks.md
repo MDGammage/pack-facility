@@ -4,8 +4,8 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each refusal's 
 
 ## 1. The CSV reader (design D1)
 
-- [ ] 1.1 One reader in `register.py` for all four places that open a CSV: strict mode, `csv.Error` to the file's error class, cell count, line break with commas. Tests: each scenario of "A damaged CSV file is refused", in a register file and a layout file; a blank line, trailing commas on every line and a two-line note read as today.
-- [ ] 1.2 A test over every pair of positions of two stray quotes in a made-up file of full rows: each is refused or reads the same records.
+- [ ] 1.1 One reader in `register.py` for all four places that open a CSV: strict mode, `csv.Error` to the file's error class, cell count, line break in the header, line break with commas. Tests: each scenario of "A damaged CSV file is refused", in a register file and a layout file; a blank line, trailing commas on every line and a two-line note read as today.
+- [ ] 1.2 A test over every pair of positions of two stray quotes, header and data, in a made-up file of full rows with and without the optional columns: each is refused or reads the same records.
 
 ## 2. The register (D4, D5, D6, D7)
 
@@ -17,12 +17,12 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each refusal's 
 ## 3. The layout (D2, D3)
 
 - [ ] 3.1 Unused cells, per kind and action; one test per cell of D2's table, and the accepted neighbours (blank cells, extra columns, a utility's `until_phase`, an `out` note).
-- [ ] 3.2 Second move, repeated construction id, built item with a panel's id, `#` built id, second partition; superscript move number.
+- [ ] 3.2 Second move, repeated construction id, built item with a fixed item's id (panel or not; move the two clearance-gates tests that share an id to a utility row), `#` built id, second partition; superscript move number.
 - [ ] 3.3 A partition outside its room; tests for each shape in D3 and for overshoot, notch and slanted walls reading as before. Change the two tests that draw a partition outside its room.
 - [ ] 3.4 `check_layout._natural` sorts an id with a superscript as text; test `collect` on `K²`.
 
 ## 4. Documents and checks
 
-- [ ] 4.1 README: say what the readers refuse; correct the bullet that says construction ids may be shared and the measure list's paragraph on repeated and `#` ids. Run its examples.
+- [ ] 4.1 README: say what the readers refuse; correct the bullet that says construction ids may be shared and the measure list's paragraph on repeated and `#` ids, and the bullet under "What a clean result does not prove" that says a `#` fixed id and two partitions are accepted. Run its examples.
 - [ ] 4.2 All tests and `bash tools/generate.sh` pass with no file changed; for each refusal, remove the rule and see a test fail.
 - [ ] 4.3 On valid fixtures, the register, layout, findings and reports are equal before and after (compare with `origin/main`).
