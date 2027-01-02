@@ -261,7 +261,8 @@ of them are a `report` finding of the egress, doorway, sprinkler or installation
   ask to catch one.
 
 A value the list does not name is not thereby right. The list holds no position of a built item or partition unless
-its id is also in the register or has a space in it, and an id with a space is split at it in some keys.
+its id has a space in it, is an opening's, or is `#<number>` of an item of equipment, and an id with a space is split
+at it in some keys.
 
 This example goes on from the first one, in the same Python session. Every name and number in it is invented.
 
