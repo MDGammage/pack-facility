@@ -301,8 +301,8 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
             if not _sides_in_one_piece(line[0][1], thickness, reg.room(room).outline):
                 r.bad("room", "the partition would leave a side of %s in separate pieces: its centre line runs through "
                       "the room in more than one piece, or the floor beyond a face of the wall is in more than one. A "
-                      "partial wall meant this way is refused too: draw the wall where its line crosses the room once"
-                      % room)
+                      "partial wall meant this way is refused too: draw the wall where each side of the room stays in "
+                      "one piece" % room)
             position = r.dim(line, "position_basis", "position_source")
         else:
             room = r.choice("room", places)
@@ -428,9 +428,10 @@ def _walls_across(outline, y):
 
 
 def _line_pieces(outline, y0):
-    """How many pieces of the line y = y0 run through the inside of the room, with floor on both sides."""
-    return sum(1 for a, b in _spans(outline, y0, True) for c, d in _spans(outline, y0, False)
-               if min(b, d) - max(a, c) > _NOISE)
+    """The (low, high) x of each piece of the line y = y0 that runs through the inside of the room, with floor on both
+    sides."""
+    return [(max(a, c), min(b, d)) for a, b in _spans(outline, y0, True) for c, d in _spans(outline, y0, False)
+            if min(b, d) - max(a, c) > _NOISE]
 
 
 def _floor_pieces(outline, level, north):
@@ -464,7 +465,7 @@ def _floor_pieces(outline, level, north):
 def _sides_in_one_piece(y0, thickness, outline):
     """False when a partition at y = y0 would leave a side of the room in separate pieces: its centre line runs through
     the room in more than one piece, or the floor beyond a face of the wall is in more than one."""
-    return (_line_pieces(outline, y0) <= 1
+    return (len(_line_pieces(outline, y0)) <= 1
             and _floor_pieces(outline, y0 + thickness / 2, True) <= 1
             and _floor_pieces(outline, y0 - thickness / 2, False) <= 1)
 
@@ -502,14 +503,21 @@ def _reaches_wall(xs, ys, part):
 
 
 def _run_on(part, outline):
-    """The partition with its wall also run on along its centre line to the room's walls, TOL beyond them: from the
-    westmost to the eastmost point where `outline`, the room before the split, meets that line."""
+    """The partition with its wall also run on along its centre line to the room's walls, TOL beyond them: to both
+    ends of the stretch of that line, through or along the floor of `outline` (the room before the split), that holds
+    the line's way through the room."""
     (x1, y), (x2, _) = part.line
-    # A horizontal wall needs no case of its own: both of its ends are also ends of walls that are not horizontal.
-    met = [_x_at((a, b), y) for a, b in zip(outline, outline[1:] + outline[:1])
-           if a[1] != b[1] and min(a[1], b[1]) <= y <= max(a[1], b[1])]
+    stretches = []                  # of the line with floor north or south of it, touching ones joined
+    for low, high in sorted(_spans(outline, y, True) + _spans(outline, y, False)):
+        if stretches and low <= stretches[-1][1] + _NOISE:
+            stretches[-1][1] = max(stretches[-1][1], high)
+        else:
+            stretches.append([low, high])
     reach = TOL + _NOISE
-    ends = [x1, x2] + [x - reach for x in met] + [x + reach for x in met]
+    ends = [x1, x2]
+    for low, high in stretches:
+        if any(low <= a and b <= high for a, b in _line_pieces(outline, y)):
+            ends += [low - reach, high + reach]
     return replace(part, line=((min(ends), y), (max(ends), y)))
 
 

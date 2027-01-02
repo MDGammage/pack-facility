@@ -88,6 +88,24 @@ class ShortPartition(Case):
         self.same_as_full(["D1", "D2"], ((0, 10), (5, 15)), y=8, outline=NE_NOTCHED,
                           openings={"D1": span(4, 8)})
 
+    def test_a_wall_does_not_run_on_across_floor_that_is_not_the_rooms(self):
+        # The line meets the outline again on a wing east of x = 25, past a recess that is outside the room.
+        for y1, y2, outline in ((4, 8, "0 0; 31 0; 31 8; 25 8; 25 4; 20 4; 20 17; 0 17"),
+                                (8, 12, "0 0; 20 0; 20 12; 25 12; 25 8; 31 8; 31 17; 0 17")):
+            for x2 in (20, 10):
+                with self.subTest(outline=outline, x2=x2):
+                    door = {"D1": span(y1, y2)}
+                    self.assertEqual(self.cut(self.folder(0, x2, y=8, outline=outline, openings=door)), ["D2"])
+
+    def test_a_line_along_a_step_with_floor_to_the_north_only(self):
+        self.same_as_full(["D1", "D2"], ((0, 10), (5, 15)), y=8, outline="0 0; 20 0; 20 8; 31 8; 31 17; 0 17",
+                          openings={"D1": span(8, 12)})
+
+    def test_the_run_on_wall_passes_a_point_where_the_outline_touches_itself(self):
+        # East of (20, 8) the line is the north wall of floor that the line reaches at that point only.
+        outline = "0 0; 31 0; 31 8; 20 8; 20 4; 5 4; 5 8; 20 8; 20 17; 0 17"
+        self.assertEqual(self.cut(self.folder(0, 10, y=8, outline=outline, openings={"D1": span(4, 8)})), ["D1", "D2"])
+
     def test_a_wall_that_overshoots_still_lists_what_it_reaches(self):
         door = {"D1": dict(span(6, 14), x1=33, x2=33)}
         self.assertEqual(self.cut(self.folder(-5, 40, openings=door)), ["D1"])

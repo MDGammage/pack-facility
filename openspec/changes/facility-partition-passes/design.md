@@ -16,7 +16,7 @@
 
 For openings only, the test for a cut (`_reaches_wall`) takes the wall as also running along y0 to the room's own walls, 0.01 ft (`check_fit.TOL`) beyond them. A short wall then lists the openings a wall reaching both walls would list, as the existing `opening` finding, which fails the phase. Items and fixed items are still tested against the wall body alone: the conflict gate's overlaps and clear zones do not go by room, so a gap hides no overlap or clear-zone conflict, and an item standing across the line beyond the wall's end touches no wall.
 
-"The room's own walls" are the westmost and eastmost points where the outline meets y = y0, horizontal edges included. So a line that runs along a step of the outline counts to the end of the step, as a wall drawn that far would.
+"The room's own walls" are the two ends of the stretch of the line y = y0, through or along the floor, that holds the line's way through the room. So a line that goes on along a step of the outline counts to the end of the step, as a wall drawn that far would, and it does not jump floor that is not the room's to meet the outline again.
 
 Nothing listed today is dropped, and for a wall that reaches both walls only an opening within 0.01 ft of a side wall could be added.
 
@@ -34,7 +34,7 @@ The first keeps each half of the model in one piece. The second finds a piece se
 
 The pieces beyond a face are counted by cutting the floor into slabs at the outline's vertex heights and joining spans of neighbouring slabs that share a length of edge. Counting the crossings of the face line instead refuses good rooms whose extra crossing is a sliver inside the wall.
 
-The message says that a partial wall meant this way is refused too, and that the wall should be drawn where its line crosses the room once.
+The message says that a partial wall meant this way is refused too, and that the wall should be drawn where each side of the room stays in one piece.
 
 *Rejected: report the pieces.* It needs a new finding kind, and the door paths would still judge a move into a half by a room id that names two places.
 
@@ -42,7 +42,7 @@ A convex room has one piece of line and one piece of floor beyond each face, so 
 
 ### D3. What is still not caught (for the README and the review)
 
-- A wall whose body stops short of a door, by 1 ft for one, is not in it, so the doorway gate does not say it stands there or shuts the room by it. The phase still fails on the cut.
+- The doorway gate is unchanged and goes by the wall's body: a wall that stops short of a door, by 1 ft for one, is not in it. While the authority's depth is blank, the gate then does not report that door as blocked by the wall or count it as shut; with a depth given, a wall within it is short of it. The phase fails on the cut either way.
 - A recess in a side wall that lies wholly within the wall's thickness is closed by the wall's end and is not counted.
 - The floor may join two parts of a side by a strip of any width; no gate measures it (the card's "floor between a room's places and its door").
 - An opening drawn more than 0.01 ft off its room's wall is not tied to it: the readers do not check that an opening lies on an outline, so a cut can miss it.
