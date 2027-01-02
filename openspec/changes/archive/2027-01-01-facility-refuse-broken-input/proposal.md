@@ -43,4 +43,4 @@ None.
 
 ## Impact
 
-`python/facility_pack/`: `register.py`, `layout.py`, `check_fit.py`, `check_layout.py` (one sort helper), the `measure_list.py` docstring; `tests/`; `README.md`. Every caller argument and return value is unchanged. A project that pins the pack may find that its files are refused; camdi-lab's data has not been checked.
+`python/facility_pack/`: `register.py`, `layout.py`, `check_fit.py`, `check_layout.py` (one sort helper), the `measure_list.py` docstring; `tests/`; `README.md`. Every caller argument and return value is unchanged. A project that pins the pack may find that its files are refused; camdi-lab's data has been looked at only for line breaks (card D-003).
