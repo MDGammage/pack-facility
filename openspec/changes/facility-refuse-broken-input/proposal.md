@@ -36,6 +36,7 @@ None.
 - `layout-phases`: refuses unused cells, a second move, colliding ids, bad partitions and an unattributed lane width.
 - `fit-check`: refuses a register whose ids would lose or swap a value.
 - `measure-list`: today's values come from a register with unique ids; a superscript in an id no longer stops the ranking.
+- `phase-reports`: a superscript in a name no longer stops the ranking.
 - `egress-exits`: the lane width is attributed when read, and a `#` fixed id no longer reaches the gates from a file.
 
 ## Impact

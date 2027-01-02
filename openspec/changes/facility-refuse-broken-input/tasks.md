@@ -23,6 +23,6 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each refusal's 
 
 ## 4. Documents and checks
 
-- [ ] 4.1 README: say what the readers refuse; correct the bullet that says construction ids may be shared and the measure list's paragraph on repeated and `#` ids, and the bullet under "What a clean result does not prove" that says a `#` fixed id and two partitions are accepted. Run its examples.
-- [ ] 4.2 All tests and `bash tools/generate.sh` pass with no file changed; for each refusal, remove the rule and see a test fail.
-- [ ] 4.3 On valid fixtures, the register, layout, findings and reports are equal before and after (compare with `origin/main`).
+- [x] 4.1 README: say what the readers refuse; correct the bullet that says construction ids may be shared and the measure list's paragraph on repeated and `#` ids, and the bullet under "What a clean result does not prove" that says a `#` fixed id and two partitions are accepted. Run its examples.
+- [x] 4.2 All tests and `bash tools/generate.sh` pass with no file changed; for each refusal, remove the rule and see a test fail.
+- [x] 4.3 On valid fixtures, the register, layout, findings and reports are equal before and after (compare with `origin/main`).

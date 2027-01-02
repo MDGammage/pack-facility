@@ -13,8 +13,8 @@ in a phase before the partition's may name the room by its unsplit name; the ite
 same way.
 
 The reader refuses a row that fills a cell its kind or action does not use, a second move of an item in one phase,
-a construction id that is repeated or would be taken for another item's, a second partition of a room, and a
-partition that does not stand in its room.
+a repeated construction id, a built item or partition with the id of a fixed item of the register, a built item's id
+that begins with "#", a second partition of a room, and a partition that does not stand in its room.
 
 The phases, the undecided items, the gates' figures, the panel rules, the test of which items need a clear zone and
 the authority are the caller's: `read_layout` takes them, and none has a default.

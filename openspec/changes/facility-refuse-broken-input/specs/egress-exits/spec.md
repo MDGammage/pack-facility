@@ -8,7 +8,7 @@ The gate SHALL check the lane at the authority's width. While it is blank and th
 - **THEN** the result names the door whose width stands in
 
 ### Requirement: The three gates return findings as data and need no CAD application
-They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only. The readers refuse a fixed or built item whose id begins with `#`, the mark of equipment. In a state built by hand the lane classes bodies by id, so such an item and the equipment with that number can take each other's class, and the doorway gate raises an error.
+They SHALL return records, MUST NOT print or write a report, and SHALL run with the Python standard library only. The readers refuse a fixed or built item whose id begins with `#`, the mark of equipment. In a state built by hand the lane classes bodies by id, so such an item that the gates count and the equipment with that number can take each other's class, and the doorway gate raises an error.
 
 #### Scenario: A machine with no CAD installed
 - **WHEN** the gates are imported and run

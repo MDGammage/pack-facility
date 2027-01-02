@@ -307,7 +307,8 @@ def _line_break(text):
 
 
 def _table(lines, fname, row_class, columns):
-    """(header, rows) of one CSV file, each row a `row_class` numbered from 2; blank lines are skipped. A file that
+    """(header, rows) of one CSV file, each row a `row_class` numbered from 2. The first line is the header, blank or not,
+    and blank lines after it are skipped. A file that
     lacks one of `columns` is refused, and so is one with these signs of damage, which could otherwise read with rows or
     cells lost: a quoted cell left open or with text after its closing quote, a header cell with a line break, a row
     whose cell count is not the header's, and a cell with both a line break and as many commas as a whole row has
