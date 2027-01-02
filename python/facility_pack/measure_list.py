@@ -4,11 +4,11 @@ collect() gives the estimated and unmeasured values the fit check and the phase 
 the blank head height behind a sprinkler result; rank_key() orders them. select_first() picks, from the values a
 product asks for, those that decide a result and those the product's own priorities name. _walls() gives a plan
 rectangle's distance from the nearer west or east and the nearer south or north wall it faces, slanted walls not
-counted. The list holds no position of a built item or partition whose id has no space and is not also in the register
-(an id with a space is split, and its position is then listed). Today's values are looked up by id
-(equipment as "#<number>", then the fixed items, a later row replacing an earlier one), so where an id repeats, or a
-fixed id starts with "#", a fit failure's values can be missing, or a placement result given that the fit check does
-not give. A value it does not name is not thereby right.
+counted. The list holds no position of a built item or partition unless its id has a space in it (such an id is split,
+and one beginning "the " is taken for the corridor clear width, with no position listed), is an opening's, or is
+"#<number>" of an item of equipment. Today's values are looked up by id (equipment as "#<number>", a fixed item by its
+own), and the fit check, which collect() runs first, refuses a register in which an id would name two of them. A value
+it does not name is not thereby right.
 """
 from dataclasses import dataclass
 
@@ -62,8 +62,8 @@ class Deciding:
 
 def collect(reg, lay):
     """{(key, what): Deciding} for the values of today's fit findings, those the phase reports list behind their
-    results (except a position a move gives, or that of a built item or partition whose id has no space and is not in
-    the register), and the blank head height of a room with a sprinkler result. A report does not list every estimate
+    results (except a position a move gives, any position under the "#<number>" of an item from the phase it moves, or
+    one of a built item or partition that the module docstring says is not held), and the blank head height of a room with a sprinkler result. A report does not list every estimate
     a result turns on. key is an item's, fixed item's, opening's or construction item's id, a room, or "corridor";
     what is the dimension as the gates name it (footprint, position, height, clear width, clear zone depth, outline,
     ceiling height, ...). Today's values are looked up by id, as the module docstring says. In the values taken from a
@@ -91,7 +91,7 @@ def collect(reg, lay):
             add(name, "position", result)
 
     outlines = {r.room: r for r in reg.rooms}
-    for name, obj in est.items():             # a "#" id past its room's wall; for equipment the fit check fails it
+    for name, obj in est.items():             # equipment past its room's wall, which the fit check fails
         room = outlines[obj.room]
         past = check_fit.outside_by(check_fit.footprint(obj), room.outline) if name.startswith("#") else 0.0
         if past > 0:

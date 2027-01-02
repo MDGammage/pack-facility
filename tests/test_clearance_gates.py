@@ -92,14 +92,14 @@ class Sprinkler(Gate):
         self.assertEqual(self.found(fixed=[lanes.mounted(5, 16, 8, h=2)]), {})
 
     def test_a_fixed_item_with_the_id_of_a_standing_construction_item_is_checked_as_placed(self):
-        # the register's M1 reaches the ceiling; the construction item of the same id stands well below it
+        # the register's M1 reaches the ceiling; a utility of the same id stands as a construction item
         found = check_layout.sprinkler(*self.state(fixed=[lanes.mounted(5, 16, 8, h=2)],
-                                                   construction=[built(id="M1", h=3)]))
+                                                   construction=[layouts.utility(id="M1", room="HALL", phase="1")]))
         self.assertEqual([(f.a, f.cls, f.facts["top_ft"]) for f in found], [("M1", "fail", 10.0)])
 
     def test_that_fixed_item_is_not_checked_before_the_construction_item_stands(self):
         found = check_layout.sprinkler(*self.state(phase=0, fixed=[lanes.mounted(5, 16, 8, h=2)],
-                                                   construction=[built(id="M1", h=3)]))
+                                                   construction=[layouts.utility(id="M1", room="HALL", phase="1")]))
         self.assertEqual(found, [])
 
 

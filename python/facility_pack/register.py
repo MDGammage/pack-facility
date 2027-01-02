@@ -3,11 +3,13 @@
 Every dimension is a Dim: its value, its basis (measured, spec or estimated) and its source. Plan positions are
 feet in the facility's frame: x east, y north, from its origin.
 Equipment and fixed items are placed by their centre, with rotation 0 or 90 degrees; at 0 the width W runs
-along x and the depth D along y. A malformed row stops the read with its file, row and column named.
+along x and the depth D along y. A malformed row stops the read with its file, row and column named. So does a CSV
+file that `_table` finds damaged; a fault the CSV parser finds has no column. One room, equipment number or fixed id
+has one row, no fixed id begins with "#", the mark of equipment, and no room outline or opening is without a size.
 
 Every number is finite, every size is at least MIN_SIZE and no body is below the floor, so no zero, negative or
 non-finite value empties a zone or a body; an electrical panel has a clear zone at least as deep and as wide as the
-panel rules ask, and the safety authority's width is read from ehs.csv.
+panel rules ask, and the safety authority's width is read from ehs.csv, where its source says it is the authority's.
 
 The rooms, the panel rules, the test of which items need a clear zone, the authority and the head-height check's
 citation are the caller's: `read_register` takes them, and none has a default.
@@ -40,8 +42,7 @@ COLUMNS = {
 }
 EHS_COLUMNS = ["figure", "value_ft", "source", "por_ref", "note"]
 PANEL_WIDTH_FIGURE = "panel_working_width"
-# The free depth in front of an exit. Only the authority's number may decide it, so its source is held to more than the
-# other figures'.
+# The free depth in front of an exit.
 EXIT_DEPTH_FIGURE = "exit_front_depth"
 EHS_FIGURES = ("egress_lane_width", PANEL_WIDTH_FIGURE, EXIT_DEPTH_FIGURE)    # one row each in ehs.csv
 FULL_DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
@@ -177,11 +178,13 @@ def _check_authority(authority):
 
 
 class _Row:
+    error = RegisterError
+
     def __init__(self, fname, n, row):
         self.fname, self.n, self.row = fname, n, row
 
     def bad(self, col, msg):
-        raise RegisterError("%s row %d column %s: %s" % (self.fname, self.n, col, msg))
+        raise self.error("%s row %d column %s: %s" % (self.fname, self.n, col, msg))
 
     def text(self, col, required=True):
         v = (self.row.get(col) or "").strip()
@@ -243,11 +246,10 @@ class _Row:
 
     def ehs_figure(self, authority):
         """The authority's figure of an ehs.csv row: Dim(value in ft, its name, source), or None while it is TBD. A
-        row with more cells than the header, a source that begins with a number other than a full date (a decimal
-        comma reads 3,5 as 3 ft with a source that begins "5"), or a source with no value, is refused, so a figure
-        the authority gave is not narrowed or dropped unsaid."""
-        if None in self.row:
-            self.bad("note", "more cells than the header: a comma too many, or a text with a comma not quoted")
+        source that begins with a number other than a full date (a decimal comma reads 3,5 as 3 ft with a source that
+        begins "5"), or a source with no value, is refused, so a figure the authority gave is not narrowed or dropped
+        unsaid. So is a value whose source does not say it is the authority's (`_from_authority`), so that no unattributed
+        value of ehs.csv stands for the register's width or decides a gate."""
         if not self.text("value_ft", required=False):
             if self.text("source", required=False):
                 self.bad("value_ft", "empty, but source is filled")
@@ -255,10 +257,11 @@ class _Row:
         source = self.text("source")
         if SPLIT_TAIL.match(source):
             self.bad("source", "%r begins with a number: is value_ft written with a decimal comma? If not, begin the "
-                     "source with a word or a full date (2026-12-03), e.g. %s" % (source, authority.code_example))
-        if self.text("figure", required=False) == EXIT_DEPTH_FIGURE and not _from_authority(source, authority.name):
+                     "source with %s and give the full date, e.g. %s; a code such as %s goes after them"
+                     % (source, authority.name, authority.attribution_example, authority.code_example))
+        if not _from_authority(source, authority.name):
             self.bad("source", "%r does not attribute %s to %s: begin it with %s, give the full date and leave out %s, "
-                     "e.g. %s" % (source, EXIT_DEPTH_FIGURE, authority.name, authority.name,
+                     "e.g. %s" % (source, self.text("figure"), authority.name, authority.name,
                                   ", ".join(PLACEHOLDER_WORDS), authority.attribution_example))
         return Dim(self.size("value_ft"), authority.name, source)
 
@@ -299,17 +302,60 @@ def _from_authority(source, name):
             and not any(w in source.lower() for w in PLACEHOLDER_WORDS))
 
 
+def _line_break(text):
+    return "\n" in text or "\r" in text
+
+
+def _table(lines, fname, row_class, columns):
+    """(header, rows) of one CSV file, each row a `row_class` numbered from 2. The first line is the header, blank or not,
+    and blank lines after it are skipped. A file that
+    lacks one of `columns` is refused, and so is one with a quoted cell left open or with text after its closing quote,
+    a row whose cell count is not the header's, or a line break in any cell. No cell can then run over lines, so a
+    quote closed in a later row, which can keep the cell count, cannot join two rows (card D-003 A)."""
+    records = []
+    try:
+        for cells in csv.reader(lines, strict=True):
+            if cells or not records:    # the first record is the header, blank or not
+                records.append(cells)
+    except csv.Error as e:
+        raise row_class.error("%s row %d: damaged CSV (%s): is a quote left open, or text after a closing one?"
+                              % (fname, len(records) + 1, e)) from None
+    header = records[0] if records else []
+    for i, name in enumerate(header):
+        if _line_break(name):
+            raise row_class.error("%s row 1 column %d: the column name %r holds a line break: is a quote left open?"
+                                  % (fname, i + 1, name[:40]))
+    missing = [c for c in columns if c not in header]
+    if missing:
+        raise row_class.error("%s: missing column %s" % (fname, missing[0]))
+    names = [name or str(i + 1) for i, name in enumerate(header)]    # a column with no name goes by its number
+    rows = []
+    for n, cells in enumerate(records[1:], 2):
+        row = row_class(fname, n, dict(zip(header, cells)))
+        if len(cells) > len(header):
+            row.bad(names[-1], "more cells than the header: a comma too many, or a text with a comma not quoted")
+        if len(cells) < len(header):
+            row.bad(names[len(cells)], "the row ends before this column: it has %d cells, the header %d"
+                    % (len(cells), len(header)))
+        for name, value in zip(names, cells):
+            if _line_break(value):
+                row.bad(name, "the cell holds a line break, as when a quote runs on into a later row: remove the line "
+                        "break")
+        rows.append(row)
+    return header, rows
+
+
+def _read(folder, fname, row_class, columns):
+    with open(os.path.join(folder, fname), newline="", encoding="utf-8") as f:
+        return _table(f, fname, row_class, columns)
+
+
 def _rows(folder, fname):
-    path = os.path.join(folder, fname)
-    with open(path, newline="", encoding="utf-8") as f:
-        rd = csv.DictReader(f)
-        missing = [c for c in COLUMNS[fname] if c not in (rd.fieldnames or [])]
-        if missing:
-            raise RegisterError("%s: missing column %s" % (fname, missing[0]))
-        present = [c for c in OPTIONAL.get(fname, []) if c in (rd.fieldnames or [])]
-        if present and len(present) != len(OPTIONAL[fname]):
-            raise RegisterError("%s: missing column %s" % (fname, next(c for c in OPTIONAL[fname] if c not in present)))
-        return [_Row(fname, i + 2, row) for i, row in enumerate(rd)]
+    header, rows = _read(folder, fname, _Row, COLUMNS[fname])
+    present = [c for c in OPTIONAL.get(fname, []) if c in header]
+    if present and len(present) != len(OPTIONAL[fname]):
+        raise RegisterError("%s: missing column %s" % (fname, next(c for c in OPTIONAL[fname] if c not in present)))
+    return rows
 
 
 def _outline(r):
@@ -322,7 +368,23 @@ def _outline(r):
         r.bad("outline", "a closed outline needs at least three 'x y' points")
     if not all(math.isfinite(v) for p in pts for v in p):
         r.bad("outline", "every point must be finite")
+    if _no_size(pts):
+        r.bad("outline", "the outline has no size: its area divided by its longest distance is below %g ft"
+              % MIN_SIZE)
     return pts
+
+
+def _no_size(pts):
+    """Whether the closed outline's net (signed) area, divided by the greatest distance between two of its points, is below
+    MIN_SIZE. Points on one line enclose nothing, and an outline that crosses itself counts its net area."""
+    longest = max(math.dist(a, b) for a in pts for b in pts)
+    if not longest:
+        return True
+    ax, ay = pts[0]                           # measured from the first point, so a far origin loses no digits
+    rel = [(x - ax, y - ay) for x, y in pts]
+    twice = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(rel, rel[1:] + rel[:1]))
+    # the margin is for float noise; `not >=` also refuses the NaN that an overflowing product gives
+    return not abs(twice) / 2 / longest >= MIN_SIZE - 1e-9
 
 
 def _install(r):
@@ -346,13 +408,7 @@ def read_corridor(folder):
     may be absent (read as blank); a row of any other figure is refused."""
     if not os.path.exists(os.path.join(folder, "corridor.csv")):
         return None
-    with open(os.path.join(folder, "corridor.csv"), newline="", encoding="utf-8") as f:
-        rd = csv.DictReader(f)
-        cols = ["figure", "value_ft", "basis", "source", "note"]
-        missing = [c for c in cols if c not in (rd.fieldnames or [])]
-        if missing:
-            raise RegisterError("corridor.csv: missing column %s" % missing[0])
-        rows = [_Row("corridor.csv", i + 2, row) for i, row in enumerate(rd)]
+    rows = _read(folder, "corridor.csv", _Row, ["figure", "value_ft", "basis", "source", "note"])[1]
     found = None
     for n, r in enumerate(rows):
         if r.text("figure") != "corridor_width":
@@ -370,15 +426,9 @@ def read_panel_width(folder, authority):
     reads as blank here, so the fit check reads a register without the layout's files; a layout read has to require
     each figure's row and check the other figures' values."""
     _check_authority(authority)
-    path = os.path.join(folder, "ehs.csv")
-    if not os.path.exists(path):
+    if not os.path.exists(os.path.join(folder, "ehs.csv")):
         return None
-    with open(path, newline="", encoding="utf-8") as f:
-        rd = csv.DictReader(f)
-        missing = [c for c in EHS_COLUMNS if c not in (rd.fieldnames or [])]
-        if missing:
-            raise RegisterError("ehs.csv: missing column %s" % missing[0])
-        rows = [_Row("ehs.csv", i + 2, row) for i, row in enumerate(rd)]
+    rows = _read(folder, "ehs.csv", _Row, EHS_COLUMNS)[1]
     for r in rows:    # a misspelled figure that carries something is not read past as TBD
         if r.text("figure", required=False) not in EHS_FIGURES and \
                 (r.text("value_ft", required=False) or r.text("source", required=False)):
@@ -401,6 +451,8 @@ def read_register(folder, rooms, panel, needs_zone, authority, head_rule):
     reg = Register()
     for r in _rows(folder, "rooms.csv"):
         name = r.choice("room", rooms)
+        if any(x.room == name for x in reg.rooms):
+            r.bad("room", "%s is given twice" % name)
         outline = _outline(r)
         reg.rooms.append(Room(name, outline, r.dim(outline, "outline_basis", "outline_source"),
                               r.dim(r.size("height_ft"), "height_basis", "height_source"), r.text("ceiling"),
@@ -415,15 +467,21 @@ def read_register(folder, rooms, panel, needs_zone, authority, head_rule):
     for r in _rows(folder, "openings.csv"):
         if any(o.id == r.text("id") for o in reg.openings):
             r.bad("id", "%s is given twice" % r.text("id"))
+        oid, room_a = r.text("id"), r.choice("room_a", tuple(sorted(known)))
+        room_b = r.choice("room_b", tuple(sorted(places)))
+        p1, p2 = (r.num("x1"), r.num("y1")), (r.num("x2"), r.num("y2"))
+        if round(math.dist(p1, p2), 6) < MIN_SIZE:
+            r.bad("x2", "the opening has no size: its ends must be at least %g ft (0.6 in.) apart" % MIN_SIZE)
         reg.openings.append(Opening(
-            r.text("id"), r.choice("room_a", tuple(sorted(known))), r.choice("room_b", tuple(sorted(places))),
-            (r.num("x1"), r.num("y1")), (r.num("x2"), r.num("y2")),
+            oid, room_a, room_b, p1, p2,
             r.dim(r.size("clear_width_ft"), "basis", "source"), r.choice("kind", OPENING_KINDS),
             r.choice("exit", ("yes", "no")) == "yes", r.optional_dim("height_ft", "height_basis", "height_source")))
     for r in _rows(folder, "equipment.csv"):
         num = r.text("number")
-        if not num.isdigit():
+        if not num.isdecimal():    # isdigit() also passes a superscript or circled digit, which int() cannot read
             r.bad("number", "not a whole number: %r" % num)
+        if any(e.number == int(num) for e in reg.equipment):
+            r.bad("number", "item #%d is given twice" % int(num))
         rot = r.num("rot_deg")
         if rot not in (0, 90):
             r.bad("rot_deg", "rotation must be 0 or 90, not %g" % rot)
@@ -436,8 +494,13 @@ def read_register(folder, rooms, panel, needs_zone, authority, head_rule):
     for r in _rows(folder, "fixed.csv"):
         kind, label = r.text("kind"), r.text("label", required=False)
         side, clear, width = r.zone(kind, label, panel, needs_zone)
+        fid = r.text("id")
+        if fid.startswith("#"):
+            r.bad("id", "%s begins with #, the mark of equipment" % fid)
+        if any(f.id == fid for f in reg.fixed):
+            r.bad("id", "%s is given twice" % fid)
         reg.fixed.append(Fixed(
-            r.text("id"), kind, label, r.choice("room", tuple(sorted(known))),
+            fid, kind, label, r.choice("room", tuple(sorted(known))),
             r.choice("shape", SHAPES), r.num("x_ft"), r.num("y_ft"), r.size("w_ft"), r.size("d_ft"), r.size("h_ft"),
             r.above_floor("z_ft"), r.dim((r.num("x_ft"), r.num("y_ft")), "position_basis", "position_source"), side,
             clear, width))

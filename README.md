@@ -6,7 +6,7 @@ The pack needs only Python's standard library. Put its `python/` folder on the i
 
 | The pack gives | What it does |
 |---|---|
-| `facility_pack.register` | reads a register's CSV files and refuses a malformed row |
+| `facility_pack.register` | reads a register's CSV files and refuses a damaged file or a malformed row |
 | `facility_pack.zones` | the plan geometry of clear zones |
 | `facility_pack.check_fit` | equipment outside its room, overlaps and clear-zone encroachments, as records |
 | `facility_pack.check_register` | whether a cited source will do for a manufacturer's document, a building drawing or a measured value |
@@ -74,6 +74,38 @@ It prints no failure and one overlap, of the two saws:
 []
 [{'a': '#1', 'b': '#2', 'overlap_ft': 1.0}]
 ```
+
+## What the readers refuse
+
+A `RegisterError` or a `LayoutError` from `read_register` or `read_layout` names the file, and the row and column or the
+id concerned where it can. Save the files as UTF-8 without a byte-order mark: other bytes can stop a read with a bare
+`UnicodeDecodeError`, and a mark is reported as a missing first column.
+
+Each CSV file they open is refused as damaged for:
+
+- a quoted cell left open, or with text after its closing quote;
+- a row with fewer or more cells than the header, blank ones included: a row may not leave off its trailing blank cells;
+- a line break in any cell, a column name among them: write each note on one line.
+
+So no row can run over two lines, and a stray quote cannot join two rows. These signs do not catch every damaged file: a
+stray quote or comma can still leave a row with the header's count.
+
+Among other things, `read_register` also refuses:
+
+- a second row of `rooms.csv` for one room, a second equipment row with one number (`1` and `01` are one) and a second
+  row of `fixed.csv` or `openings.csv` with one id;
+- a fixed item's id that begins with `#`, the mark of equipment;
+- a room outline whose net area divided by its longest distance is below 0.05 ft (where an outline crosses itself,
+  parts drawn in opposite directions cancel), and an opening whose ends are less than 0.05 ft apart;
+- an equipment number with a superscript or circled digit.
+
+A filled figure of `ehs.csv` is refused unless its source begins with the authority's name, holds a full date and has
+none of `tbd`, `assumption` or `estimate`. `read_register` holds the panel working width to this, and `read_layout` all
+three figures.
+
+`facility_pack.check_fit.check`, which `collect` runs first, refuses a register that repeats a room, an equipment number
+or a fixed id, or has a fixed id beginning `#`, however the register was made. What `read_layout` also refuses is under
+[Layouts](#layouts).
 
 ## Cited sources
 
@@ -189,12 +221,22 @@ A product passes these, and none has a default:
 | `scale` | the uncertainty of a dimension scaled from a drawing, as a fraction |
 | `sprinkler_clear_ft` | the clear depth below the sprinkler heads |
 
+Among other things, beside a damaged file and a malformed row, `read_layout` refuses:
+
+- a filled cell the row does not use: `x_ft`, `y_ft`, `w_ft`, `d_ft`, `h_ft` or `z_ft` on a partition; `x1`, `y1`,
+  `x2`, `y2` or `thickness_ft` on a built item; any of those, or a position basis or source, on a utility; and
+  `to_room`, `x_ft`, `y_ft`, `rot_deg`, or a position basis or source, on an `out` move;
+- a second `move` of one item in one phase;
+- a second row of `construction.csv` with one id, whatever the two rows' phases;
+- a built item or partition with the id of an item of `fixed.csv`, and a built item's id that begins with `#`;
+- a second partition of one room;
+- a partition that does not stand in its room: no piece of its centre line longer than 0.01 ft is inside the outline
+  and more than 0.01 ft from every wall. One that overshoots a wall, or stops short of one, still reads.
+
 Among the things the reader does not check, these need care:
 
 - A built item reaches `needs_zone` with the kind `fixed`, so the function must know a panel by its label. One that
   reads only the kind accepts a built panel with no clear zone. The first example's reads both.
-- Two construction rows may share an id. A fixed item that shares its id with a built panel is not tested against
-  that panel's clear zone.
 - `reg` must be read from the same folder, with the same authority: the conflict gate takes the panel's working-space
   width from it.
 
@@ -211,16 +253,15 @@ of them are a `report` finding of the egress, doorway, sprinkler or installation
 - `collect(reg, lay)` gives, by `(id, dimension)`, the estimated and unmeasured values that the reports list behind
   results (not a position a move gives), today's fit findings included, and a blank head height behind a sprinkler
   result. Not every value behind a result is listed: for one, no height behind an egress finding or behind an overlap
-  that is not with a station. Today's values are looked up by id: where an equipment or fixed id repeats, or a fixed
-  id starts with `#`, a fit failure's values can be missing, or a placement result added that the fit check does not
-  give.
+  that is not with a station. Today's values are looked up by id, which the fit check's refusals keep to one row.
 - `select_first(asked, found, priorities)` picks, from the values the product still asks for, those that decide a
   result, then those its priorities name. `priorities` is the product's `{(id, dimension): reason}` and has no default.
   A priority for a value not asked for is ignored, so a misspelt key is too: compare `set(priorities)` with what you
   ask to catch one.
 
 A value the list does not name is not thereby right. The list holds no position of a built item or partition unless
-its id is also in the register or has a space in it, and an id with a space is split at it in some keys.
+its id has a space in it, is an opening's, or is `#<number>` of an item of equipment, and an id with a space is split
+at it in some keys.
 
 This example goes on from the first one, in the same Python session. Every name and number in it is invented.
 
@@ -323,5 +364,6 @@ lists further gaps that are known. Among them:
   not listed and gets no station rule: in the last phase a machine the layout has not placed, on top of it, does not
   fail. Where the `eye wash` stands on the floor with its top more than 0.1 ft up, the overlap is only reported (or
   waits, for an undecided machine); where it is mounted or lies flush with the floor, no overlap with it is found.
-- The readers accept some rows that hide a body or make the gates raise: for example, a fixed item whose id begins with
-  `#`, or two partitions of one room.
+- The readers accept some rows that are misread or make the gates raise. A size or coordinate written `1_5` is read as 15. A built
+  item in a doorway whose id ends in ` wall` can make `phases` raise, and a machine in `equipment.csv` at an `x_ft` of
+  `1e200` can make `collect` raise.

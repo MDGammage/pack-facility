@@ -40,7 +40,7 @@ A report SHALL list, with value, basis, source and results, the estimates it att
 
 #### Scenario: Names
 - **WHEN** two values tie on the other keys
-- **THEN** a name of one character then digits comes before other names, by the digits and then the rest of it, its first character not compared; others are alphabetical
+- **THEN** a name of one character then decimal digits comes before other names, by the digits and then the rest of it, its first character not compared; others are alphabetical
 
 #### Scenario: A measured value
 - **WHEN** a value's basis is `measured`

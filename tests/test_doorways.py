@@ -272,7 +272,13 @@ class Unmeasurable(Doorways):
         self.assertEqual(self.door(result, opening).cls, "fail")
 
     def test_ends_the_tolerance_apart_give_no_length(self):
-        r = self.gate(openings=exit_with(y1="0", y2="0.01"))
+        # the register reader refuses such an opening, so it is made by hand
+        d = lanes.folder(self)
+        reg = lanes.read_register(d)
+        lay = lanes.read(d, reg)
+        (exit_opening,) = [o for o in reg.openings if o.id == "D2"]
+        exit_opening.p1, exit_opening.p2 = (50.0, 0.0), (50.0, 0.01)
+        r = check_layout.doorways(layout.state(reg, lay, 1), lay)
         self.assert_not_checked(r, "D2", "no_length")
 
     def test_a_slanted_opening(self):
@@ -396,10 +402,15 @@ class Edges(Doorways):
         self.assertEqual(self.side(r, "D3", "NORTH S").depth, 0.0)
 
     def test_the_nearer_of_two_partitions_limits(self):
-        # a partition is taken by where it is: K-1 is recorded in SOUTH and drawn across D3's north side
-        walls = [lanes.partition("SOUTH", 21.7, 5, 20, id="K-1"), lanes.partition("NORTH", 23, 5, 20, id="K-2")]
+        # a partition is taken by where it is: K-1 is recorded in SOUTH and drawn across D3's north side. The reader
+        # refuses a partition outside its room, so its line is moved after the read
+        walls = [lanes.partition("SOUTH", 6, 5, 20, id="K-1"), lanes.partition("NORTH", 23, 5, 20, id="K-2")]
         for construction in (walls, walls[::-1]):
-            side = self.side(self.gate(figures=depth(3.5), construction=construction), "D3", "NORTH S")
+            d = lanes.folder(self, figures=depth(3.5), construction=construction)
+            reg = lanes.read_register(d)
+            lay = lanes.read(d, reg, layout.GateRules(**lanes.RULES))
+            next(c for c in lay.construction if c.id == "K-1").line = ((5.0, 21.7), (20.0, 21.7))
+            side = self.side(check_layout.doorways(layout.state(reg, lay, 1), lay), "D3", "NORTH S")
             self.assertEqual((round(side.depth, 3), side.limiter_key), (1.5, "K-1"))
 
 

@@ -123,36 +123,35 @@ class Zones(unittest.TestCase):
 
 
 class TodayById(Lanes):
-    """Today's values are looked up by id: a fixed item's row replaces an equipment's of the same id."""
+    """Today's values are looked up by id, and an id that names two rows is refused, so none is lost or swapped."""
     ROOMS = [dict(lanes.room(n), outline_basis="estimated") for n in lanes.ROOMS]
-    PRESS = item(1, "press", "NORTH", 40, 26, estimated=("position",))
+    PRESS = item(1, "press", "NORTH", 40, 26, estimated=("position",))       # past NORTH's east wall
+    SAW = item(3, "saw", "NORTH", 10, 25)
 
-    def both(self, **files):
-        """What the fit check fails, and what collect() gives."""
-        d = lanes.folder(self, rooms=self.ROOMS, **files)
+    def read(self):
+        d = lanes.folder(self, rooms=self.ROOMS, equipment=[self.PRESS, self.SAW],
+                         fixed=[lanes.mounted(10, 25, 9, h="0.5", room_name="NORTH")])
         reg = lanes.read_register(d)
-        failed = [(f["number"], f["name"]) for f in check_fit.check(reg)[0]]
-        return failed, measure_list.collect(reg, lanes.read(d, reg))
+        return reg, lanes.read(d, reg)
 
-    def test_a_fixed_item_with_an_items_number_hides_its_failure(self):
-        failed, found = self.both(equipment=[self.PRESS],
-                                  fixed=[lanes.mounted(10, 25, 9, h="0.5", id="#1", room_name="NORTH")])
-        self.assertEqual(failed, [(1, "press")])
-        self.assertNotIn(("#1", "position"), found)
-        self.assertNotIn(("NORTH", "outline"), found)
+    def test_a_failing_items_values_are_listed_and_selected(self):
+        found = measure_list.collect(*self.read())
+        asked = [("#1", "position"), ("NORTH", "outline")]
+        self.assertEqual(sorted(v for v, _ in measure_list.select_first(asked, found, {})), sorted(asked))
+        for key, what in asked:
+            self.assertIn(("placement", ("#1",), TODAY, "fail"), seen(found, key, what))
 
-    def test_a_later_row_of_the_same_number_replaces_the_earlier_one(self):
-        failed, found = self.both(equipment=[self.PRESS, item(1, "saw", "NORTH", 10, 25)])
-        self.assertEqual(failed, [(1, "press")])
-        self.assertNotIn(("#1", "position"), found)
-        self.assertNotIn(("NORTH", "outline"), found)
+    def test_a_fixed_item_with_an_items_mark_gives_no_list(self):
+        reg, lay = self.read()
+        reg.fixed[0].id = "#1"                      # it would take the press's place in the lookup
+        with self.assertRaisesRegex(register.RegisterError, "fixed.csv: id #1 begins with #"):
+            measure_list.collect(reg, lay)
 
-    def test_a_fixed_id_with_the_number_sign_is_judged_though_the_fit_check_fails_nothing(self):
-        cabinet = lanes.mounted(40, 25, 9, h="0.5", id="#cabinet", room_name="NORTH", position_basis="estimated")
-        failed, found = self.both(equipment=[], fixed=[cabinet])
-        self.assertEqual(failed, [])
-        for key, what in (("#cabinet", "position"), ("NORTH", "outline")):
-            self.assertEqual(seen(found, key, what), [("placement", ("#cabinet",), TODAY, "fail")])
+    def test_a_second_item_of_one_number_gives_no_list(self):
+        reg, lay = self.read()
+        reg.equipment[1].number = 1                 # the later row would replace the press
+        with self.assertRaisesRegex(register.RegisterError, "equipment.csv: item #1 is given twice"):
+            measure_list.collect(reg, lay)
 
 
 class Places(Lanes):
@@ -275,9 +274,8 @@ class Rank(unittest.TestCase):
         even = [result(phase=1, cls="estimates"), result(phase=2, cls="estimates")]
         self.assertEqual(self.order(a=(even, False), b=(mixed, False)), ["b", "a"])
 
-    def test_a_superscript_digit_is_refused(self):
-        with self.assertRaises(ValueError):
-            measure_list.rank_key("A\u00b2 height", [], False)
+    def test_a_name_with_a_superscript_digit_sorts_as_text(self):
+        self.assertEqual(measure_list.rank_key("A\u00b2 height", [], False)[-1], (1, 0, "A\u00b2 height"))
 
     def test_the_gravest_comes_next(self):
         self.assertEqual(self.order(a=([result(cls="report")], False), b=([result(cls="fail")], False)), ["b", "a"])
