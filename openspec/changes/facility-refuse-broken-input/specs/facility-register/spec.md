@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A damaged CSV file is refused
-Every file the register and layout readers open SHALL be refused for: a quote left open or followed by text; a record whose cell count is not the header's, blank extra cells included; a header cell holding a line break; and another cell holding a line break and at least as many commas as the header has columns, less one. The error is the reader's own and names the file, the row, and the column where there is one. Blank lines are skipped.
+Every file the register and layout readers open SHALL be refused for: a quoted cell left open or with text after its closing quote; a record whose cell count is not the header's, blank extra cells included; a header cell holding a line break; and another cell holding a line break and at least as many commas as the header has columns, less one. The error is the reader's own and names the file, the row, and the column where there is one. Blank lines are skipped.
 
 #### Scenario: A quote a later row closes
 - **WHEN** an exit door's row opens a quote that the next row closes, both rows having as many cells as the header

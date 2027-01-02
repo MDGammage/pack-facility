@@ -16,7 +16,6 @@ The phases, the undecided items, the gates' figures, the panel rules, the test o
 the authority are the caller's: `read_layout` takes them, and none has a default.
 """
 import copy
-import csv
 import os
 import sys
 from dataclasses import dataclass, field
@@ -116,8 +115,7 @@ class State:
 
 
 class _Row(register._Row):
-    def bad(self, col, msg):
-        raise LayoutError("%s row %d column %s: %s" % (self.fname, self.n, col, msg))
+    error = LayoutError
 
     def phase(self, phases):
         v = self.text("phase")
@@ -144,12 +142,7 @@ class _Row(register._Row):
 
 
 def _rows(folder, fname):
-    with open(os.path.join(folder, fname), newline="", encoding="utf-8") as f:
-        rd = csv.DictReader(f)
-        missing = [c for c in COLUMNS[fname] if c not in (rd.fieldnames or [])]
-        if missing:
-            raise LayoutError("%s: missing column %s" % (fname, missing[0]))
-        return [_Row(fname, i + 2, row) for i, row in enumerate(rd)]
+    return register._read(folder, fname, _Row, COLUMNS[fname])[1]
 
 
 # A caller's argument that would switch a check off is a fault of the product, not of the layout's files: a plain

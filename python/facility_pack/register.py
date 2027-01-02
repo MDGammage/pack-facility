@@ -3,7 +3,8 @@
 Every dimension is a Dim: its value, its basis (measured, spec or estimated) and its source. Plan positions are
 feet in the facility's frame: x east, y north, from its origin.
 Equipment and fixed items are placed by their centre, with rotation 0 or 90 degrees; at 0 the width W runs
-along x and the depth D along y. A malformed row stops the read with its file, row and column named.
+along x and the depth D along y. A malformed row stops the read with its file, row and column named. So does a CSV
+file that `_table` finds damaged; a fault the CSV parser finds has no column.
 
 Every number is finite, every size is at least MIN_SIZE and no body is below the floor, so no zero, negative or
 non-finite value empties a zone or a body; an electrical panel has a clear zone at least as deep and as wide as the
@@ -177,11 +178,13 @@ def _check_authority(authority):
 
 
 class _Row:
+    error = RegisterError
+
     def __init__(self, fname, n, row):
         self.fname, self.n, self.row = fname, n, row
 
     def bad(self, col, msg):
-        raise RegisterError("%s row %d column %s: %s" % (self.fname, self.n, col, msg))
+        raise self.error("%s row %d column %s: %s" % (self.fname, self.n, col, msg))
 
     def text(self, col, required=True):
         v = (self.row.get(col) or "").strip()
@@ -243,11 +246,9 @@ class _Row:
 
     def ehs_figure(self, authority):
         """The authority's figure of an ehs.csv row: Dim(value in ft, its name, source), or None while it is TBD. A
-        row with more cells than the header, a source that begins with a number other than a full date (a decimal
-        comma reads 3,5 as 3 ft with a source that begins "5"), or a source with no value, is refused, so a figure
-        the authority gave is not narrowed or dropped unsaid."""
-        if None in self.row:
-            self.bad("note", "more cells than the header: a comma too many, or a text with a comma not quoted")
+        source that begins with a number other than a full date (a decimal comma reads 3,5 as 3 ft with a source that
+        begins "5"), or a source with no value, is refused, so a figure the authority gave is not narrowed or dropped
+        unsaid."""
         if not self.text("value_ft", required=False):
             if self.text("source", required=False):
                 self.bad("value_ft", "empty, but source is filled")
@@ -299,17 +300,60 @@ def _from_authority(source, name):
             and not any(w in source.lower() for w in PLACEHOLDER_WORDS))
 
 
+def _line_break(text):
+    return "\n" in text or "\r" in text
+
+
+def _table(lines, fname, row_class, columns):
+    """(header, rows) of one CSV file, each row a `row_class` numbered from 2; blank lines are skipped. A file that
+    lacks one of `columns` is refused, and so is one with these signs of damage, which could otherwise read with rows or
+    cells lost: a quoted cell left open or with text after its closing quote, a header cell with a line break, a row
+    whose cell count is not the header's, and a cell with both a line break and as many commas as a whole row has
+    between its cells (a quote closed in a later row, in the same column, keeps the count)."""
+    records = []
+    try:
+        for cells in csv.reader(lines, strict=True):
+            if cells or not records:    # the first record is the header, blank or not
+                records.append(cells)
+    except csv.Error as e:
+        raise row_class.error("%s row %d: damaged CSV (%s): is a quote left open, or text after a closing one?"
+                              % (fname, len(records) + 1, e)) from None
+    header = records[0] if records else []
+    for i, name in enumerate(header):
+        if _line_break(name):
+            raise row_class.error("%s row 1 column %d: the column name %r holds a line break: is a quote left open?"
+                                  % (fname, i + 1, name[:40]))
+    missing = [c for c in columns if c not in header]
+    if missing:
+        raise row_class.error("%s: missing column %s" % (fname, missing[0]))
+    names = [name or str(i + 1) for i, name in enumerate(header)]    # a column with no name goes by its number
+    rows = []
+    for n, cells in enumerate(records[1:], 2):
+        row = row_class(fname, n, dict(zip(header, cells)))
+        if len(cells) > len(header):
+            row.bad(names[-1], "more cells than the header: a comma too many, or a text with a comma not quoted")
+        if len(cells) < len(header):
+            row.bad(names[len(cells)], "the row ends before this column: it has %d cells, the header %d"
+                    % (len(cells), len(header)))
+        for name, value in zip(names, cells):
+            if _line_break(value) and value.count(",") >= len(header) - 1:
+                row.bad(name, "a line break and %d commas in one cell, as when a quote runs on into a later row: "
+                        "remove the line break" % value.count(","))
+        rows.append(row)
+    return header, rows
+
+
+def _read(folder, fname, row_class, columns):
+    with open(os.path.join(folder, fname), newline="", encoding="utf-8") as f:
+        return _table(f, fname, row_class, columns)
+
+
 def _rows(folder, fname):
-    path = os.path.join(folder, fname)
-    with open(path, newline="", encoding="utf-8") as f:
-        rd = csv.DictReader(f)
-        missing = [c for c in COLUMNS[fname] if c not in (rd.fieldnames or [])]
-        if missing:
-            raise RegisterError("%s: missing column %s" % (fname, missing[0]))
-        present = [c for c in OPTIONAL.get(fname, []) if c in (rd.fieldnames or [])]
-        if present and len(present) != len(OPTIONAL[fname]):
-            raise RegisterError("%s: missing column %s" % (fname, next(c for c in OPTIONAL[fname] if c not in present)))
-        return [_Row(fname, i + 2, row) for i, row in enumerate(rd)]
+    header, rows = _read(folder, fname, _Row, COLUMNS[fname])
+    present = [c for c in OPTIONAL.get(fname, []) if c in header]
+    if present and len(present) != len(OPTIONAL[fname]):
+        raise RegisterError("%s: missing column %s" % (fname, next(c for c in OPTIONAL[fname] if c not in present)))
+    return rows
 
 
 def _outline(r):
@@ -346,13 +390,7 @@ def read_corridor(folder):
     may be absent (read as blank); a row of any other figure is refused."""
     if not os.path.exists(os.path.join(folder, "corridor.csv")):
         return None
-    with open(os.path.join(folder, "corridor.csv"), newline="", encoding="utf-8") as f:
-        rd = csv.DictReader(f)
-        cols = ["figure", "value_ft", "basis", "source", "note"]
-        missing = [c for c in cols if c not in (rd.fieldnames or [])]
-        if missing:
-            raise RegisterError("corridor.csv: missing column %s" % missing[0])
-        rows = [_Row("corridor.csv", i + 2, row) for i, row in enumerate(rd)]
+    rows = _read(folder, "corridor.csv", _Row, ["figure", "value_ft", "basis", "source", "note"])[1]
     found = None
     for n, r in enumerate(rows):
         if r.text("figure") != "corridor_width":
@@ -370,15 +408,9 @@ def read_panel_width(folder, authority):
     reads as blank here, so the fit check reads a register without the layout's files; a layout read has to require
     each figure's row and check the other figures' values."""
     _check_authority(authority)
-    path = os.path.join(folder, "ehs.csv")
-    if not os.path.exists(path):
+    if not os.path.exists(os.path.join(folder, "ehs.csv")):
         return None
-    with open(path, newline="", encoding="utf-8") as f:
-        rd = csv.DictReader(f)
-        missing = [c for c in EHS_COLUMNS if c not in (rd.fieldnames or [])]
-        if missing:
-            raise RegisterError("ehs.csv: missing column %s" % missing[0])
-        rows = [_Row("ehs.csv", i + 2, row) for i, row in enumerate(rd)]
+    rows = _read(folder, "ehs.csv", _Row, EHS_COLUMNS)[1]
     for r in rows:    # a misspelled figure that carries something is not read past as TBD
         if r.text("figure", required=False) not in EHS_FIGURES and \
                 (r.text("value_ft", required=False) or r.text("source", required=False)):

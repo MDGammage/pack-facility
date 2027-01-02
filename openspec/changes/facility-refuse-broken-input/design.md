@@ -71,6 +71,7 @@ A utility with a fixed item's id stays accepted: it changes a finding's class an
 
 - A project's real file is refused at the pin → every message names the place; camdi-lab's data has not been checked.
 - What D1 cannot see: a row one blank cell short that also has one unquoted comma; a last cell cut mid-value; stray quotes around a row that was already short.
+- Also unseen (found by fuzzing the built reader): a stray quote closed by the opening quote of a later quoted cell that begins with a comma, which keeps the count and moves text between cells; two stray quotes among such cells and `""` cells can merge two rows. A quote inside an unquoted cell is part of its text, as today.
 - Not listed in group 1, left as today: a byte-order mark or non-UTF-8 bytes, a repeated header name, a self-crossing outline (not checked as such; D5 refuses one only when its net area is about zero), `_` inside a number, a move then `out` of one item in one phase, a utility id that is a fixed item's, and a partition or utility id that begins with `#` (`egress-exits` specifies the partition case; a partition `#1` takes an item's records, as the `pack-facility` design says).
 
 ## Open Questions

@@ -4,8 +4,8 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each refusal's 
 
 ## 1. The CSV reader (design D1)
 
-- [ ] 1.1 One reader in `register.py` for all four places that open a CSV: strict mode, `csv.Error` to the file's error class, cell count, line break in the header, line break with commas. Tests: each scenario of "A damaged CSV file is refused", in a register file and a layout file; a blank line, trailing commas on every line and a two-line note read as today.
-- [ ] 1.2 A test over every pair of positions of two stray quotes, header and data, in a made-up file of full rows with and without the optional columns: each is refused or reads the same records.
+- [x] 1.1 One reader in `register.py` for all four places that open a CSV: strict mode, `csv.Error` to the file's error class, cell count, line break in the header, line break with commas. Tests: each scenario of "A damaged CSV file is refused", in a register file and a layout file; a blank line, trailing commas on every line and a two-line note read as today.
+- [x] 1.2 A test over every pair of positions of two stray quotes, header and data, in a made-up file of full rows with and without the optional columns: each is refused or reads the same records.
 
 ## 2. The register (D4, D5, D6, D7)
 
