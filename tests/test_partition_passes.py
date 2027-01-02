@@ -36,10 +36,13 @@ class Case(unittest.TestCase):
         return reg, layouts.read(d, reg)
 
     def cut(self, d):
-        """The ids of the openings the conflict gate reports as cut in Phase 2."""
+        """The ids of the openings the conflict gate reports as cut in Phase 2, which the phase's failures list too."""
         reg, lay = self.read(d)
         found = check_layout.conflicts(layout.state(reg, lay, 2), lay)
-        return [f.a for f in found if f.kind == "opening"]
+        ids = [f.a for f in found if f.kind == "opening"]
+        failures = check_layout.phases(reg, lay)[2].failures
+        self.assertEqual([f.a for f in failures if getattr(f, "kind", "") == "opening"], ids)
+        return ids
 
     def failures(self, d):
         return [r.failures for r in check_layout.phases(*self.read(d))]

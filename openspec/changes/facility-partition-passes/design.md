@@ -18,7 +18,7 @@ For openings only, the test for a cut (`_reaches_wall`) takes the wall as also r
 
 "The room's own walls" are the two ends of the stretch of the line y = y0, through or along the floor, that holds the line's way through the room. So a line that goes on along a step of the outline counts to the end of the step, as a wall drawn that far would, and it does not jump floor that is not the room's to meet the outline again.
 
-Nothing listed today is dropped, and for a wall that reaches both walls only an opening within 0.01 ft of a side wall could be added.
+Nothing listed today is dropped, and for a wall that reaches both ends of that stretch only an opening within 0.01 ft of a side wall could be added.
 
 *Rejected: refuse a short wall.* It is the larger change. In a scratch prototype on `a5a1c34`, refusing a wall that does not cover the line gave 77 errors, subtests counted, in a run of 1051 tests, which build short partitions as fixtures. It refuses every intended partial wall, and it needs its own rule for the tolerance: forgive a 0.01 ft shortfall and the door at the end of the wall is hidden again.
 
