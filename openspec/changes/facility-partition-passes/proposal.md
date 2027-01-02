@@ -1,0 +1,34 @@
+**Owner:** Claude B. **Reviewer:** Antigravity or ChatGPT B. **Lane:** 2. **Safety second review:** Claude A.
+
+# Proposal
+
+Card: D-002 (answered A, 2027-01-01). This change closes its group 2 before v0.1.0 is tagged, and writes the README's list of what v0.1.0 does not catch.
+
+## Why
+
+A partition splits its room across the room's whole width, but its wall is only the body between its two ends, and two layouts read clean because of it (reproduced on made-up rooms at `a5a1c34`):
+
+- A partition ending short of a side wall, by 1 ft or by 0.005 ft, does not list the door its line crosses as cut.
+- A partition across a room that is not convex can give a half that is in separate pieces under one room id, so a door path can be judged on the wrong piece.
+
+## What Changes
+
+- An opening of the partitioned room that the partition's centre line crosses is listed as cut by it, wherever the wall ends. It fails the phase as a door cut by a full wall does today. No file is refused for a short wall.
+- **BREAKING:** `read_layout` refuses a partition whose centre line runs through its room in more than one piece, or beyond either face of which the room's floor is in more than one piece. A partial wall that is intended is refused too where it does this, and the message says so.
+- The README lists the known limits of v0.1.0: groups 3 and 4 of card D-002, and the limits the card says every option leaves.
+
+No new figure, caller argument or finding kind. No rule of group 3 or 4 changes.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- `layout-phases`: a door the centre line crosses is cut wherever the wall ends; a partition that leaves a side in pieces is refused, where today the pieces share one id.
+
+## Impact
+
+`python/facility_pack/layout.py` (a critical path), `tests/`, `README.md`, `SIDE_QUESTS.md`. A project that pins the pack may see a new `opening` failure for a short partition, or find a layout refused. camdi-lab's data has not been checked.

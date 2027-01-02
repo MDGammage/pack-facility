@@ -1,0 +1,61 @@
+# Design
+
+## Context
+
+`layout.state` cuts a partitioned room in two across its whole width at the wall's centre line y0 (`_clip`). The wall body is only `x1..x2` by y0 plus and minus half the thickness. Both false passes of card D-002, group 2, come from that difference. Line references are to `python/facility_pack/layout.py` at `a5a1c34`.
+
+## Goals / Non-Goals
+
+**Goals:** a short partition hides no door; no half of a room is in separate pieces; a partition that reaches both walls of a convex room gives the same results as today.
+
+**Non-Goals:** groups 3 and 4 of the card; widths of the floor left beside a wall; tying openings to room walls.
+
+## Decisions
+
+### D1. A short wall is reported, not refused
+
+For openings only, the test for a cut (`_reaches_wall`) takes the wall as also running along y0 to the room's own walls, 0.01 ft (`check_fit.TOL`) beyond them. A short wall then lists the openings a wall reaching both walls would list, as the existing `opening` finding, which fails the phase. Items and fixed items are still tested against the wall body alone: the conflict gate's overlaps and clear zones do not go by room, so a gap hides nothing there.
+
+Nothing listed today is dropped, and for a wall that reaches both walls only an opening within 0.01 ft of a side wall could be added.
+
+*Rejected: refuse a short wall.* It is the larger change. In a scratch prototype on `a5a1c34`, refusing a wall that does not cover the line failed 77 of the 1051 tests, which build short partitions as fixtures. It refuses every intended partial wall, and it needs its own rule for the tolerance: forgive a 0.01 ft shortfall and the door at the end of the wall is hidden again.
+
+*Rejected: list an opening only when the centre line itself crosses it.* A door that ends on the line, with the wall's body across part of it, is cut by a full wall and would not be by a short one.
+
+### D2. A side in separate pieces is refused
+
+`read_layout` refuses a partition, at the `room` column, when:
+- the centre line runs through the inside of the room (floor on both sides of it) in more than one piece; or
+- the floor north of y0 plus half the thickness, or south of y0 minus half the thickness, is in more than one piece.
+
+The first keeps each half of the model in one piece. The second finds a piece sealed by the wall's thickness, such as the floor either side of a notch whose tip ends inside the wall. Pieces that touch at a point are two. Only float noise is allowed (1e-9), so no new figure is needed.
+
+The pieces beyond a face are counted by cutting the floor into slabs at the outline's vertex heights and joining spans of neighbouring slabs that share a length of edge. Counting the crossings of the face line instead refuses good rooms whose extra crossing is a sliver inside the wall.
+
+The message says that a partial wall meant this way is refused too, and that the wall should be drawn where its line crosses the room once.
+
+*Rejected: report the pieces.* It needs a new finding kind, and the door paths would still judge a move into a half by a room id that names two places.
+
+A convex room has one piece of line and one piece of floor beyond each face, so none is refused.
+
+### D3. What is still not caught (for the README and the review)
+
+- A recess in a side wall that lies wholly within the wall's thickness is closed by the wall's end and is not counted.
+- The floor may join two parts of a side by a strip of any width; no gate measures it (the card's "floor between a room's places and its door").
+- An opening drawn more than 0.01 ft off its room's wall is not tied to it: the readers do not check that an opening lies on an outline, so a cut can miss it.
+- The two halves of a split room are not joined through the gap beside a short wall: no door path goes through it. That is stricter than the floor, as today.
+- The station gate's nearest list for an item looks at its own half, so a short wall's gap does not add the other half's stations.
+
+### D4. Refusals a user may not expect
+
+A wall is taken to cut along its two faces across the whole room, so a pillar or notch beyond the end of a short wall that rises into its thickness can refuse a layout whose floor does join around it. A thick wall can also be refused where the second piece of line is a pocket inside it. Both are layouts to redraw, and the card allows refusing an intended partial wall.
+
+## Risks / Trade-offs
+
+- A door far from the end of a deliberately short wall now fails the phase. The model already puts the whole door in one half; the finding says the partition's line crosses it.
+- camdi-lab's layouts have not been checked against either rule.
+- `_run_on` needs the room as it was before the split, which `state` holds as `old`.
+
+## Open Questions
+
+None that blocks. Whether openings should be checked to lie on their room's walls is a wider reader rule, outside group 2.
