@@ -376,7 +376,7 @@ def _outline(r):
 
 
 def _no_size(pts):
-    """Whether the closed outline's enclosed area, divided by the greatest distance between two of its points, is below
+    """Whether the closed outline's net (signed) area, divided by the greatest distance between two of its points, is below
     MIN_SIZE. Points on one line enclose nothing, and an outline that crosses itself counts its net area."""
     longest = max(math.dist(a, b) for a in pts for b in pts)
     if not longest:

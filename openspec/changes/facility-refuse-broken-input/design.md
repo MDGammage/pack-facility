@@ -55,7 +55,7 @@ Columns the pack does not know stay ignored. This refuses some rows that read to
 
 **D4. The authority's source** is what the pack already holds the exit depth to: it begins with the authority's name, holds a full date and has no placeholder word. A blank value with a blank source stays TBD. The words `pending` and `TBC` are not placeholder words today, for the exit depth either, and are not added.
 
-**D5. An outline with no size** is one whose enclosed area, divided by the greatest distance between two of its points, is below 0.05 ft (the pack's smallest size). Collinear points and slivers at any angle are caught; repeated points and a closing point are not refused by themselves.
+**D5. An outline with no size** is one whose net (signed) area, divided by the greatest distance between two of its points, is below 0.05 ft (the pack's smallest size). Collinear points and slivers at any angle are caught; repeated points and a closing point are not refused by themselves.
 
 **D6. Superscripts.** Equipment and move numbers are tested with `isdecimal`, as `int` accepts. An id such as `K²` reads today and then crashes the sort of the measure list: it sorts as text and is not refused.
 

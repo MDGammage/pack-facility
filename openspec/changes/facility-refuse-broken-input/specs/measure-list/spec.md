@@ -24,7 +24,7 @@ The ranking SHALL put first the value with more results, a result being one chec
 For results marked as today's, the pack SHALL take an id's values from the equipment row `#<number>` or the fixed row of that id. A register in which an id names two of them is refused by the fit check, and so no value is collected from it.
 
 #### Scenario: A repeated id
-- **WHEN** a register passed to the collection has two rows of one id, or a fixed id beginning with `#`
+- **WHEN** a register passed to the collection has two rooms or two fixed items of one id, two items of equipment of one number, or a fixed id beginning with `#`
 - **THEN** it raises the register's error and gives no values
 
 ## REMOVED Requirements

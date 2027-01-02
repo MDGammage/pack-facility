@@ -116,13 +116,13 @@ def overlap(a, b):
 
 def _check_ids(reg):
     """Refuse a register, however it was made, in which an id names two rows or a fixed item takes an item's mark."""
-    for fname, what, ids in (("rooms.csv", "room %s", [r.room.strip() for r in reg.rooms]),
+    for fname, what, ids in (("rooms.csv", "room %s", [str(r.room).strip() for r in reg.rooms]),
                              ("equipment.csv", "item #%s", [e.number for e in reg.equipment]),
-                             ("fixed.csv", "id %s", [f.id.strip() for f in reg.fixed])):
+                             ("fixed.csv", "id %s", [str(f.id).strip() for f in reg.fixed])):
         twice = [i for i, n in collections.Counter(ids).items() if n > 1]
         if twice:
             raise RegisterError("%s: %s is given twice" % (fname, what % twice[0]))
-    marked = [f.id for f in reg.fixed if f.id.strip().startswith("#")]
+    marked = [f.id for f in reg.fixed if str(f.id).strip().startswith("#")]
     if marked:
         raise RegisterError("fixed.csv: id %s begins with #, the mark of equipment" % marked[0])
 

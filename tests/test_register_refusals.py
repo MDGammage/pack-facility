@@ -187,6 +187,11 @@ class ByHand(unittest.TestCase):
             with self.subTest(said=said, parts=list(parts)):
                 self.refused(lambda: measure_list.collect(self.register(**parts), lay), said)
 
+    def test_an_id_that_is_not_text_is_still_checked(self):
+        item = fixed("F1", 20, 5)
+        item.id = 5
+        self.assertEqual(check_fit.check(self.register(fixed=[item]))[0], [])
+
     def test_ids_that_name_one_row_each_are_checked(self):
         reg = self.register(equipment=[equipment(1, 5, 5), equipment(11, 10, 5)],
                             fixed=[fixed("1", 20, 5), fixed("F#1", 25, 5)])

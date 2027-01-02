@@ -96,8 +96,8 @@ Among other things, `read_register` also refuses:
 - a second row of `rooms.csv` for one room, a second equipment row with one number (`1` and `01` are one) and a second
   row of `fixed.csv` or `openings.csv` with one id;
 - a fixed item's id that begins with `#`, the mark of equipment;
-- a room outline whose area divided by its longest distance is below 0.05 ft, and an opening whose ends are less than
-  0.05 ft apart;
+- a room outline whose net area (an outline that crosses itself has parts that cancel) divided by its longest
+  distance is below 0.05 ft, and an opening whose ends are less than 0.05 ft apart;
 - an equipment number with a superscript or circled digit.
 
 A filled figure of `ehs.csv` is refused unless its source begins with the authority's name, holds a full date and has
@@ -365,6 +365,6 @@ lists further gaps that are known. Among them:
   not listed and gets no station rule: in the last phase a machine the layout has not placed, on top of it, does not
   fail. Where the `eye wash` stands on the floor with its top more than 0.1 ft up, the overlap is only reported (or
   waits, for an undecided machine); where it is mounted or lies flush with the floor, no overlap with it is found.
-- The readers accept some rows that are misread or make the gates raise. A number written `1_5` is read as 15. A built
+- The readers accept some rows that are misread or make the gates raise. A size or coordinate written `1_5` is read as 15. A built
   item in a doorway whose id ends in ` wall` can make `phases` raise, and a machine in `equipment.csv` at an `x_ft` of
   `1e200` can make `collect` raise.

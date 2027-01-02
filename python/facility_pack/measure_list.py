@@ -5,9 +5,10 @@ the blank head height behind a sprinkler result; rank_key() orders them. select_
 product asks for, those that decide a result and those the product's own priorities name. _walls() gives a plan
 rectangle's distance from the nearer west or east and the nearer south or north wall it faces, slanted walls not
 counted. The list holds no position of a built item or partition unless its id has a space in it (such an id is split,
-and its position is then listed), is an opening's, or is "#<number>" of an item of equipment. Today's values are looked
-up by id (equipment as "#<number>", a fixed item by its own), and the fit check, which collect() runs first, refuses a
-register in which an id would name two of them. A value it does not name is not thereby right.
+and one beginning "the " is taken for the corridor clear width, with no position listed), is an opening's, or is
+"#<number>" of an item of equipment. Today's values are looked up by id (equipment as "#<number>", a fixed item by its
+own), and the fit check, which collect() runs first, refuses a register in which an id would name two of them. A value
+it does not name is not thereby right.
 """
 from dataclasses import dataclass
 

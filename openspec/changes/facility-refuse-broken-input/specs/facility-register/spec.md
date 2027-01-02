@@ -39,7 +39,7 @@ The register reader SHALL refuse, naming the file, row and column: a second row 
 - **THEN** the read fails at that cell
 
 ### Requirement: A room or opening with no size is refused
-The reader SHALL refuse a room outline whose enclosed area divided by the greatest distance between two of its points is below 0.05 ft, and an opening whose ends are less than 0.05 ft apart (the distance rounded to 6 places), naming the file, row and column.
+The reader SHALL refuse a room outline whose net (signed) area divided by the greatest distance between two of its points is below 0.05 ft, and an opening whose ends are less than 0.05 ft apart (the distance rounded to 6 places), naming the file, row and column.
 
 #### Scenario: Points on one line
 - **WHEN** a room's outline points lie on one line
