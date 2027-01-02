@@ -24,11 +24,13 @@ A card raised by a change names it in its Raised row as ``change `<name>` ``: pa
 
 ## Open
 
+## Answered
+
 ### D-003 · Should a register cell that runs over two lines, such as a two-line note, be refused?
 
 | | |
 |---|---|
-| Status | open |
+| Status | answered 2027-01-02 |
 | Raised | 2027-01-01; change `facility-refuse-broken-input`, ChatGPT B's review of PR #15 at `b9cdf7c` |
 | Owner | `.jig/phases.toml`, phase `v0`, change `facility-refuse-broken-input` |
 | Read | PR #15; its `design.md` (D1 and Risks) under `openspec/changes/archive/` on its branch; card D-002, group 1 |
@@ -49,7 +51,7 @@ At a look on 2027-01-01, no cell of camdi-lab's register CSV files held a line b
 - **C.** Keep PR #15's rule. It refuses the note above and any two-line cell with that many commas; shorter two-line notes read. With four or more stray quotes, some files that lose rows still read without an error. No new code.
 - **D.** Read every two-line cell. No valid note is refused, but the pair of stray quotes described above is read without an error, and a row can vanish. This leaves part of D-002 group 1's unclosed-quote case open.
 
-## Answered
+**Answer (Michael, 2027-01-02):** A. Refuse every line break in a data cell, with a message to remove the line break, short two-line notes included. Written back in `.jig/phases.toml`, phase `v0`, in the scope of `facility-refuse-broken-input`.
 
 ### D-002 · Which known safety gaps must be closed before v0.1.0 is tagged?
 
