@@ -14,11 +14,11 @@
 
 ### D1. A short wall is reported, not refused
 
-For openings only, the test for a cut (`_reaches_wall`) takes the wall as also running along y0 to the room's own walls, 0.01 ft (`check_fit.TOL`) beyond them. A short wall then lists the openings a wall reaching both walls would list, as the existing `opening` finding, which fails the phase. Items and fixed items are still tested against the wall body alone: the conflict gate's overlaps and clear zones do not go by room, so a gap hides nothing there.
+For openings only, the test for a cut (`_reaches_wall`) takes the wall as also running along y0 to the room's own walls, 0.01 ft (`check_fit.TOL`) beyond them. A short wall then lists the openings a wall reaching both walls would list, as the existing `opening` finding, which fails the phase. Items and fixed items are still tested against the wall body alone: the conflict gate's overlaps and clear zones do not go by room, so a gap hides no overlap or clear-zone conflict, and an item standing across the line beyond the wall's end touches no wall.
 
 Nothing listed today is dropped, and for a wall that reaches both walls only an opening within 0.01 ft of a side wall could be added.
 
-*Rejected: refuse a short wall.* It is the larger change. In a scratch prototype on `a5a1c34`, refusing a wall that does not cover the line failed 77 of the 1051 tests, which build short partitions as fixtures. It refuses every intended partial wall, and it needs its own rule for the tolerance: forgive a 0.01 ft shortfall and the door at the end of the wall is hidden again.
+*Rejected: refuse a short wall.* It is the larger change. In a scratch prototype on `a5a1c34`, refusing a wall that does not cover the line gave 77 errors, subtests counted, in a run of 1051 tests, which build short partitions as fixtures. It refuses every intended partial wall, and it needs its own rule for the tolerance: forgive a 0.01 ft shortfall and the door at the end of the wall is hidden again.
 
 *Rejected: list an opening only when the centre line itself crosses it.* A door that ends on the line, with the wall's body across part of it, is cut by a full wall and would not be by a short one.
 
@@ -44,7 +44,10 @@ A convex room has one piece of line and one piece of floor beyond each face, so 
 - The floor may join two parts of a side by a strip of any width; no gate measures it (the card's "floor between a room's places and its door").
 - An opening drawn more than 0.01 ft off its room's wall is not tied to it: the readers do not check that an opening lies on an outline, so a cut can miss it.
 - The two halves of a split room are not joined through the gap beside a short wall: no door path goes through it. That is stricter than the floor, as today.
-- The station gate's nearest list for an item looks at its own half, so a short wall's gap does not add the other half's stations.
+- A station's nearest list holds the items of its own half only, so one nearer across a short wall's gap is left out. The list does not gate.
+- On a side wall that is not north-south, a door that reaches into the wall's thickness but not its centre line can lie beyond where the line meets that wall, and is then listed by neither a full wall nor a short one (reproduced with a side wall from (32, 0) to (30, 17), y0 = 12, a door from y = 8 to 11.9).
+- An item across the line beyond a short wall's end goes to the half holding its centre, with no conflict.
+- A door lying along the centre line, on a step of the outline with floor on one side, goes to the north half even when the floor is south of it.
 
 ### D4. Refusals a user may not expect
 
@@ -52,7 +55,7 @@ A wall is taken to cut along its two faces across the whole room, so a pillar or
 
 ## Risks / Trade-offs
 
-- A door far from the end of a deliberately short wall now fails the phase. The model already puts the whole door in one half; the finding says the partition's line crosses it.
+- A door far from the end of a deliberately short wall now fails the phase. The model already puts the whole door in one half. The finding is the unchanged `opening_cut`, with the opening's kind and room as facts, so a product's wording may say the wall cuts a door that its body does not touch.
 - camdi-lab's layouts have not been checked against either rule.
 - `_run_on` needs the room as it was before the split, which `state` holds as `old`.
 

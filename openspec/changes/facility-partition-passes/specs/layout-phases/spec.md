@@ -31,6 +31,17 @@ From its phase on, a partitioned room SHALL be a north and a south room, cut at 
 - **WHEN** a built item is placed in a room in a phase before that room's partition and still stands in the partition's phase, and that phase is formed
 - **THEN** forming the state fails, naming the item and the room
 
+### Requirement: A partition stands in its room
+The layout reader SHALL refuse, naming the file, row and column, a partition whose centre line has no piece longer than 0.01 ft that is inside its room's outline and more than 0.01 ft from every wall.
+
+#### Scenario: A wall beyond the room
+- **WHEN** a partition lies wholly outside its room, or along its north or south wall
+- **THEN** the read fails at that row
+
+#### Scenario: A wall that overshoots
+- **WHEN** a partition crosses the room and ends beyond a side wall
+- **THEN** overshooting does not refuse it
+
 ## ADDED Requirements
 
 ### Requirement: A partition leaves each side in one piece

@@ -4,7 +4,7 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each test is wr
 
 ## 1. A short wall (design D1)
 
-- [ ] 1.1 Tests, each read through the conflict gate and `phases`: a wall short of the west wall and short of the east wall, by 0.005 ft and by feet, with a door the line crosses; a door ending on the line; a door clear of the thickness; a door 0.005 ft off the side wall; an `outside` door and a sloped side wall; a full wall in a convex room listing what it lists today.
+- [ ] 1.1 Tests, each read through the conflict gate and `phases`: a wall short of the west wall and short of the east wall, by 0.005 ft and by feet, with a door the line crosses; a door ending on the line; a door clear of the thickness; a door 0.005 ft off the side wall; an `outside` door and a sloped side wall; a full wall in a convex room listing what it lists today; a short wall having the phase failures a full wall has.
 - [ ] 1.2 `state` tests openings against the wall run on to the room's walls; update the module docstring.
 
 ## 2. Separate pieces (design D2)
@@ -21,5 +21,5 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each test is wr
 
 - [ ] 4.1 `SIDE_QUESTS.md`: note which partition entries this change closes.
 - [ ] 4.2 All tests and `bash tools/generate.sh` pass with no file changed; `openspec validate --strict --all` passes, again after archiving; removing each new rule makes a test fail.
-- [ ] 4.3 On layouts with no partition, or a full one in a convex room, the register, layout, findings and reports are equal before and after (compare with `origin/main`).
+- [ ] 4.3 On layouts with no partition, or a full one in a convex room, the register, layout, findings and reports are equal before and after (compare with `origin/main`; `tests/__init__.py` puts its own tree's `python/` first on the path, so import the two packages under different names).
 - [ ] 4.4 Scan the diff, commit messages and PR body for site facts; run the README's examples.
