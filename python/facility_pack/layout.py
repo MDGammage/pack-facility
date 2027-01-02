@@ -406,12 +406,28 @@ def _stands_in(line, outline):
     return False
 
 
+def _levels(outline):
+    """The heights at which the walls can change their west-to-east order: each vertex's, and each height where two walls
+    of an outline that crosses itself meet."""
+    walls = list(zip(outline, outline[1:] + outline[:1]))
+    levels = [y for _, y in outline]
+    for i, ((ax, ay), (bx, by)) in enumerate(walls):
+        for (cx, cy), (dx, dy) in walls[i + 1:]:
+            turn = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx)
+            if turn:                            # parallel walls keep their order
+                t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / turn
+                u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / turn
+                if 0 <= t <= 1 and 0 <= u <= 1:
+                    levels.append(ay + t * (by - ay))
+    return levels
+
+
 def _spans(outline, level, north):
     """The (low, high) x of the floor just north (or south) of y = `level`, each end read on the level."""
-    beyond = [y for _, y in outline if (y > level + _NOISE if north else y < level - _NOISE)]
+    beyond = [y for y in _levels(outline) if (y > level + _NOISE if north else y < level - _NOISE)]
     if not beyond:
         return []
-    mid = (level + (min(beyond) if north else max(beyond))) / 2     # no vertex lies between the level and here
+    mid = (level + (min(beyond) if north else max(beyond))) / 2     # the walls keep their order up to here
     return [(_x_at(a, level), _x_at(b, level)) for a, b in _walls_across(outline, mid)]
 
 
@@ -421,7 +437,7 @@ def _x_at(wall, y):
 
 
 def _walls_across(outline, y):
-    """The walls that cross y, which is at no vertex, in (west, east) pairs with floor between them."""
+    """The walls that cross y, which is none of _levels, in (west, east) pairs with floor between them."""
     walls = sorted((w for w in zip(outline, outline[1:] + outline[:1]) if (w[0][1] > y) != (w[1][1] > y)),
                    key=lambda w: _x_at(w, y))
     return zip(walls[::2], walls[1::2])
@@ -438,16 +454,19 @@ def _floor_pieces(outline, level, north):
     """How many separate pieces of floor lie north (or south) of y = `level`. Pieces that touch at a point are two."""
     if not north:
         outline, level = [(x, -y) for x, y in outline], -level
-    # Cut the floor into slabs at the vertex heights, and join the spans of neighbouring slabs that share an edge.
+    # Cut the floor into slabs at the heights of _levels, and join the spans of neighbouring slabs that share an edge.
     levels = [level]
-    for y in sorted(y for _, y in outline):
+    for y in sorted(_levels(outline)):
         if y > levels[-1] + _NOISE:
             levels.append(y)
     pieces, under = [], []          # each piece a set of span numbers; under: (west, east, number) on the slab's top
     count = 0
     for low, high in zip(levels, levels[1:]):
         here = []
-        for a, b in _walls_across(outline, (low + high) / 2):
+        mid = (low + high) / 2
+        for a, b in _walls_across(outline, mid):
+            if _x_at(b, mid) - _x_at(a, mid) <= _NOISE:
+                continue                    # two walls drawn over each other have no floor between them
             joined = {count}
             west, east = _x_at(a, low), _x_at(b, low)
             for c, d, n in under:

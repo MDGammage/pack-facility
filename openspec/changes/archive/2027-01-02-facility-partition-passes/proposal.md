@@ -15,6 +15,7 @@ A partition splits its room across the room's whole width, but its wall is only 
 
 - A partition lists as cut the openings of its room that a wall run on to the room's walls would list, so a door on a side wall that its centre line crosses is listed wherever the wall ends. It fails the phase as a door cut by a full wall does today. No file is refused for a wall being short.
 - **BREAKING:** `read_layout` refuses a partition whose centre line runs through its room in more than one piece, or beyond either face of which the room's floor is in more than one piece. A partial wall that is intended is refused too where it does this, and the message says so.
+- An opening cut is classed `fail` whatever the partition's or the door's id: one spelled like an undecided item's key no longer makes it `wait`.
 - The README lists the known limits of v0.1.0: groups 3 and 4 of card D-002, and the limits the card says every option leaves.
 
 No new figure, caller argument or finding kind. No rule of group 3 or 4 changes.
@@ -32,4 +33,4 @@ None.
 
 ## Impact
 
-`python/facility_pack/layout.py` (a critical path), `tests/`, `README.md`, `SIDE_QUESTS.md`, the `layout-phases` and `layout-gates` specs. A project that pins the pack may see a new `opening` failure for a short partition, or find a layout refused. camdi-lab's data has not been checked.
+`python/facility_pack/layout.py` and `check_layout.py` (critical paths), `tests/`, `README.md`, `SIDE_QUESTS.md`, the `layout-phases` and `layout-gates` specs. A project that pins the pack may see a new `opening` failure for a short partition, or find a layout refused. camdi-lab's data has not been checked.

@@ -103,8 +103,9 @@ def conflicts(state, lay):
     cons = {c.id: c for c in state.construction}
     found = []
 
-    def add(kind, a, b, amount, case, facts, strip=False, obstructs=False):
-        waits = [] if strip or obstructs else [undecided[x] for x in (a, b) if x in undecided]
+    def add(kind, a, b, amount, case, facts, strip=False, obstructs=False, items=True):
+        # items=False: neither name is an item, so an id spelled like an undecided item's key waits on nothing
+        waits = [] if strip or obstructs or not items else [undecided[x] for x in (a, b) if x in undecided]
         if strip:
             cls = "undetermined"
         elif obstructs:                      # a station obstructed in the last phase: whoever placed either body
@@ -163,7 +164,8 @@ def conflicts(state, lay):
     for c in state.partition_conflicts:
         if c.what in openings:
             o = openings[c.what]
-            add("opening", c.what, c.partition, 0.0, "opening_cut", {"opening_kind": o.kind, "room": c.room})
+            add("opening", c.what, c.partition, 0.0, "opening_cut", {"opening_kind": o.kind, "room": c.room},
+                items=False)                    # a door and a wall
             continue
         body = next((e for e in reg.equipment if "#%d" % e.number == c.what), None) \
             or next(f for f in reg.fixed if f.id == c.what)

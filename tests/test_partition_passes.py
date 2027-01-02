@@ -11,6 +11,9 @@ NE_NOTCHED = "0 0; 31 0; 31 8; 20 8; 20 17; 0 17"          # an L: a step at y =
 SLOPED_EAST = "0 0; 32 0; 30 17; 0 17"
 SLANTED = "0 0; 31 0; 14 17; 0 17"
 U_ROOM = "0 0; 31 0; 31 17; 20 17; 20 6; 11 6; 11 17; 0 17"
+# Two walls cross at (12, 6), between the heights of the vertices; the second outline is the first turned upside down.
+BOW_TIE = "0 0; 30 0; 0 10; 20 10"
+BOW_TIE_DOWN = "0 10; 30 10; 0 0; 20 0"
 
 
 def _east_x(y):
@@ -145,6 +148,24 @@ class ShortPartition(Case):
                 self.assertEqual([b for kind, _, b in kinds if kind == "doorway"], ["D2"])
 
 
+    def test_a_wall_runs_on_to_walls_that_cross_farther_up(self):
+        # At y = 5.9 the floor is from x = 11.8 to 12.3; the walls cross at y = 6, short of the next vertex.
+        door = {"D1": {"x1": 12.6, "y1": 5.8, "x2": 12, "y2": 6}, "D2": span(1, 2)}
+        self.same_as_full(["D1"], ((5, 11.9),), y=5.9, outline=BOW_TIE, openings=door)
+
+    def test_a_cut_fails_though_the_partition_has_an_undecided_items_id(self):
+        # Item 2 is undecided. Neither a door nor a wall is that item, so nothing about the cut waits on it.
+        wall = layouts.partition(id="#2", x1="5", x2="26", y1="8", y2="8")
+        d = layouts.folder(self, moves=[], construction=[wall])
+        self.assertEqual(self.cut(d), ["D1", "D2"])
+        reg, lay = self.read(d)
+        self.assertIn(2, lay.undecided)
+        found = check_layout.conflicts(layout.state(reg, lay, 2), lay)
+        self.assertEqual([(f.cls, f.question) for f in found if f.kind == "opening"], [("fail", "")] * 2)
+        report = check_layout.phases(reg, lay)[2]
+        self.assertEqual([f.a for f in report.waiting if getattr(f, "kind", "") == "opening"], [])
+
+
 class SidesInOnePiece(Case):
     def refused(self, x1=0, x2=31, **room):
         with self.subTest(x1=x1, x2=x2, **room):
@@ -197,6 +218,16 @@ class SidesInOnePiece(Case):
         self.refused(0, 31, y=3, outline="0 0; 10 0; 10 10; 20 10; 20 17; 10 17; 10 10; 0 10")
         # Here the floor north and south of the line only touches at (20, 8), which is no second piece of it.
         self.reads(0, 31, y=8, outline="0 0; 31 0; 31 8; 20 8; 20 4; 5 4; 5 8; 20 8; 20 17; 0 17")
+
+    def test_walls_that_cross_between_vertex_heights(self):
+        # Beyond one face of the wall the floor is two triangles that meet only where the walls cross.
+        for outline, y in ((BOW_TIE, 3), (BOW_TIE_DOWN, 7)):
+            for x2 in (15, 21):
+                self.refused(7, x2, y=y, outline=outline)
+
+    def test_a_wall_drawn_out_and_back_is_no_piece_of_floor(self):
+        self.reads(y=8, outline="0 0; 30 0; 30 17; 10 17; 10 20; 10 17; 0 17", thick=0.5)
+        self.reads(y=2.25, outline="2 3; 4 2; 0 3; 4 4; 1 0; 4 2", thick=0.5)    # and between walls that cross
 
     def test_rooms_cut_once(self):
         self.reads(outline=NE_NOTCHED)

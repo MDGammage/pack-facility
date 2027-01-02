@@ -187,6 +187,10 @@ The layout reader SHALL refuse, naming the file, row and column, a partition who
 - **WHEN** a notch from the north wall ends between the centre line and the wall's north face
 - **THEN** the read fails at that row
 
+#### Scenario: Walls that cross
+- **WHEN** two walls of an outline that crosses itself cross between the heights of its vertices, and the floor beyond a face of the wall is two pieces that meet only there
+- **THEN** the read fails at that row
+
 #### Scenario: An L-shaped room cut once
 - **WHEN** the line crosses an L-shaped room in one piece and the floor beyond each face is in one piece
 - **THEN** the partition reads as today

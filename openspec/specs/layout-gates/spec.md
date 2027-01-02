@@ -57,6 +57,10 @@ Each conflict finding SHALL be `undetermined` when only a panel's unconfirmed wi
 - **WHEN** a body is inside a panel's stated width but outside its confirmed width
 - **THEN** the finding is `undetermined`
 
+#### Scenario: A door cut by a wall with an undecided item's key for an id
+- **WHEN** a partition whose id is `#2` cuts a door and item 2 is undecided
+- **THEN** the finding for the door is `fail`, for an opening and a partition are not items
+
 ### Requirement: Every move between rooms has a door path
 The door-path gate SHALL give each move between rooms of a phase a route through the openings that does not pass through the exterior, and compare it with the item's narrowest plan dimension and its height. Rooms are told apart by id alone.
 

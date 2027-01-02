@@ -32,7 +32,7 @@ Nothing listed today is dropped. For a wall that reaches both ends of that stret
 
 The first keeps each half of the model in one piece. The second finds a piece sealed by the wall's thickness, such as the floor either side of a notch whose tip ends inside the wall. Pieces that touch at a point are two. Only float noise is allowed (1e-9), so no new figure is needed.
 
-The pieces beyond a face are counted by cutting the floor into slabs at the outline's vertex heights and joining spans of neighbouring slabs that share a length of edge. Counting the crossings of the face line instead refuses good rooms whose extra crossing is a sliver inside the wall.
+The pieces beyond a face are counted by cutting the floor into slabs at the outline's vertex heights, and at each height where two walls of an outline that crosses itself meet, and joining spans of neighbouring slabs that share a length of edge. Between those heights the walls keep their west-to-east order; the pieces of the centre line and the run-on of D1 are read the same way. An outline that crosses itself is still read, its floor taken by even-odd crossing. Counting the crossings of the face line instead refuses good rooms whose extra crossing is a sliver inside the wall.
 
 The message says that a partial wall meant this way is refused too, and that the wall should be drawn where each side of the room stays in one piece.
 
@@ -55,6 +55,12 @@ A convex room has one piece of line and one piece of floor beyond each face, so 
 ### D4. Refusals a user may not expect
 
 A wall is taken to cut along its two faces across the whole room, so a pillar or notch beyond the end of a short wall that rises into its thickness can refuse a layout whose floor does join around it. A thick wall can also be refused where the second piece of line is a pocket inside it. Both are layouts to redraw, and the card allows refusing an intended partial wall.
+
+### D5. An opening cut waits on nothing
+
+`check_layout.conflicts` classes a conflict `wait` when one of its two names is an undecided item's key, such as `#2`. The names of an opening cut are a door and a partition, which are never items, and a partition may be given such an id (of the construction rows, only a built item's id may not begin with `#`). So an opening cut does not read the undecided items. The same id still makes the other conflicts of that wall, and the doorway gate's short-depth finding, `wait` (`SIDE_QUESTS.md`). An opening id spelled `#<number>` also takes that item's wall conflict for an opening cut, which therefore now fails where it waited: stricter.
+
+*Rejected: refuse the id when read.* The reader accepts it on purpose (`test_ids_that_stay_accepted`) and the doorway gate's tests state what it does; refusing it is a wider breaking change.
 
 ## Risks / Trade-offs
 

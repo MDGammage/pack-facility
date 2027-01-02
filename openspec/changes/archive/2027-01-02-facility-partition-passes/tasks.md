@@ -23,3 +23,8 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each test is wr
 - [x] 4.2 All tests and `bash tools/generate.sh` pass with no file changed; `openspec validate --strict --all` passes, again after archiving (that second run is made at the close); removing each new rule makes a test fail.
 - [x] 4.3 On layouts with no partition, or a full one in a convex room, the register, layout, findings and reports are equal before and after, apart from the added cuts design D1 describes (compare with `origin/main`; `tests/__init__.py` puts its own tree's `python/` first on the path, so import the two packages under different names).
 - [x] 4.4 Scan the diff, commit messages and PR body for site facts; run the README's examples.
+
+## 5. Review of PR #19 at ebc4aa0
+
+- [x] 5.1 Tests, then the fix: walls that cross between vertex heights (`_levels`, design D2).
+- [x] 5.2 Test, then the fix: an opening cut does not wait on an id (design D5).
