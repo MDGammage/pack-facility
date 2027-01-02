@@ -16,7 +16,6 @@ The phases, the undecided items, the gates' figures, the panel rules, the test o
 the authority are the caller's: `read_layout` takes them, and none has a default.
 """
 import copy
-import os
 import sys
 from dataclasses import dataclass, field
 
