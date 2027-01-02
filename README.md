@@ -416,7 +416,8 @@ Partitions:
   it.
 - An opening drawn more than 0.01 ft off its room's wall is not tied to that wall, so a cut can miss it.
 - On a side wall that slants, or steps within the wall's thickness, a door that reaches into that thickness but not
-  the centre line can be listed as cut by neither a full wall nor a short one.
+  the centre line can be listed as cut neither by a short wall nor by a wall ending where the centre line meets that
+  side wall, though a wall drawn farther can list it.
 - An item the layout has not moved, standing across the line beyond a short wall's end, goes to the half holding its
   centre and is listed in no conflict with the partition.
 - A recess in a side wall that lies wholly within the wall's thickness is not counted as a separate piece.

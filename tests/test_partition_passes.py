@@ -1,4 +1,5 @@
-"""A short partition hides no door, and a partition leaves each side of its room in one piece (spec layout-phases)."""
+"""A short partition lists the openings a wall run on to its room's walls would list, and a partition leaves each side
+of its room in one piece (spec layout-phases)."""
 import unittest
 
 from facility_pack import check_layout, layout
