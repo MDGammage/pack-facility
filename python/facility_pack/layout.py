@@ -387,7 +387,7 @@ def _stands_in(line, outline):
         x = max(x, high)
     clear.append((x, end))
     for low, high in clear:
-        if high - low > TOL + 1e-9:     # no wall is crossed within a piece, so its middle speaks for it
+        if high - low > TOL:            # no wall is crossed within a piece, so its middle speaks for it
             mid = (low + high) / 2
             crossed = sum(1 for a, b in walls
                           if (a[1] > y) != (b[1] > y) and mid < a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))

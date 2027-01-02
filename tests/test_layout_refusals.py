@@ -76,6 +76,13 @@ class CollidingRows(Case):
                     d = self.folder(construction=[make(id=ident)])
                     self.assertIn("fixed.csv", self.refused(d, "construction.csv row 2 column id:"))
 
+    def test_a_fixed_id_padded_in_a_register_built_by_hand(self):
+        d = self.folder(construction=[blank(id="H1")])
+        reg = layouts.read_register(d)
+        reg.fixed[1].id = " H1 "
+        with self.assertRaisesRegex(layout.LayoutError, "construction.csv row 2 column id:"):
+            layouts.read(d, reg)
+
     def test_a_built_items_id_with_an_items_mark(self):
         for ident in ("#1", "#bench", " #9"):
             with self.subTest(id=ident):
@@ -135,6 +142,14 @@ class PartitionOutsideItsRoom(Case):
     def test_in_the_notch(self):
         self.outside(12, 21, 30, self.L)
         self.outside(12, 20, 31, self.L)
+
+    def test_a_wall_that_reaches_no_wall_of_the_room(self):
+        self.stands(12, 5, 20)
+
+    def test_the_band_is_round_at_a_corner_of_the_notch(self):
+        # 0.006 ft south of the corner at (20, 8): within 0.01 ft of the corner itself from x = 19.992
+        self.outside(7.994, 19.985, 31, self.L)
+        self.stands(7.994, 19.975, 31, self.L)
 
     def test_across_the_notch_or_past_a_side_wall(self):
         self.stands(12, 10, 30, self.L)
