@@ -45,8 +45,8 @@ At a look on 2027-01-01, no cell of camdi-lab's register CSV files held a line b
 **Options**
 
 - **A.** Refuse every line break in a data cell. No quoted cell can then run over rows, so stray quotes cannot swallow a row. It is the simplest rule. Every two-line note is refused, with a message to remove the line break, including short ones that PR #15 still reads. Allowing some later would not refuse any file that reads under A. *(recommended)*
-- **B.** Narrow PR #15's rule by where the commas fall, using the cell's column. The note above then reads. Some valid notes are still refused: the same two lines the other way round (`Narrowest point.` first) is one. Rows swallowed by two or three stray quotes were all still refused in Claude B's trials on made-up tables (not committed); with four or more, a few files that PR #15's rule refuses would read.
-- **C.** Keep PR #15's rule. It refuses the note above and any two-line cell with that many commas; shorter two-line notes read. No new code.
+- **B.** Narrow PR #15's rule by where the commas fall, using the cell's column. The note above then reads. Some valid notes are still refused: the same two lines the other way round (`Narrowest point.` first) is one. Rows swallowed by two or three stray quotes were all still refused in Claude B's trials on made-up tables (not committed); with four or more, some rows are lost without an error under PR #15's rule too (option C), and in a few more files under this one.
+- **C.** Keep PR #15's rule. It refuses the note above and any two-line cell with that many commas; shorter two-line notes read. With four or more stray quotes, some files that lose rows still read without an error. No new code.
 - **D.** Read every two-line cell. No valid note is refused, but the pair of stray quotes described above is read without an error, and a row can vanish. This leaves part of D-002 group 1's unclosed-quote case open.
 
 ## Answered
