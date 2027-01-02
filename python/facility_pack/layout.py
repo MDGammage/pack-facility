@@ -12,18 +12,32 @@ whose footprint (or door span) reaches into the wall is also listed as a conflic
 in a phase before the partition's may name the room by its unsplit name; the item then goes to its half in the
 same way.
 
+The reader refuses a row that fills a cell its kind or action does not use, a second move of an item in one phase,
+a construction id that is repeated or would be taken for another item's, a second partition of a room, and a
+partition that does not stand in its room.
+
 The phases, the undecided items, the gates' figures, the panel rules, the test of which items need a clear zone and
 the authority are the caller's: `read_layout` takes them, and none has a default.
 """
 import copy
+import math
 import sys
 from dataclasses import dataclass, field
 
 from . import register
+from .check_fit import TOL
 from .register import CORRIDOR, EXTERIOR, Dim, RegisterError
 
 ACTIONS = ("move", "out")
 KINDS = ("partition", "fixed", "utility")
+# The cells a construction row of each kind, and an "out" move, leave blank: nothing reads them, so a filled one says
+# the row is not what its kind or action makes it. A partition's and a utility's clear-zone cells are refused apart.
+_BOX_CELLS = ("x_ft", "y_ft", "w_ft", "d_ft", "h_ft", "z_ft")
+_LINE_CELLS = ("x1", "y1", "x2", "y2", "thickness_ft")
+_POSITION_CELLS = ("position_basis", "position_source")
+UNUSED_CELLS = {"partition": _BOX_CELLS, "fixed": _LINE_CELLS,
+                "utility": _BOX_CELLS + _LINE_CELLS + _POSITION_CELLS}
+UNUSED_OUT_CELLS = ("to_room", "x_ft", "y_ft", "rot_deg") + _POSITION_CELLS
 COLUMNS = {
     "moves.csv": ["number", "phase", "action", "to_room", "x_ft", "y_ft", "rot_deg", "position_basis",
                   "position_source", "por_ref", "note"],
@@ -115,6 +129,12 @@ class State:
 
 class _Row(register._Row):
     error = LayoutError
+
+    def unused(self, cols, what):
+        for col in cols:
+            if self.text(col, required=False):
+                self.bad(col, "%s does not use this cell: leave it blank, or correct the row's %s"
+                         % (what, "action" if "action" in self.row else "kind"))
 
     def phase(self, phases):
         v = self.text("phase")
@@ -229,6 +249,8 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
         if o.room_a == o.room_b:
             raise LayoutError("openings.csv: opening %s has room %s on both its sides, so it leads nowhere"
                               % (o.id, o.room_a))
+    taken = {str(f.id).strip() for f in reg.fixed}    # the ids of fixed.csv
+    ids, partitioned = set(), set()
     crows = _rows(folder, "construction.csv")
     split = {r.text("room") for r in crows if r.text("kind") == "partition"}
     places = tuple(sorted(rooms | {h for s in split for h in halves(s)}))
@@ -239,12 +261,25 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
         side = ""
         # Only a built item has a zone, and only it must have a label: the label is what says it is a panel.
         label = r.text("label", required=kind == "fixed")
+        r.unused(UNUSED_CELLS[kind], "a %s row" % kind)
+        # The conflicts, the measure list and a report's lookups go by id, and would take one item for another.
+        ident = r.text("id")
+        if ident in ids:
+            r.bad("id", "%s is given twice" % ident)
+        ids.add(ident)
+        if kind != "utility" and ident in taken:
+            r.bad("id", "%s is the id of an item of fixed.csv" % ident)
+        if kind == "fixed" and ident.startswith("#"):
+            r.bad("id", "%s begins with #, the mark of equipment" % ident)
         if kind != "fixed":
             for col in ("clear_side",) + register.ZONE_CELLS:
                 if r.text(col, required=False):
                     r.bad("clear_side", "a %s row has no clear zone, but %s is filled" % (kind, col))
         if kind == "partition":
             room = r.choice("room", tuple(sorted(rooms)))
+            if room in partitioned:
+                r.bad("room", "%s has a partition already, and a room takes one" % room)
+            partitioned.add(room)
             # Two rooms under one id would let a move between them pass for a move within one.
             for half in halves(room):
                 if half in rooms:
@@ -254,6 +289,9 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
                 r.bad("y2", "a partition must run east-west (y1 = y2)")
             if round(abs(line[1][0] - line[0][0]), 6) < register.MIN_SIZE:
                 r.bad("x2", "a partition must be at least %g ft (0.6 in.) long" % register.MIN_SIZE)
+            if not _stands_in(line, reg.room(room).outline):
+                r.bad("room", "the partition does not stand in %s: no piece of it longer than %g ft is inside the "
+                      "room and more than %g ft from every wall" % (room, TOL, TOL))
             thickness = r.size("thickness_ft")
             position = r.dim(line, "position_basis", "position_source")
         else:
@@ -264,19 +302,25 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
             position = r.dim(box[:2], "position_basis", "position_source")
             side, clear, width = r.zone(kind, label, panel, needs_zone)
         lay.construction.append(Construction(
-            r.text("id"), kind, label, r.phase(phases), room, line, thickness, box, position,
+            ident, kind, label, r.phase(phases), room, line, thickness, box, position,
             side, clear, r.text("por_ref"), r.until_phase(kind, phases), width))
     numbers = {e.number for e in reg.equipment}
+    moved = set()
     for r in _rows(folder, "moves.csv"):
         num = r.text("number")
-        if not num.isdigit() or int(num) not in numbers:
+        if not num.isdecimal() or int(num) not in numbers:    # isdigit() passes digits int() cannot read
             r.bad("number", "no item #%s in equipment.csv" % num)
         # The state moves the first item of a number and the door path measures the last.
         if sum(e.number == int(num) for e in reg.equipment) > 1:
             r.bad("number", "equipment.csv gives #%d more than once, so the item meant is not known" % int(num))
         phase, action = r.phase(phases), r.choice("action", ACTIONS)
         to_room, x, y, rot, position = "", None, None, None, None
-        if action == "move":
+        if action == "out":
+            r.unused(UNUSED_OUT_CELLS, "an out move")
+        else:
+            if (int(num), phase) in moved:
+                r.bad("number", "#%d is moved twice in Phase %d, so where it goes is not known" % (int(num), phase))
+            moved.add((int(num), phase))
             to_room = r.choice("to_room", places)
             x, y = r.num("x_ft"), r.num("y_ft")
             rot = r.num("rot_deg")
@@ -304,6 +348,52 @@ def read_ehs_figures(folder, authority):
             raise LayoutError("ehs.csv: no row for %s (leave its value blank while it is TBD, %s)"
                               % (name, authority.name))
     return figures
+
+
+def _near(a, b, y):
+    """The (low, high) x of the line at `y` that lies within TOL of the wall from a to b, or None."""
+    reach = TOL + 1e-9                  # so that float noise does not put a point drawn TOL away beyond it
+    spans = []
+    for px, py in (a, b):
+        if abs(y - py) <= reach:
+            half = math.sqrt(reach * reach - (y - py) ** 2)
+            spans.append((px - half, px + half))
+    length = math.dist(a, b)
+    if length:
+        ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        low, high = -math.inf, math.inf
+        # alongside the wall: the point's projection is on it, and its distance off the wall's line is within reach
+        for k, c, lo, hi in ((ux, (y - a[1]) * uy, 0.0, length), (-uy, (y - a[1]) * ux, -reach, reach)):
+            if k:
+                t = sorted(((lo - c) / k, (hi - c) / k))
+                low, high = max(low, a[0] + t[0]), min(high, a[0] + t[1])
+            elif not lo <= c <= hi:
+                low, high = math.inf, -math.inf
+        if low <= high:
+            spans.append((low, high))
+    # what is within reach of a segment is convex, so its pieces on one line join into one span
+    return (min(s[0] for s in spans), max(s[1] for s in spans)) if spans else None
+
+
+def _stands_in(line, outline):
+    """True when a piece of the partition's centre line `line` (east-west) longer than TOL is inside `outline` and more
+    than TOL from every wall."""
+    y = line[0][1]
+    start, end = sorted((line[0][0], line[1][0]))
+    walls = list(zip(outline, outline[1:] + outline[:1]))
+    clear, x = [], start                # the pieces of the line away from every wall
+    for low, high in sorted(s for s in (_near(a, b, y) for a, b in walls) if s):
+        clear.append((x, min(low, end)))
+        x = max(x, high)
+    clear.append((x, end))
+    for low, high in clear:
+        if high - low > TOL + 1e-9:     # no wall is crossed within a piece, so its middle speaks for it
+            mid = (low + high) / 2
+            crossed = sum(1 for a, b in walls
+                          if (a[1] > y) != (b[1] > y) and mid < a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
+            if crossed % 2:
+                return True
+    return False
 
 
 def area(outline):

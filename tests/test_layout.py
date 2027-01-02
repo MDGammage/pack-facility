@@ -147,9 +147,7 @@ class Reading(Case):
 
     def test_a_move_number_in_other_digit_characters(self):
         d = self.folder(moves=[layouts.move(number="\u00b2")], construction=[layouts.built()])
-        reg = layouts.read_register(d)
-        with self.assertRaises(ValueError):
-            layouts.read(d, reg)
+        self.refused(d, "moves.csv row 2 column number:")
 
     def test_a_missing_column(self):
         for name in ("moves.csv", "construction.csv"):

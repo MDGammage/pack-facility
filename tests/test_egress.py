@@ -335,8 +335,11 @@ class Reach(Lane):
     def test_a_partition_is_tested_against_its_own_rooms_leg(self):
         r = self.egress(construction=[lanes.partition("LAB", 16, 31, 45)])
         self.assertEqual([(f.case, f.facts["leg"]) for f in r.failures], [("lane_partition", "main")])
-        # a stated limit: drawn past its own room, it stands in the other room's leg unseen
-        self.assertEqual(self.egress(construction=[lanes.partition("HALL", 17, 35, 45)]).failures, [])
+        # a stated limit of the gate: drawn past its own room, it stands in the other room's leg unseen. The reader
+        # refuses a partition outside its room, so its line is moved after the read
+        state, lay = self.state(construction=[lanes.partition("HALL", 17, 10, 20)])
+        next(c for c in state.construction if c.id == "K-1").line = ((35.0, 17.0), (45.0, 17.0))
+        self.assertEqual(check_layout.egress(state, lay).failures, [])
 
     def test_an_unchecked_passage_lists_no_body(self):
         r = self.egress(figures=given("10"), moves=[lanes.move(1, "HALL", 15, 16)])

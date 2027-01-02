@@ -1428,7 +1428,7 @@ def _closer_estimates(state, key, openings):
 def _natural(what):
     """A sort key that puts the names of items in the order of their numbers."""
     head, _, rest = what.partition(" ")
-    return (0, int(head[1:]), rest) if head[1:].isdigit() else (1, 0, what)
+    return (0, int(head[1:]), rest) if head[1:].isdecimal() else (1, 0, what)
 
 
 def _changes(state, lay):
