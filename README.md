@@ -238,7 +238,7 @@ Among other things, beside a damaged file and a malformed row, `read_layout` ref
 
 A partition is not refused for overshooting a wall or stopping short of one. Its room is split along the whole
 centre line. For openings the wall also counts as run on along that line to where the line meets the room's walls,
-and one it then reaches is listed as cut, which fails the phase.
+and one it then reaches is listed as cut, as a door across a full wall is.
 
 Among the things the reader does not check, these need care:
 
