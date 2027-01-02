@@ -4,11 +4,12 @@ Every dimension is a Dim: its value, its basis (measured, spec or estimated) and
 feet in the facility's frame: x east, y north, from its origin.
 Equipment and fixed items are placed by their centre, with rotation 0 or 90 degrees; at 0 the width W runs
 along x and the depth D along y. A malformed row stops the read with its file, row and column named. So does a CSV
-file that `_table` finds damaged; a fault the CSV parser finds has no column.
+file that `_table` finds damaged; a fault the CSV parser finds has no column. One room, equipment number or fixed id
+has one row, no fixed id begins with "#", the mark of equipment, and no room outline or opening is without a size.
 
 Every number is finite, every size is at least MIN_SIZE and no body is below the floor, so no zero, negative or
 non-finite value empties a zone or a body; an electrical panel has a clear zone at least as deep and as wide as the
-panel rules ask, and the safety authority's width is read from ehs.csv.
+panel rules ask, and the safety authority's width is read from ehs.csv, where its source says it is the authority's.
 
 The rooms, the panel rules, the test of which items need a clear zone, the authority and the head-height check's
 citation are the caller's: `read_register` takes them, and none has a default.
@@ -41,8 +42,7 @@ COLUMNS = {
 }
 EHS_COLUMNS = ["figure", "value_ft", "source", "por_ref", "note"]
 PANEL_WIDTH_FIGURE = "panel_working_width"
-# The free depth in front of an exit. Only the authority's number may decide it, so its source is held to more than the
-# other figures'.
+# The free depth in front of an exit.
 EXIT_DEPTH_FIGURE = "exit_front_depth"
 EHS_FIGURES = ("egress_lane_width", PANEL_WIDTH_FIGURE, EXIT_DEPTH_FIGURE)    # one row each in ehs.csv
 FULL_DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
@@ -248,7 +248,8 @@ class _Row:
         """The authority's figure of an ehs.csv row: Dim(value in ft, its name, source), or None while it is TBD. A
         source that begins with a number other than a full date (a decimal comma reads 3,5 as 3 ft with a source that
         begins "5"), or a source with no value, is refused, so a figure the authority gave is not narrowed or dropped
-        unsaid."""
+        unsaid. So is a value whose source does not say it is the authority's (`_from_authority`), so that no unattributed
+        value of ehs.csv stands for the register's width or decides a gate."""
         if not self.text("value_ft", required=False):
             if self.text("source", required=False):
                 self.bad("value_ft", "empty, but source is filled")
@@ -256,10 +257,11 @@ class _Row:
         source = self.text("source")
         if SPLIT_TAIL.match(source):
             self.bad("source", "%r begins with a number: is value_ft written with a decimal comma? If not, begin the "
-                     "source with a word or a full date (2026-12-03), e.g. %s" % (source, authority.code_example))
-        if self.text("figure", required=False) == EXIT_DEPTH_FIGURE and not _from_authority(source, authority.name):
+                     "source with %s and give the full date, e.g. %s; a code such as %s goes after them"
+                     % (source, authority.name, authority.attribution_example, authority.code_example))
+        if not _from_authority(source, authority.name):
             self.bad("source", "%r does not attribute %s to %s: begin it with %s, give the full date and leave out %s, "
-                     "e.g. %s" % (source, EXIT_DEPTH_FIGURE, authority.name, authority.name,
+                     "e.g. %s" % (source, self.text("figure"), authority.name, authority.name,
                                   ", ".join(PLACEHOLDER_WORDS), authority.attribution_example))
         return Dim(self.size("value_ft"), authority.name, source)
 
@@ -366,7 +368,23 @@ def _outline(r):
         r.bad("outline", "a closed outline needs at least three 'x y' points")
     if not all(math.isfinite(v) for p in pts for v in p):
         r.bad("outline", "every point must be finite")
+    if _no_size(pts):
+        r.bad("outline", "the outline has no size: its area divided by its longest distance is below %g ft"
+              % MIN_SIZE)
     return pts
+
+
+def _no_size(pts):
+    """Whether the closed outline's enclosed area, divided by the greatest distance between two of its points, is below
+    MIN_SIZE. Points on one line enclose nothing, and an outline that crosses itself counts its net area."""
+    longest = max(math.dist(a, b) for a in pts for b in pts)
+    if not longest:
+        return True
+    ax, ay = pts[0]                           # measured from the first point, so a far origin loses no digits
+    rel = [(x - ax, y - ay) for x, y in pts]
+    twice = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(rel, rel[1:] + rel[:1]))
+    # the margin is for float noise; `not >=` also refuses the NaN that an overflowing product gives
+    return not abs(twice) / 2 / longest >= MIN_SIZE - 1e-9
 
 
 def _install(r):
@@ -433,6 +451,8 @@ def read_register(folder, rooms, panel, needs_zone, authority, head_rule):
     reg = Register()
     for r in _rows(folder, "rooms.csv"):
         name = r.choice("room", rooms)
+        if any(x.room == name for x in reg.rooms):
+            r.bad("room", "%s is given twice" % name)
         outline = _outline(r)
         reg.rooms.append(Room(name, outline, r.dim(outline, "outline_basis", "outline_source"),
                               r.dim(r.size("height_ft"), "height_basis", "height_source"), r.text("ceiling"),
@@ -447,15 +467,21 @@ def read_register(folder, rooms, panel, needs_zone, authority, head_rule):
     for r in _rows(folder, "openings.csv"):
         if any(o.id == r.text("id") for o in reg.openings):
             r.bad("id", "%s is given twice" % r.text("id"))
+        oid, room_a = r.text("id"), r.choice("room_a", tuple(sorted(known)))
+        room_b = r.choice("room_b", tuple(sorted(places)))
+        p1, p2 = (r.num("x1"), r.num("y1")), (r.num("x2"), r.num("y2"))
+        if round(math.dist(p1, p2), 6) < MIN_SIZE:
+            r.bad("x2", "the opening has no size: its ends must be at least %g ft (0.6 in.) apart" % MIN_SIZE)
         reg.openings.append(Opening(
-            r.text("id"), r.choice("room_a", tuple(sorted(known))), r.choice("room_b", tuple(sorted(places))),
-            (r.num("x1"), r.num("y1")), (r.num("x2"), r.num("y2")),
+            oid, room_a, room_b, p1, p2,
             r.dim(r.size("clear_width_ft"), "basis", "source"), r.choice("kind", OPENING_KINDS),
             r.choice("exit", ("yes", "no")) == "yes", r.optional_dim("height_ft", "height_basis", "height_source")))
     for r in _rows(folder, "equipment.csv"):
         num = r.text("number")
-        if not num.isdigit():
+        if not num.isdecimal():    # isdigit() also passes a superscript or circled digit, which int() cannot read
             r.bad("number", "not a whole number: %r" % num)
+        if any(e.number == int(num) for e in reg.equipment):
+            r.bad("number", "item #%d is given twice" % int(num))
         rot = r.num("rot_deg")
         if rot not in (0, 90):
             r.bad("rot_deg", "rotation must be 0 or 90, not %g" % rot)
@@ -468,8 +494,13 @@ def read_register(folder, rooms, panel, needs_zone, authority, head_rule):
     for r in _rows(folder, "fixed.csv"):
         kind, label = r.text("kind"), r.text("label", required=False)
         side, clear, width = r.zone(kind, label, panel, needs_zone)
+        fid = r.text("id")
+        if fid.startswith("#"):
+            r.bad("id", "%s begins with #, the mark of equipment" % fid)
+        if any(f.id == fid for f in reg.fixed):
+            r.bad("id", "%s is given twice" % fid)
         reg.fixed.append(Fixed(
-            r.text("id"), kind, label, r.choice("room", tuple(sorted(known))),
+            fid, kind, label, r.choice("room", tuple(sorted(known))),
             r.choice("shape", SHAPES), r.num("x_ft"), r.num("y_ft"), r.size("w_ft"), r.size("d_ft"), r.size("h_ft"),
             r.above_floor("z_ft"), r.dim((r.num("x_ft"), r.num("y_ft")), "position_basis", "position_source"), side,
             clear, width))

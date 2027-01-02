@@ -1,5 +1,6 @@
 """The layout reader and the phase states (spec layout-phases), on made-up rooms."""
 import copy
+import dataclasses
 import os
 import unittest
 
@@ -10,6 +11,7 @@ from tests import rooms as made_up
 
 # The made-up ehs.csv rows, in file order.
 EGRESS, PANEL_WIDTH, EXIT_DEPTH = 0, 1, 2
+GIVEN = "Safety Office letter 2030-01-15"
 
 
 class Case(unittest.TestCase):
@@ -160,32 +162,34 @@ class Reading(Case):
 class AmbiguousNames(Case):
     """Names that would have the gates judge another item or room than the one the layout means."""
 
-    def shared_number(self, moves, number="1"):
-        """A register holding a second, smaller item under `number`."""
+    def shared_number(self, moves):
+        """A register holding a second, smaller item 1. The register reader refuses one, so it is built by hand."""
         d = self.folder(moves=moves, construction=[])
-        layouts.table(d, "equipment.csv", add=[dict(made_up.TABLES["equipment.csv"][1], number=number, name="stool",
-                                                    w_ft="1", d_ft="1")])
-        return d
+        reg = layouts.read_register(d)
+        reg.equipment.append(dataclasses.replace(reg.equipment[1], number=1, name="stool", w=1.0, d=1.0))
+        return d, reg
 
     def read_rooms(self, room, construction):
-        """A register with one more room, `room`, beside the layout's `construction`."""
+        """A register with one more room, `room`, beside the layout's `construction`. It is added by hand, since the
+        register reader refuses a room given twice."""
         d = self.folder(moves=[], construction=construction)
-        layouts.table(d, "rooms.csv", add=[dict(made_up.TABLES["rooms.csv"][1], room=room,
-                                                outline="44 0; 50 0; 50 17; 44 17")])
-        reg = register.read_register(d, made_up.ROOMS + (room,), made_up.PANEL, layouts.needs_zone,
-                                     made_up.AUTHORITY, made_up.HEAD_RULE)
+        reg = layouts.read_register(d)
+        reg.rooms.append(dataclasses.replace(reg.rooms[1], room=room,
+                                             outline=[(44.0, 0.0), (50.0, 0.0), (50.0, 17.0), (44.0, 17.0)]))
         return d, reg
 
     def test_a_move_of_a_number_two_items_share(self):
-        for row, number in ((layouts.move(), "1"), (layouts.gone(number="1"), "1"), (layouts.move(), "01"),
-                            (layouts.move(number="01"), "1")):
-            with self.subTest(action=row["action"], row=row["number"], register=number):
-                message = self.refused(self.shared_number([row], number), "moves.csv row 2 column number")
-                self.assertIn("equipment.csv gives #1 more than once", message)
+        for row in (layouts.move(), layouts.gone(number="1"), layouts.move(number="01")):
+            with self.subTest(action=row["action"], row=row["number"]):
+                d, reg = self.shared_number([row])
+                with self.assertRaises(layout.LayoutError) as e:
+                    layouts.read(d, reg)
+                self.assertIn("moves.csv row 2 column number", str(e.exception))
+                self.assertIn("equipment.csv gives #1 more than once", str(e.exception))
 
     def test_a_shared_number_no_move_names(self):
-        d = self.shared_number([layouts.move(number="2")])
-        self.assertEqual([m.number for m in layouts.read(d).moves], [2])
+        d, reg = self.shared_number([layouts.move(number="2")])
+        self.assertEqual([m.number for m in layouts.read(d, reg).moves], [2])
 
     def test_a_partition_whose_half_is_already_a_room(self):
         for half, phase in (("BAY N", "2"), ("BAY S", "2"), ("BAY N", "0")):
@@ -235,16 +239,17 @@ class Figures(Case):
 
     def test_a_figure_carries_the_authority_passed_in(self):
         d = self.folder()
-        made_up.edit(d, "ehs.csv", EGRESS, value_ft="3.25", source="letter of the office")
+        made_up.edit(d, "ehs.csv", EGRESS, value_ft="3.25", source="Safety Office letter 2030-01-15")
         figure = layouts.read(d).ehs["egress_lane_width"]
-        self.assertEqual((figure.value, figure.basis, figure.source), (3.25, "Safety Office", "letter of the office"))
+        self.assertEqual((figure.value, figure.basis, figure.source),
+                         (3.25, "Safety Office", "Safety Office letter 2030-01-15"))
         self.assertEqual(layout.read_ehs_figures(d, made_up.AUTHORITY)["egress_lane_width"], figure)
 
     def test_a_bad_figure_row(self):
         for cells, col in (({"value_ft": "3.25"}, "source"),
                            ({"source": "letter"}, "value_ft"),
-                           ({"value_ft": "0", "source": "letter"}, "value_ft"),
-                           ({"value_ft": "nan", "source": "letter"}, "value_ft"),
+                           ({"value_ft": "0", "source": GIVEN}, "value_ft"),
+                           ({"value_ft": "nan", "source": GIVEN}, "value_ft"),
                            ({"value_ft": "3", "source": "5 ft letter"}, "source"),
                            ({"figure": "aisle_width"}, "figure")):
             with self.subTest(cells=cells):

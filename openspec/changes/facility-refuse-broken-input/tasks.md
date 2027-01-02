@@ -9,10 +9,10 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each refusal's 
 
 ## 2. The register (D4, D5, D6, D7)
 
-- [ ] 2.1 Repeated room, number and fixed id, and `#` fixed id, in `read_register`; superscript numbers by `isdecimal`. Rewrite the tests that pin these as read (`TodayById`, the shared-number tests, the twice-given room) to build the register by hand or expect the refusal.
-- [ ] 2.2 Outlines and openings with no size; the egress-exits no-length test builds its opening by hand. Test the 0.05 ft edges, a closing point and a repeated point.
-- [ ] 2.3 The `ehs.csv` source rule for the panel and egress widths; the exit depth's message is unchanged and the other two name their own figure.
-- [ ] 2.4 `check_fit.check` refuses the ids of D7; `collect` and `select_first` tests show no value is lost. Update the `measure_list.py` docstring.
+- [x] 2.1 Repeated room, number and fixed id, and `#` fixed id, in `read_register`; superscript numbers by `isdecimal`. Rewrite the tests that pin these as read (`TodayById`, the shared-number tests, the twice-given room) to build the register by hand or expect the refusal.
+- [x] 2.2 Outlines and openings with no size; the egress-exits no-length test builds its opening by hand. Test the 0.05 ft edges, a closing point and a repeated point.
+- [x] 2.3 The `ehs.csv` source rule for the panel and egress widths; the exit depth's message is unchanged and the other two name their own figure.
+- [x] 2.4 `check_fit.check` refuses the ids of D7; `collect` and `select_first` tests show no value is lost. Update the `measure_list.py` docstring.
 
 ## 3. The layout (D2, D3)
 

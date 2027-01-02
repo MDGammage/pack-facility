@@ -55,9 +55,10 @@ class Valid(Reading):
         self.assertIsNone(reg.panel_working_width)
 
     def test_the_authority_figure_carries_the_name_passed_in(self):
-        made_up.edit(self.d, "ehs.csv", 1, value_ft="4.25", source="letter of the office")
+        made_up.edit(self.d, "ehs.csv", 1, value_ft="4.25", source="Safety Office letter 2030-01-15")
         figure = self.read().panel_working_width
-        self.assertEqual((figure.value, figure.basis, figure.source), (4.25, "Safety Office", "letter of the office"))
+        self.assertEqual((figure.value, figure.basis, figure.source),
+                         (4.25, "Safety Office", "Safety Office letter 2030-01-15"))
 
     def test_the_smallest_size_and_a_zero_height_above_the_floor_are_read(self):
         made_up.edit(self.d, "equipment.csv", 0, w_ft="0.05")
@@ -161,7 +162,7 @@ class Sizes(Reading):
                  ("equipment.csv", 0, "install_w_ft",
                   {"install_d_ft": "4", "install_basis": "spec", "install_source": "maker"}),
                  ("corridor.csv", 0, "value_ft", {}),
-                 ("ehs.csv", 1, "value_ft", {"source": "letter"}))
+                 ("ehs.csv", 1, "value_ft", {"source": "Safety Office letter 2030-01-15"}))
         for name, row, col, with_it in extra:
             for value in NOT_A_SIZE:
                 with self.subTest(file=name, column=col, value=value):
@@ -327,7 +328,7 @@ class Malformed(Reading):
 
 
 class ExitDepthSource(unittest.TestCase):
-    """`_Row.ehs_figure` holds the exit depth's source to more: no read reaches it until the layout piece."""
+    """`_Row.ehs_figure` holds a figure's source to the authority's attribution."""
 
     def figure(self, source):
         row = {"figure": "exit_front_depth", "value_ft": "6", "source": source}

@@ -6,9 +6,8 @@ product asks for, those that decide a result and those the product's own priorit
 rectangle's distance from the nearer west or east and the nearer south or north wall it faces, slanted walls not
 counted. The list holds no position of a built item or partition whose id has no space and is not also in the register
 (an id with a space is split, and its position is then listed). Today's values are looked up by id
-(equipment as "#<number>", then the fixed items, a later row replacing an earlier one), so where an id repeats, or a
-fixed id starts with "#", a fit failure's values can be missing, or a placement result given that the fit check does
-not give. A value it does not name is not thereby right.
+(equipment as "#<number>", a fixed item by its own), and the fit check, which collect() runs first, refuses a register
+in which an id would name two of them. A value it does not name is not thereby right.
 """
 from dataclasses import dataclass
 
@@ -91,7 +90,7 @@ def collect(reg, lay):
             add(name, "position", result)
 
     outlines = {r.room: r for r in reg.rooms}
-    for name, obj in est.items():             # a "#" id past its room's wall; for equipment the fit check fails it
+    for name, obj in est.items():             # equipment past its room's wall, which the fit check fails
         room = outlines[obj.room]
         past = check_fit.outside_by(check_fit.footprint(obj), room.outline) if name.startswith("#") else 0.0
         if past > 0:

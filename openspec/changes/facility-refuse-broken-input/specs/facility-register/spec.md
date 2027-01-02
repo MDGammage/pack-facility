@@ -39,7 +39,7 @@ The register reader SHALL refuse, naming the file, row and column: a second row 
 - **THEN** the read fails at that cell
 
 ### Requirement: A room or opening with no size is refused
-The reader SHALL refuse a room outline whose enclosed area divided by the greatest distance between two of its points is below 0.05 ft, and an opening whose ends are less than 0.05 ft apart, naming the file, row and column.
+The reader SHALL refuse a room outline whose enclosed area divided by the greatest distance between two of its points is below 0.05 ft, and an opening whose ends are less than 0.05 ft apart (the distance rounded to 6 places), naming the file, row and column.
 
 #### Scenario: Points on one line
 - **WHEN** a room's outline points lie on one line
@@ -57,7 +57,7 @@ The reader SHALL refuse an equipment number with a superscript or circled digit,
 - **THEN** the read fails at that cell with the register's own error
 
 ### Requirement: A panel working width is the authority's
-A filled `panel_working_width` SHALL be refused, naming the file, row and column, unless its source begins with the authority's name, holds a full date and has none of the words of a placeholder or an estimate. A blank value with a blank source stays not given.
+A filled `panel_working_width` SHALL be refused, naming the file, row and column, unless its source begins with the authority's name, holds a full date and has none of `tbd`, `assumption` or `estimate`, in any case. A blank value with a blank source stays not given.
 
 #### Scenario: A width marked TBD
 - **WHEN** the row has a value and the source `TBD`

@@ -272,7 +272,13 @@ class Unmeasurable(Doorways):
         self.assertEqual(self.door(result, opening).cls, "fail")
 
     def test_ends_the_tolerance_apart_give_no_length(self):
-        r = self.gate(openings=exit_with(y1="0", y2="0.01"))
+        # the register reader refuses such an opening, so it is made by hand
+        d = lanes.folder(self)
+        reg = lanes.read_register(d)
+        lay = lanes.read(d, reg)
+        (exit_opening,) = [o for o in reg.openings if o.id == "D2"]
+        exit_opening.p1, exit_opening.p2 = (50.0, 0.0), (50.0, 0.01)
+        r = check_layout.doorways(layout.state(reg, lay, 1), lay)
         self.assert_not_checked(r, "D2", "no_length")
 
     def test_a_slanted_opening(self):

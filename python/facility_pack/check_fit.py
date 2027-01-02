@@ -15,10 +15,14 @@ the room and how far it extends past the wall in feet. The other records are:
   the approach to each shower and eyewash.
 Overlaps, encroachments and undetermined cases are reported, not failed: what exists is drawn from approximate
 positions.
+
+A register that repeats a room, an equipment number or a fixed id, or has a fixed id beginning "#", is refused with
+the register's RegisterError, which names the file and the id: the results are keyed by these ids.
 """
 import collections
 
 from . import zones
+from .register import RegisterError
 
 TOL = 0.01
 _EDGE = TOL + 1e-9    # the inside test's TOL, with float roundoff: 31.01 - 31 is 0.010000000000001563
@@ -110,7 +114,21 @@ def overlap(a, b):
     return min(ox, oy) if ox > TOL and oy > TOL else 0.0
 
 
+def _check_ids(reg):
+    """Refuse a register, however it was made, in which an id names two rows or a fixed item takes an item's mark."""
+    for fname, what, ids in (("rooms.csv", "room %s", [r.room.strip() for r in reg.rooms]),
+                             ("equipment.csv", "item #%s", [e.number for e in reg.equipment]),
+                             ("fixed.csv", "id %s", [f.id.strip() for f in reg.fixed])):
+        twice = [i for i, n in collections.Counter(ids).items() if n > 1]
+        if twice:
+            raise RegisterError("%s: %s is given twice" % (fname, what % twice[0]))
+    marked = [f.id for f in reg.fixed if f.id.strip().startswith("#")]
+    if marked:
+        raise RegisterError("fixed.csv: id %s begins with #, the mark of equipment" % marked[0])
+
+
 def check(reg):
+    _check_ids(reg)
     failures = []
     outlines = {r.room: r.outline for r in reg.rooms}
     for e in sorted(reg.equipment, key=lambda e: e.number):
