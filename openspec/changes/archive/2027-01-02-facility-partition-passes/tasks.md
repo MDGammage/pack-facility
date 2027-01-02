@@ -28,3 +28,7 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each test is wr
 
 - [x] 5.1 Tests, then the fix: walls that cross between vertex heights (`_levels`, design D2).
 - [x] 5.2 Test, then the fix: an opening cut does not wait on an id (design D5).
+
+## 6. Review of PR #19 at ed5acc0
+
+- [x] 6.1 Tests, then the fix: a door's conflict is marked as one, not found by its id (design D5).

@@ -120,6 +120,7 @@ class Conflict:
     what: str              # an item ("#" and its number), a fixed item or an opening
     partition: str         # the construction id
     room: str              # the half it was given
+    opening: bool = False  # `what` is an opening: an item or a fixed item may be spelled the same
 
 
 @dataclass
@@ -574,7 +575,7 @@ def state(reg, lay, phase):
             xs = tuple(sorted((o.p1[0], o.p2[0])))
             ys = tuple(sorted((o.p1[1], o.p2[1])))
             if touched and _reaches_wall(xs, ys, across):
-                opening_conflicts.append(Conflict(o.id, part.id, half))
+                opening_conflicts.append(Conflict(o.id, part.id, half, opening=True))
 
     rooms = {r.room for r in reg.rooms}
     came = {c.room: c.phase for c in cons if c.kind == "partition"}   # split room -> its partition's phase

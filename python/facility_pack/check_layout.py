@@ -162,7 +162,7 @@ def conflicts(state, lay):
 
     openings = {o.id: o for o in reg.openings}
     for c in state.partition_conflicts:
-        if c.what in openings:
+        if c.opening:
             o = openings[c.what]
             add("opening", c.what, c.partition, 0.0, "opening_cut", {"opening_kind": o.kind, "room": c.room},
                 items=False)                    # a door and a wall

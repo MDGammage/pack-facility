@@ -19,6 +19,10 @@ Each conflict finding SHALL be `undetermined` when only a panel's unconfirmed wi
 - **WHEN** a partition whose id is `#2` cuts a door and item 2 is undecided
 - **THEN** the finding for the door is `fail`, for an opening and a partition are not items
 
+#### Scenario: An item in a wall while a door has the item's key
+- **WHEN** undecided item 2 crosses a partition and a door the wall does not cut has the id `#2`
+- **THEN** the conflict is item 2's partition conflict, `wait` with its question, and no opening is reported cut
+
 ### Requirement: Every move between rooms has a door path
 The door-path gate SHALL give each move between rooms of a phase a route through the openings that does not pass through the exterior, and compare it with the item's narrowest plan dimension and its height. Rooms are told apart by id alone.
 

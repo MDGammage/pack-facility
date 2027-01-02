@@ -165,6 +165,42 @@ class ShortPartition(Case):
         report = check_layout.phases(reg, lay)[2]
         self.assertEqual([f.a for f in report.waiting if getattr(f, "kind", "") == "opening"], [])
 
+    def shared_id(self, ident, door, **stands):
+        """BAY with a partition at y = 12 from x = 5 to 26, D1 renamed `ident` and drawn from `door`, and `stands` as a
+        row's cells for what stands across the wall. The conflicts of Phase 2 and its report, as (kind, id, class,
+        question): the report's are those it fails or waits on."""
+        wall = layouts.partition(x1="5", x2="26", y1="12", y2="12")
+        d = layouts.folder(self, moves=[], construction=[wall])
+        rows = [dict(r) for r in rooms.TABLES["openings.csv"]]
+        rows[0].update(id=ident, y1=str(door[0]), y2=str(door[1]))
+        rooms.write(d, "openings.csv", rows)
+        for name, (row, cells) in stands.items():
+            rooms.edit(d, name + ".csv", row, **cells)
+        reg, lay = self.read(d)
+        report = check_layout.phases(reg, lay)[2]
+        pick = lambda found: [(f.kind, f.a, f.cls, f.question) for f in found
+                              if getattr(f, "kind", "") in ("partition", "opening")]
+        return (pick(check_layout.conflicts(layout.state(reg, lay, 2), lay)),
+                pick(report.failures), pick(report.waiting))
+
+    def test_an_item_in_the_wall_still_waits_though_a_door_has_its_id(self):
+        # The door is clear of the wall: what crosses it is item 2, which is undecided.
+        wait = ("partition", "#2", "wait", "keep the drum?")
+        found, failures, waiting = self.shared_id("#2", (13, 16), equipment=(1, dict(room="BAY", x_ft="12", y_ft="12")))
+        self.assertEqual((found, failures, waiting), ([wait], [], [wait]))
+
+    def test_an_item_and_a_door_with_one_id_are_each_judged_as_what_they_are(self):
+        wait = ("partition", "#2", "wait", "keep the drum?")
+        cut = ("opening", "#2", "fail", "")
+        found, failures, waiting = self.shared_id("#2", (10, 14), equipment=(1, dict(room="BAY", x_ft="12", y_ft="12")))
+        self.assertEqual((found, failures, waiting), ([wait, cut], [cut], [wait]))
+
+    def test_a_fixed_item_in_the_wall_is_not_taken_for_a_door_of_its_id(self):
+        crosses = ("partition", "D9", "fail", "")
+        found, failures, waiting = self.shared_id(
+            "D9", (13, 16), fixed=(1, dict(id="D9", x_ft="20", y_ft="12", z_ft="0", h_ft="3")))
+        self.assertEqual((found, failures, waiting), ([crosses], [crosses], []))
+
 
 class SidesInOnePiece(Case):
     def refused(self, x1=0, x2=31, **room):
