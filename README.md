@@ -402,10 +402,10 @@ Sprinkler heads and installation space:
 Emergency showers and eyewashes:
 
 - A station is known by `shower` or `eyewash` in its kind or label. A fixed item of the register written `eye wash` is
-  not listed and gets no station rule: unless a construction item of its id stands, in the last phase a machine the
-  layout has not placed, on top of it, does not fail. Where the `eye wash` stands on the floor with its top more than 0.1 ft up, the overlap is only reported (or
-  waits, for an undecided machine); where it is mounted or lies flush with the floor, no overlap of a machine with it
-  is found.
+  not listed and gets no station rule. Unless a construction item of its id (a `utility` row) stands, in the last
+  phase a machine the layout has not placed, on top of it, does not fail: where the `eye wash` stands on the floor with
+  its top more than 0.1 ft up, the overlap is only reported (or waits, for an undecided machine), and where it is
+  mounted or lies flush with the floor, no overlap of a machine with it is found.
 - The station lists gate nothing. A list holds up to three items of equipment of the station's own room, or half of
   a split room, so one across a short wall's gap is left out however near. Items are ordered by rounded distance, then
   by text, so of two that round alike the farther can come first.
