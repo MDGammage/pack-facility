@@ -6,7 +6,7 @@
 
 ## Goals / Non-Goals
 
-**Goals:** a short partition hides no door; no half of a room is in separate pieces; a partition that reaches both walls of a convex room gives the same results as today.
+**Goals:** a partition drawn short loses no cut that a wall run on to the room's walls would list (D3 says what a cut still misses); no half of a room is in separate pieces; a partition that reaches both walls of a convex room gives the same results as today, apart from the two added cuts D1 describes.
 
 **Non-Goals:** groups 3 and 4 of the card; widths of the floor left beside a wall; tying openings to room walls.
 
@@ -14,11 +14,11 @@
 
 ### D1. A short wall is reported, not refused
 
-For openings only, the test for a cut (`_reaches_wall`) takes the wall as also running along y0 to the room's own walls, 0.01 ft (`check_fit.TOL`) beyond them. A short wall then lists the openings a wall reaching both walls would list, as the existing `opening` finding, which fails the phase. Items and fixed items are still tested against the wall body alone: the conflict gate's overlaps and clear zones do not go by room, so a gap hides no overlap or clear-zone conflict, and an item standing across the line beyond the wall's end touches no wall.
+For openings only, the test for a cut (`_reaches_wall`) takes the wall as also running along y0 to the room's own walls, 0.01 ft (`check_fit.TOL`) beyond them. A short wall then lists the openings that a wall ending where the line meets those walls would list, as the existing `opening` finding, which fails the phase. Items and fixed items are still tested against the wall body alone: the conflict gate's overlaps and clear zones do not go by room, so a gap hides no overlap or clear-zone conflict, and an item standing across the line beyond the wall's end touches no wall.
 
 "The room's own walls" are the two ends of the stretch of the line y = y0, through or along the floor, that holds the line's way through the room. So a line that goes on along a step of the outline counts to the end of the step, as a wall drawn that far would, and it does not jump floor that is not the room's to meet the outline again.
 
-Nothing listed today is dropped, and for a wall that reaches both ends of that stretch only an opening within 0.01 ft of a side wall could be added.
+Nothing listed today is dropped. For a wall that reaches both ends of that stretch, an opening can be added only where it lies within the 0.01 ft past the wall's end: a door drawn just off a side wall, or a door on a slanting side wall that reaches into the wall's thickness, not to the centre line, and comes within 0.01 ft in x of where the line meets that wall. The second is on the wall and was missed.
 
 *Rejected: refuse a short wall.* It is the larger change. In a scratch prototype on `a5a1c34`, refusing a wall that does not cover the line gave 77 errors, subtests counted, in a run of 1051 tests, which build short partitions as fixtures. It refuses every intended partial wall, and it needs its own rule for the tolerance: forgive a 0.01 ft shortfall and the door at the end of the wall is hidden again.
 
@@ -48,7 +48,7 @@ A convex room has one piece of line and one piece of floor beyond each face, so 
 - An opening drawn more than 0.01 ft off its room's wall is not tied to it: the readers do not check that an opening lies on an outline, so a cut can miss it.
 - The two halves of a split room are not joined through the gap beside a short wall: no door path goes through it. That is stricter than the floor, as today.
 - A station's nearest list holds the items of its own half only, so one nearer across a short wall's gap is left out. The list does not gate.
-- On a side wall that is not north-south, a door that reaches into the wall's thickness but not its centre line can lie beyond where the line meets that wall, and is then listed by neither a full wall nor a short one (reproduced with a side wall from (32, 0) to (30, 17), y0 = 12, a door from y = 8 to 11.9). A side wall that steps within the wall's thickness does the same (side wall at x = 10 up to y = 5.1 and at x = 11 above it, y0 = 5, thickness 0.4, a door at x = 11 from y = 5.1 to 8). The doorway gate fails the slanted door as one it cannot check; it finds nothing at the stepped one, so nothing reports that door.
+- On a side wall that is not north-south, a door that reaches into the wall's thickness but not its centre line can lie beyond where the line meets that wall, and is then listed neither by a short wall nor by a wall ending where the centre line meets that wall, though a wall drawn farther can list it (reproduced with a side wall from (32, 0) to (30, 17), y0 = 12, a door from y = 8 to 11.9). A side wall that steps within the wall's thickness does the same (side wall at x = 10 up to y = 5.1 and at x = 11 above it, y0 = 5, thickness 0.4, a door at x = 11 from y = 5.1 to 8). The doorway gate fails the slanted door as one it cannot check; it finds nothing at the stepped one, so nothing reports that door.
 - An item across the line beyond a short wall's end goes to the half holding its centre, with no conflict.
 - A door lying along the centre line, on a step of the outline with floor on one side, goes to the north half even when the floor is south of it.
 

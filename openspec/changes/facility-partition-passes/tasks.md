@@ -20,6 +20,6 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each test is wr
 ## 4. Records and checks
 
 - [x] 4.1 `SIDE_QUESTS.md`: note which partition entries this change closes.
-- [ ] 4.2 All tests and `bash tools/generate.sh` pass with no file changed; `openspec validate --strict --all` passes, again after archiving; removing each new rule makes a test fail.
-- [ ] 4.3 On layouts with no partition, or a full one in a convex room, the register, layout, findings and reports are equal before and after (compare with `origin/main`; `tests/__init__.py` puts its own tree's `python/` first on the path, so import the two packages under different names).
-- [ ] 4.4 Scan the diff, commit messages and PR body for site facts; run the README's examples.
+- [x] 4.2 All tests and `bash tools/generate.sh` pass with no file changed; `openspec validate --strict --all` passes, again after archiving (that second run is made at the close); removing each new rule makes a test fail.
+- [x] 4.3 On layouts with no partition, or a full one in a convex room, the register, layout, findings and reports are equal before and after, apart from the added cuts design D1 describes (compare with `origin/main`; `tests/__init__.py` puts its own tree's `python/` first on the path, so import the two packages under different names).
+- [x] 4.4 Scan the diff, commit messages and PR body for site facts; run the README's examples.

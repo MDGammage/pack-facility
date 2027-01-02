@@ -80,6 +80,20 @@ class ShortPartition(Case):
             with self.subTest(x1=x1, x2=x2):
                 self.assertEqual(self.cut(self.folder(x1, x2, openings=off)), ["D1", "D2"])
 
+    def test_the_run_on_wall_reaches_the_tolerance_past_the_side_walls_and_no_farther(self):
+        for off, expected in ((0.01, ["D1", "D2"]), (0.02, [])):
+            east, west = round(31 + off, 2), -off
+            doors = {"D1": dict(span(6, 14), x1=east, x2=east), "D2": dict(span(6, 14), x1=west, x2=west)}
+            with self.subTest(off=off):
+                self.assertEqual(self.cut(self.folder(5, 26, openings=doors)), expected)
+        # 0.1 - 0.01 and 2.1 - 0.01 round above the decimals a door 0.01 ft off those walls is drawn at.
+        for wall in (0.1, 2.1):
+            west = round(wall - 0.01, 2)
+            with self.subTest(wall=wall):
+                d = self.folder(5, 26, outline="%r 0; 31 0; 31 17; %r 17" % (wall, wall),
+                                openings={"D2": dict(span(6, 14), x1=west, x2=west)})
+                self.assertEqual(self.cut(d), ["D2"])     # D1 is left clear of the wall
+
     def test_a_sloped_side_wall(self):
         room = {"outline": SLOPED_EAST, "openings": {"D1": {"x1": _east_x(8), "y1": 8, "x2": _east_x(16), "y2": 16}}}
         for x2 in (_east_x(12), 26):
@@ -161,6 +175,17 @@ class SidesInOnePiece(Case):
     def test_a_line_in_two_pieces_where_the_floor_beyond_each_face_is_in_one(self):
         # A 1 ft deep slot in the north wall, all of it inside a 2 ft wall.
         self.refused(outline="0 0; 31 0; 31 12.5; 20 12.5; 20 11.5; 18 11.5; 18 12.5; 0 12.5", thick=2.0)
+
+    def test_a_notch_that_ends_on_a_face_of_the_wall_or_just_clear_of_it(self):
+        # Every drawn-equal tie counts as reaching the face, whichever way its sum rounds; a 0.0005 ft gap does not.
+        north = "0 0; 31 0; 31 17; 18 17; 18 {0!r}; 14 {0!r}; 14 17; 0 17"
+        south = "0 0; 14 0; 14 {0!r}; 18 {0!r}; 18 0; 31 0; 31 17; 0 17"
+        for outline, sign in ((north, 1), (south, -1)):
+            for y in (2.2, 4.1, 8.3, 12.6):
+                for thick in (0.2, 0.4, 0.6):
+                    tip = round(y + sign * thick / 2, 2)
+                    self.refused(y=y, thick=thick, outline=outline.format(tip))
+                    self.reads(y=y, thick=thick, outline=outline.format(round(tip + sign * 0.0005, 4)))
 
     def test_pieces_that_touch_at_a_point_are_two(self):
         self.refused(outline="0 0; 31 0; 31 17; 18 17; 16 12; 14 17; 0 17")

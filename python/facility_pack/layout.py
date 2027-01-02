@@ -9,9 +9,9 @@ so a measurement made there reaches every phase. A move changes only where an it
 From the phase its partition comes in, the partitioned room is two rooms, "<room> N" and "<room> S", cut at the
 partition's centre line. Items, fixed items and openings of the room go to the half holding their centre; one
 whose footprint (or door span) reaches into the wall is also listed as a conflict with the partition. For an opening
-the wall counts as running on along its centre line to the room's walls, so a wall drawn short hides no door. A move
-made in a phase before the partition's may name the room by its unsplit name; the item then goes to its half in the
-same way.
+the wall counts as running on along its centre line to the room's walls, so a wall drawn short loses no cut that a
+wall ending where that line meets them would list. A move made in a phase before the partition's may name the room by
+its unsplit name; the item then goes to its half in the same way.
 
 The reader refuses a row that fills a cell its kind or action does not use, a second move of an item in one phase,
 a repeated construction id, a built item or partition with the id of a fixed item of the register, a built item's id
