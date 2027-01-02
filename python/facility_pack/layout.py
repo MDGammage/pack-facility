@@ -8,13 +8,15 @@ so a measurement made there reaches every phase. A move changes only where an it
 
 From the phase its partition comes in, the partitioned room is two rooms, "<room> N" and "<room> S", cut at the
 partition's centre line. Items, fixed items and openings of the room go to the half holding their centre; one
-whose footprint (or door span) reaches into the wall is also listed as a conflict with the partition. A move made
-in a phase before the partition's may name the room by its unsplit name; the item then goes to its half in the
+whose footprint (or door span) reaches into the wall is also listed as a conflict with the partition. For an opening
+the wall counts as running on along its centre line to the room's walls, so a wall drawn short hides no door. A move
+made in a phase before the partition's may name the room by its unsplit name; the item then goes to its half in the
 same way.
 
 The reader refuses a row that fills a cell its kind or action does not use, a second move of an item in one phase,
 a repeated construction id, a built item or partition with the id of a fixed item of the register, a built item's id
-that begins with "#", a second partition of a room, and a partition that does not stand in its room.
+that begins with "#", a second partition of a room, a partition that does not stand in its room, and one that would
+leave a side of its room in separate pieces.
 
 The phases, the undecided items, the gates' figures, the panel rules, the test of which items need a clear zone and
 the authority are the caller's: `read_layout` takes them, and none has a default.
@@ -22,7 +24,7 @@ the authority are the caller's: `read_layout` takes them, and none has a default
 import copy
 import math
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from . import register
 from .check_fit import TOL
@@ -50,6 +52,9 @@ COLUMNS = {
 # The figures the authority gives, one row each in ehs.csv. A blank value is TBD and the gate that uses it runs on
 # its stated stand-in; a value given needs its source (who said it, when, where).
 EHS_FIGURES = register.EHS_FIGURES
+
+
+_NOISE = 1e-9            # ft: float noise, no figure of a room
 
 
 class LayoutError(RegisterError):
@@ -293,6 +298,11 @@ def read_layout(folder, reg, phases, undecided, rules, panel, needs_zone, author
                 r.bad("room", "the partition does not stand in %s: no piece of it longer than %g ft is inside the "
                       "room and more than %g ft from every wall" % (room, TOL, TOL))
             thickness = r.size("thickness_ft")
+            if not _sides_in_one_piece(line[0][1], thickness, reg.room(room).outline):
+                r.bad("room", "the partition would leave a side of %s in separate pieces: its centre line runs through "
+                      "the room in more than one piece, or the floor beyond a face of the wall is in more than one. A "
+                      "partial wall meant this way is refused too: draw the wall where its line crosses the room once"
+                      % room)
             position = r.dim(line, "position_basis", "position_source")
         else:
             room = r.choice("room", places)
@@ -396,6 +406,69 @@ def _stands_in(line, outline):
     return False
 
 
+def _spans(outline, level, north):
+    """The (low, high) x of the floor just north (or south) of y = `level`, each end read on the level."""
+    beyond = [y for _, y in outline if (y > level + _NOISE if north else y < level - _NOISE)]
+    if not beyond:
+        return []
+    mid = (level + (min(beyond) if north else max(beyond))) / 2     # no vertex lies between the level and here
+    return [(_x_at(a, level), _x_at(b, level)) for a, b in _walls_across(outline, mid)]
+
+
+def _x_at(wall, y):
+    (ax, ay), (bx, by) = wall
+    return ax + (y - ay) / (by - ay) * (bx - ax)
+
+
+def _walls_across(outline, y):
+    """The walls that cross y, which is at no vertex, in (west, east) pairs with floor between them."""
+    walls = sorted((w for w in zip(outline, outline[1:] + outline[:1]) if (w[0][1] > y) != (w[1][1] > y)),
+                   key=lambda w: _x_at(w, y))
+    return zip(walls[::2], walls[1::2])
+
+
+def _line_pieces(outline, y0):
+    """How many pieces of the line y = y0 run through the inside of the room, with floor on both sides."""
+    return sum(1 for a, b in _spans(outline, y0, True) for c, d in _spans(outline, y0, False)
+               if min(b, d) - max(a, c) > _NOISE)
+
+
+def _floor_pieces(outline, level, north):
+    """How many separate pieces of floor lie north (or south) of y = `level`. Pieces that touch at a point are two."""
+    if not north:
+        outline, level = [(x, -y) for x, y in outline], -level
+    # Cut the floor into slabs at the vertex heights, and join the spans of neighbouring slabs that share an edge.
+    levels = [level]
+    for y in sorted(y for _, y in outline):
+        if y > levels[-1] + _NOISE:
+            levels.append(y)
+    pieces, under = [], []          # each piece a set of span numbers; under: (west, east, number) on the slab's top
+    count = 0
+    for low, high in zip(levels, levels[1:]):
+        here = []
+        for a, b in _walls_across(outline, (low + high) / 2):
+            joined = {count}
+            west, east = _x_at(a, low), _x_at(b, low)
+            for c, d, n in under:
+                if min(d, east) - max(c, west) > _NOISE:
+                    for piece in [p for p in pieces if n in p]:
+                        pieces.remove(piece)
+                        joined |= piece
+            pieces.append(joined)
+            here.append((_x_at(a, high), _x_at(b, high), count))
+            count += 1
+        under = here
+    return len(pieces)
+
+
+def _sides_in_one_piece(y0, thickness, outline):
+    """False when a partition at y = y0 would leave a side of the room in separate pieces: its centre line runs through
+    the room in more than one piece, or the floor beyond a face of the wall is in more than one."""
+    return (_line_pieces(outline, y0) <= 1
+            and _floor_pieces(outline, y0 + thickness / 2, True) <= 1
+            and _floor_pieces(outline, y0 - thickness / 2, False) <= 1)
+
+
 def area(outline):
     """Plan area in SF of a closed outline (shoelace)."""
     n = len(outline)
@@ -428,6 +501,18 @@ def _reaches_wall(xs, ys, part):
     return xs[0] <= max(x1, x2) and xs[1] >= min(x1, x2) and ys[0] < hi and ys[1] > lo
 
 
+def _run_on(part, outline):
+    """The partition with its wall also run on along its centre line to the room's walls, TOL beyond them: from the
+    westmost to the eastmost point where `outline`, the room before the split, meets that line."""
+    (x1, y), (x2, _) = part.line
+    # A horizontal wall needs no case of its own: both of its ends are also ends of walls that are not horizontal.
+    met = [_x_at((a, b), y) for a, b in zip(outline, outline[1:] + outline[:1])
+           if a[1] != b[1] and min(a[1], b[1]) <= y <= max(a[1], b[1])]
+    reach = TOL + _NOISE
+    ends = [x1, x2] + [x - reach for x in met] + [x + reach for x in met]
+    return replace(part, line=((min(ends), y), (max(ends), y)))
+
+
 def _span(x, y, ex, ey):
     return (x - ex / 2, x + ex / 2), (y - ey / 2, y + ey / 2)
 
@@ -450,6 +535,7 @@ def state(reg, lay, phase):
                               register.Room(south, _clip(old.outline, y0, False), old.outline_dim, old.height,
                                             old.ceiling, old.head_height)]
         split[part.room] = (north, south)
+        across = _run_on(part, old.outline)
         for o in reg.openings:
             mid_y = (o.p1[1] + o.p2[1]) / 2
             half = north if mid_y >= y0 else south
@@ -460,7 +546,7 @@ def state(reg, lay, phase):
                 o.room_b, touched = half, True
             xs = tuple(sorted((o.p1[0], o.p2[0])))
             ys = tuple(sorted((o.p1[1], o.p2[1])))
-            if touched and _reaches_wall(xs, ys, part):
+            if touched and _reaches_wall(xs, ys, across):
                 opening_conflicts.append(Conflict(o.id, part.id, half))
 
     rooms = {r.room for r in reg.rooms}

@@ -4,13 +4,13 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each test is wr
 
 ## 1. A short wall (design D1)
 
-- [ ] 1.1 Tests, each read through the conflict gate and `phases`: a wall short of the west wall and short of the east wall, by 0.005 ft and by feet, with a door the line crosses; a door ending on the line; a door clear of the thickness; a door 0.005 ft off the side wall; an `outside` door and a sloped side wall; a full wall in a convex room listing what it lists today; a short wall having the phase failures a full wall has.
-- [ ] 1.2 `state` tests openings against the wall run on to the room's walls; update the module docstring.
+- [x] 1.1 Tests, each read through the conflict gate and `phases`: a wall short of the west wall and short of the east wall, by 0.005 ft and by feet, with a door the line crosses; a door ending on the line; a door clear of the thickness; a door 0.005 ft off the side wall; an `outside` door and a sloped side wall; a full wall in a convex room listing what it lists today; a wall short by 0.005 ft having the phase failures a full wall has, and one short by feet failing on the cut.
+- [x] 1.2 `state` tests openings against the wall run on to the room's walls; update the module docstring.
 
 ## 2. Separate pieces (design D2)
 
-- [ ] 2.1 Tests: a U across one arm and both; a notch tip inside the thickness, from north and from south; a vertex on the line and pieces touching at a point; a T shoulder and an L cut once, reading as today; sloped, slanted-wall and large-thickness cases; that the message names the partial wall. Check any existing test or spec scenario that relied on a half in pieces.
-- [ ] 2.2 The refusal in `read_layout`, after `_stands_in` and the thickness. Update the module docstring.
+- [x] 2.1 Tests: a U across one arm and both; a notch tip inside the thickness, from north and from south; a vertex on the line and pieces touching at a point; a T shoulder and an L cut once, reading as today; sloped, slanted-wall and large-thickness cases; that the message names the partial wall. Check any existing test or spec scenario that relied on a half in pieces.
+- [x] 2.2 The refusal in `read_layout`, after `_stands_in` and the thickness. Update the module docstring.
 
 ## 3. README (card D-002, answer A)
 

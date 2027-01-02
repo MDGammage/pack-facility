@@ -8,7 +8,7 @@ Card: D-002 (answered A, 2027-01-01). This change closes its group 2 before v0.1
 
 A partition splits its room across the room's whole width, but its wall is only the body between its two ends, and two things go unreported because of it (reproduced on made-up rooms at `a5a1c34`):
 
-- A partition ending short of a side wall, by 1 ft or by 0.005 ft, does not list the door its line crosses as cut. Of the phase's failures, that is the one a full wall has and the short wall loses.
+- A partition ending short of a side wall, by 1 ft or by 0.005 ft, does not list the door its line crosses as cut. Short by 0.005 ft, that is the one failure of the phase a full wall has and the short wall loses. Short by 1 ft, the doorway gate also does not count the wall as standing in the door, which is right: its body leaves free depth there.
 - A partition across a room that is not convex can give a half that is in separate pieces under one room id. It is accepted and nothing reports it, and a door path can be judged on the wrong piece (card D-002).
 
 ## What Changes

@@ -1,0 +1,168 @@
+"""A short partition hides no door, and a partition leaves each side of its room in one piece (spec layout-phases)."""
+import unittest
+
+from facility_pack import check_layout, layout
+
+from tests import layouts, rooms
+
+# BAY is 31 x 17 ft, with D1 in its east wall and D2, to `outside`, in its west wall.
+NE_NOTCHED = "0 0; 31 0; 31 8; 20 8; 20 17; 0 17"          # an L: a step at y = 8, east of x = 20
+SLOPED_EAST = "0 0; 32 0; 30 17; 0 17"
+SLANTED = "0 0; 31 0; 14 17; 0 17"
+U_ROOM = "0 0; 31 0; 31 17; 20 17; 20 6; 11 6; 11 17; 0 17"
+
+
+def _east_x(y):
+    """The x of the sloped east wall at `y`."""
+    return 32 - 2 * y / 17
+
+
+class Case(unittest.TestCase):
+    def folder(self, x1=0, x2=31, y=12, outline=None, openings=None, thick=0.4):
+        """BAY with one partition at `y` from x1 to x2; `openings` maps a door id to its cells."""
+        wall = layouts.partition(x1=repr(x1), x2=repr(x2), y1=repr(y), y2=repr(y), thickness_ft=repr(thick))
+        d = layouts.folder(self, moves=[], construction=[wall])
+        if outline:
+            rooms.edit(d, "rooms.csv", 0, outline=outline)
+        if openings:
+            rows = [dict(r) for r in rooms.TABLES["openings.csv"]]
+            for row in rows:
+                row.update({k: str(v) for k, v in openings.get(row["id"], {}).items()})
+            rooms.write(d, "openings.csv", rows)
+        return d
+
+    def read(self, d):
+        reg = layouts.read_register(d)
+        return reg, layouts.read(d, reg)
+
+    def cut(self, d):
+        """The ids of the openings the conflict gate reports as cut in Phase 2."""
+        reg, lay = self.read(d)
+        found = check_layout.conflicts(layout.state(reg, lay, 2), lay)
+        return [f.a for f in found if f.kind == "opening"]
+
+    def failures(self, d):
+        return [r.failures for r in check_layout.phases(*self.read(d))]
+
+
+def span(y1, y2):
+    return {"y1": y1, "y2": y2}
+
+
+class ShortPartition(Case):
+    SHORT = ((0.005, 31), (5, 31), (0, 30.995), (0, 26), (5, 26), (26, 5))
+
+    def same_as_full(self, expected, short, **room):
+        """A wall from x1 to x2 of each of `short` lists as cut what a wall to both side walls lists, `expected`."""
+        with self.subTest(wall="full", **room):
+            self.assertEqual(self.cut(self.folder(**room)), expected)
+        for x1, x2 in short:
+            with self.subTest(x1=x1, x2=x2, **room):
+                self.assertEqual(self.cut(self.folder(x1, x2, **room)), expected)
+
+    def test_a_door_the_line_crosses_is_cut_wherever_the_wall_ends(self):
+        self.same_as_full(["D1", "D2"], self.SHORT, y=8)
+
+    def test_a_door_that_ends_on_the_line(self):
+        for ys in (span(8, 12), span(12, 16)):
+            self.same_as_full(["D1"], self.SHORT, openings={"D1": ys})
+
+    def test_a_door_clear_of_the_wall(self):
+        for ys in (span(6, 11.8), span(12.2, 16)):
+            self.same_as_full([], self.SHORT, openings={"D1": ys})
+
+    def test_a_door_just_off_the_side_wall(self):
+        off = {"D1": dict(span(6, 14), x1=31.005, x2=31.005), "D2": dict(span(6, 14), x1=-0.005, x2=-0.005)}
+        for x1, x2 in ((5, 26), (26, 5)):
+            with self.subTest(x1=x1, x2=x2):
+                self.assertEqual(self.cut(self.folder(x1, x2, openings=off)), ["D1", "D2"])
+
+    def test_a_sloped_side_wall(self):
+        room = {"outline": SLOPED_EAST, "openings": {"D1": {"x1": _east_x(8), "y1": 8, "x2": _east_x(16), "y2": 16}}}
+        for x2 in (_east_x(12), 26):
+            with self.subTest(x2=x2):
+                self.assertEqual(self.cut(self.folder(0, x2, **room)), ["D1"])
+
+    def test_a_line_along_a_step_of_the_outline(self):
+        # East of x = 20 the line is the room's north wall. A door under it there is cut by a wall run on to x = 31.
+        self.same_as_full(["D1", "D2"], ((0, 10), (5, 15)), y=8, outline=NE_NOTCHED,
+                          openings={"D1": span(4, 8)})
+
+    def test_a_wall_that_overshoots_still_lists_what_it_reaches(self):
+        door = {"D1": dict(span(6, 14), x1=33, x2=33)}
+        self.assertEqual(self.cut(self.folder(-5, 40, openings=door)), ["D1"])
+
+    def test_a_wall_just_short_fails_the_phase_as_a_full_wall_does(self):
+        full = self.failures(self.folder(y=8))
+        self.assertIn("opening_cut", repr(full))
+        for x1, x2 in ((0.005, 31), (0, 30.995)):
+            with self.subTest(x1=x1, x2=x2):
+                self.assertEqual(self.failures(self.folder(x1, x2, y=8)), full)
+
+    def test_a_wall_short_of_a_door_is_cut_there_but_not_said_to_stand_in_it(self):
+        # The cut is a failure still; the doorway gate goes by the wall's body, which leaves free depth at D1.
+        for x2 in (30, 26):
+            with self.subTest(x2=x2):
+                found = self.failures(self.folder(0, x2, y=8))[2]
+                kinds = [(getattr(f, "kind", ""), getattr(f, "a", ""), getattr(f, "b", "")) for f in found]
+                self.assertEqual([a for kind, a, _ in kinds if kind == "opening"], ["D1", "D2"])
+                self.assertEqual([b for kind, _, b in kinds if kind == "doorway"], ["D2"])
+
+
+class SidesInOnePiece(Case):
+    def refused(self, x1=0, x2=31, **room):
+        with self.subTest(x1=x1, x2=x2, **room):
+            d = self.folder(x1, x2, **room)
+            with self.assertRaises(layout.LayoutError) as caught:
+                self.read(d)
+            text = str(caught.exception)
+            self.assertIn("construction.csv row 2 column room:", text)
+            self.assertIn("BAY", text)
+            self.assertIn("A partial wall meant this way is refused too", text)
+
+    def reads(self, x1=0, x2=31, **room):
+        with self.subTest(x1=x1, x2=x2, **room):
+            self.read(self.folder(x1, x2, **room))
+
+    def test_across_the_arms_of_a_u(self):
+        reversed_u = "; ".join(reversed(U_ROOM.split("; ")))
+        for outline in (U_ROOM, reversed_u):
+            self.refused(0, 11, outline=outline)
+            self.refused(0, 31, outline=outline)
+        self.reads(y=3, outline=U_ROOM)
+
+    def test_a_notch_from_the_north_that_ends_inside_the_wall(self):
+        self.refused(outline="0 0; 31 0; 31 17; 18 17; 18 12.1; 14 12.1; 14 17; 0 17")
+
+    def test_a_notch_from_the_south_that_ends_inside_the_wall(self):
+        self.refused(outline="0 0; 14 0; 14 11.9; 18 11.9; 18 0; 31 0; 31 17; 0 17")
+
+    def test_a_line_in_two_pieces_where_the_floor_beyond_each_face_is_in_one(self):
+        # A 1 ft deep slot in the north wall, all of it inside a 2 ft wall.
+        self.refused(outline="0 0; 31 0; 31 12.5; 20 12.5; 20 11.5; 18 11.5; 18 12.5; 0 12.5", thick=2.0)
+
+    def test_pieces_that_touch_at_a_point_are_two(self):
+        self.refused(outline="0 0; 31 0; 31 17; 18 17; 16 12; 14 17; 0 17")
+        self.refused(outline="0 0; 31 0; 31 17; 18 17; 16 12.2; 14 17; 0 17")
+
+    def test_an_outline_that_touches_itself(self):
+        # Two blocks that meet only at (10, 10) are two pieces of floor.
+        self.refused(0, 31, y=3, outline="0 0; 10 0; 10 10; 20 10; 20 17; 10 17; 10 10; 0 10")
+        # Here the floor north and south of the line only touches at (20, 8), which is no second piece of it.
+        self.reads(0, 31, y=8, outline="0 0; 31 0; 31 8; 20 8; 20 4; 5 4; 5 8; 20 8; 20 17; 0 17")
+
+    def test_rooms_cut_once(self):
+        self.reads(outline=NE_NOTCHED)
+        self.reads(0, 10, y=8, outline=NE_NOTCHED)          # along the step
+        self.reads(y=5, outline=NE_NOTCHED)
+        self.reads(outline="0 0; 31 0; 31 12; 31 17; 0 17")       # a vertex on the line
+        self.reads(outline="0 0; 31 0; 31 17; 18 17; 18 12.3; 14 12.3; 14 17; 0 17", y=5)
+
+    def test_convex_rooms(self):
+        for outline in (None, SLOPED_EAST, SLANTED):
+            for y, thick in ((0.1, 0.4), (8, 0.4), (16.9, 0.4), (12, 20.0)):
+                self.reads(outline=outline, y=y, thick=thick)
+
+
+if __name__ == "__main__":
+    unittest.main()

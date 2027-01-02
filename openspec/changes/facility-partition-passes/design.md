@@ -16,6 +16,8 @@
 
 For openings only, the test for a cut (`_reaches_wall`) takes the wall as also running along y0 to the room's own walls, 0.01 ft (`check_fit.TOL`) beyond them. A short wall then lists the openings a wall reaching both walls would list, as the existing `opening` finding, which fails the phase. Items and fixed items are still tested against the wall body alone: the conflict gate's overlaps and clear zones do not go by room, so a gap hides no overlap or clear-zone conflict, and an item standing across the line beyond the wall's end touches no wall.
 
+"The room's own walls" are the westmost and eastmost points where the outline meets y = y0, horizontal edges included. So a line that runs along a step of the outline counts to the end of the step, as a wall drawn that far would.
+
 Nothing listed today is dropped, and for a wall that reaches both walls only an opening within 0.01 ft of a side wall could be added.
 
 *Rejected: refuse a short wall.* It is the larger change. In a scratch prototype on `a5a1c34`, refusing a wall that does not cover the line gave 77 errors, subtests counted, in a run of 1051 tests, which build short partitions as fixtures. It refuses every intended partial wall, and it needs its own rule for the tolerance: forgive a 0.01 ft shortfall and the door at the end of the wall is hidden again.
@@ -40,6 +42,7 @@ A convex room has one piece of line and one piece of floor beyond each face, so 
 
 ### D3. What is still not caught (for the README and the review)
 
+- A wall whose body stops short of a door, by 1 ft for one, is not in it, so the doorway gate does not say it stands there or shuts the room by it. The phase still fails on the cut.
 - A recess in a side wall that lies wholly within the wall's thickness is closed by the wall's end and is not counted.
 - The floor may join two parts of a side by a strip of any width; no gate measures it (the card's "floor between a room's places and its door").
 - An opening drawn more than 0.01 ft off its room's wall is not tied to it: the readers do not check that an opening lies on an outline, so a cut can miss it.
