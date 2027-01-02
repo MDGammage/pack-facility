@@ -62,8 +62,8 @@ class Deciding:
 
 def collect(reg, lay):
     """{(key, what): Deciding} for the values of today's fit findings, those the phase reports list behind their
-    results (except a position a move gives, or one of a built item or partition that the module docstring says is not
-    held), and the blank head height of a room with a sprinkler result. A report does not list every estimate
+    results (except a position a move gives, any position under the "#<number>" of an item from the phase it moves, or
+    one of a built item or partition that the module docstring says is not held), and the blank head height of a room with a sprinkler result. A report does not list every estimate
     a result turns on. key is an item's, fixed item's, opening's or construction item's id, a room, or "corridor";
     what is the dimension as the gates name it (footprint, position, height, clear width, clear zone depth, outline,
     ceiling height, ...). Today's values are looked up by id, as the module docstring says. In the values taken from a
