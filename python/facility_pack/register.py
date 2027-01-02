@@ -309,10 +309,9 @@ def _line_break(text):
 def _table(lines, fname, row_class, columns):
     """(header, rows) of one CSV file, each row a `row_class` numbered from 2. The first line is the header, blank or not,
     and blank lines after it are skipped. A file that
-    lacks one of `columns` is refused, and so is one with these signs of damage, which could otherwise read with rows or
-    cells lost: a quoted cell left open or with text after its closing quote, a header cell with a line break, a row
-    whose cell count is not the header's, and a cell with both a line break and as many commas as a whole row has
-    between its cells (a quote closed in a later row, in the same column, keeps the count)."""
+    lacks one of `columns` is refused, and so is one with a quoted cell left open or with text after its closing quote,
+    a row whose cell count is not the header's, or a line break in any cell. No cell can then run over lines, so a
+    quote closed in a later row, which can keep the cell count, cannot join two rows (card D-003 A)."""
     records = []
     try:
         for cells in csv.reader(lines, strict=True):
@@ -339,9 +338,9 @@ def _table(lines, fname, row_class, columns):
             row.bad(names[len(cells)], "the row ends before this column: it has %d cells, the header %d"
                     % (len(cells), len(header)))
         for name, value in zip(names, cells):
-            if _line_break(value) and value.count(",") >= len(header) - 1:
-                row.bad(name, "a line break and %d commas in one cell, as when a quote runs on into a later row: "
-                        "remove the line break" % value.count(","))
+            if _line_break(value):
+                row.bad(name, "the cell holds a line break, as when a quote runs on into a later row: remove the line "
+                        "break")
         rows.append(row)
     return header, rows
 

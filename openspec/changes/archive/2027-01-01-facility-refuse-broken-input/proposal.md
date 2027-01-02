@@ -4,6 +4,8 @@
 
 Card: D-002 (answered A, 2027-01-01). This change closes its group 1 before v0.1.0 is tagged.
 
+Card: D-003 (answered A, 2027-01-02). Every line break in a data cell is refused, a valid two-line note included.
+
 ## Why
 
 The readers take some broken input without an error, and some of it stops the gates with a bare Python error. A damaged file can then lose an exit door, a clear zone or a built item and still give a clean result.
@@ -13,7 +15,7 @@ The readers take some broken input without an error, and some of it stops the ga
 Each refusal is a `RegisterError` or `LayoutError` that names the file, and the row and column where there is one.
 
 - **BREAKING** (all below): input that reads today is refused when it has one of these faults.
-- Damaged CSV, in every file the readers open: an unclosed quote, a quote that a later row closes, a row with fewer or more cells than the header.
+- Damaged CSV, in every file the readers open: an unclosed quote, a quote that a later row closes, a row with fewer or more cells than the header, a line break in any cell (card D-003).
 - Cells filled in that the row's kind (`construction.csv`) or action (`moves.csv`) does not use.
 - A second `move` of one item in one phase.
 - Repeated room ids, equipment numbers, fixed ids and construction ids; a built item with a panel's id; a built item or partition with a fixed item's id; a fixed or built item's id beginning with `#`.

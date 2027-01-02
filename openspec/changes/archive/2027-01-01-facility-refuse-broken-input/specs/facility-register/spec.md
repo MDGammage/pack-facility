@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A damaged CSV file is refused
-Every file the register and layout readers open SHALL be refused for: a quoted cell left open or with text after its closing quote; a record whose cell count is not the header's, blank extra cells included; a header cell holding a line break; and another cell holding a line break and at least as many commas as the header has columns, less one. The error is the reader's own and names the file, the row, and the column where there is one. Blank lines after the first are skipped.
+Every file the register and layout readers open SHALL be refused for: a quoted cell left open or with text after its closing quote; a record whose cell count is not the header's, blank extra cells included; and a cell, of the header or of a row, holding a line break. The error is the reader's own and names the file, the row, and the column where there is one. Blank lines after the first are skipped.
 
 #### Scenario: A quote a later row closes
 - **WHEN** an exit door's row opens a quote that the next row closes, both rows having as many cells as the header
@@ -20,12 +20,12 @@ Every file the register and layout readers open SHALL be refused for: a quoted c
 - **THEN** the read fails rather than returning no rows
 
 #### Scenario: A note on two lines
-- **WHEN** a quoted note holds a line break and no comma
-- **THEN** it reads as today
+- **WHEN** a quoted note holds a line break, however few its commas
+- **THEN** the read fails, saying to remove the line break
 
-#### Scenario: A note on two lines with many commas
-- **WHEN** a quoted note holds a line break and at least as many commas as the header has columns, less one
-- **THEN** the read fails
+#### Scenario: A note with commas on one line
+- **WHEN** a quoted note holds commas and no line break
+- **THEN** it reads as today
 
 ### Requirement: Repeated rows and number-sign ids are refused
 The register reader SHALL refuse, naming the file, row and column: a second row of `rooms.csv` for one room; a second equipment row with the same number, compared as a number; a second fixed row with the same id; and a fixed item's id that begins with `#`, the mark of equipment.

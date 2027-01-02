@@ -2,11 +2,11 @@
 
 ## Context
 
-Group 1 of card D-002. Every case below was run on made-up rooms at `514e4dd` by helper agents before this was written. The scope in `.jig/phases.toml` is "every case in the card's group 1, and only those", and "input that is valid today still reads the same".
+Group 1 of card D-002. Every case below was run on made-up rooms at `514e4dd` by helper agents before this was written. The scope in `.jig/phases.toml` is "every case in the card's group 1, and only those", and "input that is valid today still reads the same". Card D-003 (answer A, 2027-01-02) then made one exception: every line break in a data cell is refused.
 
 ## Goals / Non-Goals
 
-**Goals:** each listed case is refused, with a test that fails on today's code; other input reads as today.
+**Goals:** each listed case is refused, with a test that fails on today's code; other input reads as today, apart from a cell with a line break (card D-003).
 
 **Non-goals:** card groups 2, 3 and 4; faults the card does not list (below).
 
@@ -32,10 +32,11 @@ Group 1 of card D-002. Every case below was run on made-up rooms at `514e4dd` by
 
 ## Decisions
 
-**D1. CSV shape.** `csv` strict mode (text after a closing quote); `csv.Error` becomes the file's error class; every non-blank record has as many cells as the header, blank extras included; no header cell holds a line break; and no other cell holds both a line break and at least as many commas as the header has columns less one.
-- Strict mode alone misses a quote that a later row closes before a comma or line end. In rows with no quoted cell, where the two quotes are in different columns the merged row has the wrong cell count. Where they are in the same column the count is right, but the merged cell holds at least the columns less one commas. Rows that already have quoted cells can escape both (see Risks). A check of 7,960 made-up placements of two stray quotes in data rows, all of full width, found none that passes strict mode, the count and this rule.
+**D1. CSV shape.** `csv` strict mode (text after a closing quote); `csv.Error` becomes the file's error class; every non-blank record has as many cells as the header, blank extras included; and no cell, of the header or of a row, holds a line break (card D-003 A).
+- Strict mode and the cell count miss a quote that a later row closes before a comma or line end: the merged row can have the header's count. Its merged cell holds the line break. So no file that reads has a cell that runs over lines, and no two rows are joined.
 - A stray quote in the header closed in the last data row swallows every row, and the merged header sets the width, so no count sees it. Its header cell holds the line break.
-- Rejected: refusing every line break in a data cell. It would refuse an ordinary multi-line note, which reads correctly today. A quoted note with a line break and many commas (four in `ehs.csv` or `corridor.csv`) is refused; the message says to remove the line break. So is a multi-line column name.
+- An ordinary two-line note, which reads correctly today, is refused too; the message says to remove the line break. So is a multi-line column name.
+- Rejected (card D-003, options B to D): refusing a line break only in a cell with as many commas as a whole row has, as this change first did, or by where those commas fall. Each refuses some valid notes and still reads some files that have lost rows. Reading every two-line cell lets a row vanish.
 - Blank extra cells are not forgiven: the overflow of `P-4, 2` in a full row is one blank cell.
 - Blank lines are still skipped, row numbers are counted as today, and a trailing comma on the header and every row still reads. A row that leaves off trailing blank cells, or adds a trailing comma the header lacks, is now refused: it cannot be told from a damaged row.
 - `ehs.csv` keeps its "more cells than the header" message, and the last header column is named.
@@ -69,9 +70,9 @@ A utility with a fixed item's id stays accepted: it changes a finding's class an
 
 ## Risks / Trade-offs
 
-- A project's real file is refused at the pin → every message names the place; camdi-lab's data has not been checked.
-- What D1 cannot see: a row one blank cell short that also has one unquoted comma; a last cell cut mid-value; stray quotes around a row that was already short.
-- Also unseen (found by fuzzing the built reader): a stray quote closed by the opening quote of a later quoted cell that begins with a comma, which keeps the count and moves text between cells; two stray quotes among such cells and `""` cells can merge two rows. A quote inside an unquoted cell is part of its text, as today.
+- A project's real file is refused at the pin → every message names the place. At a look on 2027-01-01 no cell of camdi-lab's register CSV files held a line break (card D-003); its files have not otherwise been checked.
+- What D1 cannot see: a row one blank cell short that also has one unquoted comma; a last cell cut mid-value.
+- Also unseen (found by fuzzing the built reader): a stray quote closed by the opening quote of a later quoted cell that begins with a comma, which keeps the count and moves text between cells of one row. A quote inside an unquoted cell is part of its text, as today.
 - Not listed in group 1, left as today: a byte-order mark or non-UTF-8 bytes, a repeated header name, a self-crossing outline (not checked as such; D5 refuses one only when its net area is about zero), `_` inside a number, a move then `out` of one item in one phase, a utility id that is a fixed item's, and a partition or utility id that begins with `#` (`egress-exits` specifies the partition case; a partition `#1` takes an item's records, as the `pack-facility` design says).
 
 ## Open Questions

@@ -26,3 +26,7 @@ Run the tests with `python3 -m unittest discover -s tests -t .`. Each refusal's 
 - [x] 4.1 README: say what the readers refuse; correct the bullet that says construction ids may be shared and the measure list's paragraph on repeated and `#` ids, and the bullet under "What a clean result does not prove" that says a `#` fixed id and two partitions are accepted. Run its examples.
 - [x] 4.2 All tests and `bash tools/generate.sh` pass with no file changed; for each refusal, remove the rule and see a test fail.
 - [x] 4.3 On valid fixtures, the register, layout, findings and reports are equal before and after (compare with `origin/main`).
+
+## 5. Card D-003, answer A (design D1)
+
+- [x] 5.1 Refuse every line break in a data cell, in place of the comma test of 1.1; the two-line note that 1.1 had reading is refused. Tests written first and seen to fail: a two-line note in a register and a layout file, a line break at the edge of a cell, and two stray quotes among quoted cells, which lost a row without an error.

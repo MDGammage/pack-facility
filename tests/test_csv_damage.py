@@ -52,7 +52,7 @@ class RegisterFiles(Case):
         change(self.d, "openings.csv", "D1,BAY,STORE,31,6,31,10,4,door,no,measured,tape,",
                'D1,BAY,STORE,31,6,31,10,4,door,no,measured,"tape,')
         change(self.d, "openings.csv", "double door,yes,measured,tape,", 'double door,yes,measured,tape",')
-        self.bad("openings.csv row 2 column source: a line break and")
+        self.bad("openings.csv row 2 column source: the cell holds a line break")
 
     def test_a_quote_a_later_row_closes_in_another_column(self):
         change(self.d, "openings.csv", "D1,BAY,STORE,31,", 'D1,BAY,STORE,"31,')
@@ -105,26 +105,25 @@ class RegisterFiles(Case):
         change(self.d, "ehs.csv", "exit_front_depth,,,,", "exit_front_depth,,,,,")
         self.bad("ehs.csv row 4 column note: more cells than the header: a comma too many")
 
-    def test_a_note_on_two_lines_with_many_commas(self):
-        change(self.d, "corridor.csv", "tape,", 'tape,"a, b,\r\nc, d, e"')
-        self.assertIn("remove the line break", self.bad("corridor.csv row 2 column note: "))
-
-    def test_a_bare_carriage_return_is_a_line_break(self):
-        change(self.d, "corridor.csv", "tape,", 'tape,"a, b,\rc, d, e"')
-        self.bad("corridor.csv row 2 column note: ")
-
-
-class ReadsAsToday(Case):
     def test_a_note_on_two_lines(self):
         for end in ("\n", "\r\n", "\r"):
             with self.subTest(end=end):
-                d = made_up.folder(self)
-                change(d, "corridor.csv", "tape,", 'tape,"paced twice,%sthen taped, once"' % end)
-                self.assertEqual(layouts.read_register(d).corridor_width.value, 7.0)
+                self.d = layouts.folder(self)
+                change(self.d, "corridor.csv", "tape,", 'tape,"paced twice%sthen taped"' % end)
+                self.assertIn("remove the line break", self.bad("corridor.csv row 2 column note: "))
 
-    def test_a_note_with_one_comma_too_few_to_be_a_whole_row(self):
-        # corridor.csv has five columns: three commas and a line break are a note, four are refused
-        change(self.d, "corridor.csv", "tape,", 'tape,"a, b,\r\nc, d"')
+    def test_a_line_break_at_the_edge_of_a_cell(self):
+        # the cell's text would be stripped to the same value; it is refused all the same
+        for cell in ('"tape\r\n"', '"\ntape"'):
+            with self.subTest(cell=cell):
+                self.d = layouts.folder(self)
+                change(self.d, "corridor.csv", "tape,", cell + ",")
+                self.bad("corridor.csv row 2 column source: the cell holds a line break")
+
+
+class ReadsAsToday(Case):
+    def test_a_quoted_note_on_one_line(self):
+        change(self.d, "corridor.csv", "tape,", 'tape,"paced twice, then taped, once; said ""ok"", then left"')
         self.assertEqual(layouts.read_register(self.d).corridor_width.value, 7.0)
 
     def test_blank_lines_are_skipped_and_not_counted(self):
@@ -163,10 +162,14 @@ class LayoutFiles(Case):
         change(self.d, "moves.csv", "2,3,out", '2,3,"out')
         self.bad("moves.csv row 3: ")
 
+    def test_a_note_on_two_lines(self):
+        change(self.d, "moves.csv", "P-1,", 'P-1,"set down\r\nby the door"')
+        self.bad("moves.csv row 2 column note: the cell holds a line break")
+
     def test_a_quote_a_later_row_closes(self):
         change(self.d, "moves.csv", "P-1,", 'P-1,"')
         change(self.d, "moves.csv", "P-2,", 'P-2,"')
-        self.bad("moves.csv row 2 column note: a line break and")
+        self.bad("moves.csv row 2 column note: the cell holds a line break")
 
     def test_a_quote_opened_in_the_header(self):
         change(self.d, "moves.csv", ",note\r\n", ',"note\r\n')
@@ -181,15 +184,31 @@ class LayoutFiles(Case):
 
 class TwoStrayQuotes(unittest.TestCase):
     """Two stray quotes anywhere in a file of full rows: the file is refused, or it reads the same records. Cells are
-    compared as the readers take them, through `_Row.text` (a quote between a CR and its LF leaves a line break at the
-    start of a cell, which `text` strips), and with the quotes taken out, since one inside an unquoted cell is part of
-    its text."""
+    compared as the readers take them, through `_Row.text`, and with the quotes taken out, since one inside an unquoted
+    cell is part of its text. Where rows already hold quoted cells, text can move between the cells of one row, but no
+    row is lost."""
     COLUMNS = ["id", "kind", "note"]
     OPTIONAL = ["h", "basis"]
 
     def records(self, text, columns):
         _, rows = register._table(io.StringIO(text, newline=""), "made-up.csv", register._Row, columns)
         return [(r.n, {k.replace('"', ""): r.text(k, required=False).replace('"', "") for k in r.row}) for r in rows]
+
+    def test_no_row_runs_into_another_among_quoted_cells(self):
+        columns = self.COLUMNS + self.OPTIONAL
+        # two stray quotes in these rows can leave one record with the header's cell count and few commas in any cell
+        cells = [["a1", "", "", '","', ""], ["a2", '""', '"x,"', '""', '","']]
+        for end in ("\r\n", "\n", "\r"):
+            text = "".join(",".join(line) + end for line in [columns] + cells)
+            self.assertEqual(len(self.records(text, columns)), len(cells))
+            for i in range(len(text) + 1):
+                for j in range(i, len(text) + 1):
+                    broken = text[:i] + '"' + text[i:j] + '"' + text[j:]
+                    try:
+                        read = self.records(broken, columns)
+                    except register.RegisterError:
+                        continue
+                    self.assertEqual(len(read), len(cells), repr(broken))
 
     def check(self, columns, cells):
         for end in ("\r\n", "\n"):

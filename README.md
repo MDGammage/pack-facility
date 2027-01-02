@@ -85,11 +85,10 @@ Each CSV file they open is refused as damaged for:
 
 - a quoted cell left open, or with text after its closing quote;
 - a row with fewer or more cells than the header, blank ones included: a row may not leave off its trailing blank cells;
-- a column name that holds a line break;
-- a cell that holds both a line break and at least as many commas as the header has columns, less one. Remove the line
-  break from such a note.
+- a line break in any cell, a column name among them: write each note on one line.
 
-These signs do not catch every damaged file: a stray quote or comma can still leave every row with the header's count.
+So no row can run over two lines, and a stray quote cannot join two rows. These signs do not catch every damaged file: a
+stray quote or comma can still leave a row with the header's count.
 
 Among other things, `read_register` also refuses:
 
