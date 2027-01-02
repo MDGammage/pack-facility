@@ -134,7 +134,7 @@ class _Row(register._Row):
         for col in cols:
             if self.text(col, required=False):
                 self.bad(col, "%s does not use this cell: leave it blank, or correct the row's %s"
-                         % (what, "action" if "action" in self.row else "kind"))
+                         % (what, "action" if self.fname == "moves.csv" else "kind"))
 
     def phase(self, phases):
         v = self.text("phase")

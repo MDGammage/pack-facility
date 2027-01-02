@@ -32,6 +32,14 @@ class UnusedCells(Case):
                 self.refused(self.folder(moves=[dict(layouts.gone(), **{col: "0"})]),
                              "moves.csv row 2 column %s:" % col)
 
+    def test_the_message_says_which_cell_makes_the_row_what_it_is(self):
+        self.assertIn("the row's action", self.refused(
+            self.folder(moves=[dict(layouts.gone(), x_ft="1")]), "moves.csv row 2 column x_ft:"))
+        d = self.folder(construction=[])
+        made_up.write(d, "construction.csv", [dict(blank(x1="1"), action="")],
+                      layout.COLUMNS["construction.csv"] + ["action"])
+        self.assertIn("the row's kind", self.refused(d, "construction.csv row 2 column x1:"))
+
     def test_a_built_item_typed_as_a_utility_fails_at_its_first_box_cell(self):
         for row in (layouts.built(kind="utility"), layouts.built_panel(kind="utility")):
             with self.subTest(label=row["label"]):
@@ -172,6 +180,10 @@ class PartitionOutsideItsRoom(Case):
         self.stands(0.02, 0, 31)
         for y in ("16.99", "0.01", "16.995", "17.01"):
             self.outside(y, 0, 31)
+
+    def test_a_corner_whose_round_band_reaches_past_the_wall_beside_it(self):
+        # found by fuzzing: at the corner (1, 1) the band round the point reaches further than the band along the wall
+        self.assertFalse(layout._stands_in(((0.998, 1.005), (1.01, 1.005)), [(0, 0), (1, 1), (0, 1), (3, 2)]))
 
     def test_a_repeated_or_closing_point_changes_nothing(self):
         closed = "0 0; 31 0; 31 0; 31 17; 0 17; 0 0"
